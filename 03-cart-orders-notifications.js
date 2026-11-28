@@ -1,3 +1,4 @@
+
 // ============================================================================
 // MODULE 3: CART, ORDERS, CHECKOUT & NOTIFICATIONS
 // ============================================================================
@@ -2667,25 +2668,37 @@ function syncPushButtonState() {
 }
 
 async function enableCaramelPush() {
-    if (isUserPushSubscribed()) {
-        syncPushButtonState();
-        showCaramelToast("الإشعارات مفعّلة بالفعل ✓");
-        return;
-    }
+    try {
+        if (window.OneSignalDeferred) {
+            window.OneSignalDeferred.push(async function(OneSignal) {
+                try {
+                    const isOptedIn = OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn;
+                    if (isOptedIn) {
+                        setUserPushSubscribed(true);
+                        setPushPillCollapsed(false);
+                        syncPushButtonState();
+                        showCaramelToast("الإشعارات مفعّلة بالفعل ✓");
+                        return;
+                    }
+                    await OneSignal.Notifications.requestPermission();
+                    if (OneSignal.Notifications.permission) {
+                        setUserPushSubscribed(true);
+                        setPushPillCollapsed(false);
+                        syncPushButtonState();
+                        showCaramelToast("تم تفعيل إشعارات متجر كارامل بنجاح!");
+                    } else {
+                        showCaramelToast("لم يتم السماح بالإشعارات من المتصفح");
+                    }
+                } catch (osErr) {
+                    showCaramelToast("تعذر إتمام الاشتراك في OneSignal حالياً");
+                }
+            });
+            return;
+        }
+    } catch (e) {}
 
     if (!("Notification" in window)) {
-        setUserPushSubscribed(true);
-        setPushPillCollapsed(false);
-        syncPushButtonState();
-        showCaramelToast("تم تفعيل إشعارات العروض ✓");
-        return;
-    }
-
-    if (Notification.permission === "granted") {
-        setUserPushSubscribed(true);
-        setPushPillCollapsed(false);
-        syncPushButtonState();
-        showCaramelToast("تم تفعيل إشعارات متجر كارامل بنجاح!");
+        showCaramelToast("المتصفح لا يدعم الإشعارات");
         return;
     }
 
@@ -2696,18 +2709,6 @@ async function enableCaramelPush() {
             setPushPillCollapsed(false);
             syncPushButtonState();
             showCaramelToast("تم تفعيل إشعارات متجر كارامل بنجاح!");
-            try {
-                if ("serviceWorker" in navigator) {
-                    const reg = await navigator.serviceWorker.ready;
-                    if (reg && reg.showNotification) {
-                        await reg.showNotification("متجر كارامل", {
-                            body: "تم تفعيل إشعارات العروض والمنتجات الجديدة بنجاح!",
-                            icon: BRAND_LOGO_URL,
-                            badge: BRAND_LOGO_URL
-                        });
-                    }
-                }
-            } catch (notifErr) {}
         } else if (permission === "denied") {
             showCaramelToast("تم رفض الإشعارات من إعدادات المتصفح");
         }
