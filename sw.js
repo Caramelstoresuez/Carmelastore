@@ -1,9 +1,12 @@
-const CACHE_NAME = "caramel-store-v20261127-12";
+const CACHE_NAME = "caramel-store-v20261129-01";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
-  "./app.js",
+  "./01-config-theme-whatsapp.js",
+  "./02-catalog-search-ranking.js",
+  "./03-cart-orders-notifications.js",
+  "./04-modals-merchant-init.js",
   "./manifest.json",
   "./compressed_1795766509611.jpeg"
 ];
