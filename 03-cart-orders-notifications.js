@@ -542,6 +542,7 @@ function cancelSearchMode(event) {
     updateSearchCancelButton();
     toggleHeaderSearchBar(false);
     renderProducts(currentCategory);
+    scrollToProductsTop({ behavior: "smooth" });
 }
 
 function trackProductInterest(product, weight = 1, markSeen = true) {
@@ -861,7 +862,7 @@ function updateActiveMerchantBanner() {
     }
 }
 
-function filterByMerchant(merchantName, shouldScroll = false) {
+function filterByMerchant(merchantName, shouldScroll = true) {
     if (!merchantName) return;
     currentMerchant = merchantName;
     currentCategory = "all";
@@ -870,14 +871,18 @@ function filterByMerchant(merchantName, shouldScroll = false) {
     });
     renderMerchantsQuickStrip();
     renderProducts("all");
-    if (shouldScroll) scrollToProductsTop();
+    if (shouldScroll) {
+        requestAnimationFrame(() => scrollToProductsTop({ behavior: "smooth" }));
+    }
 }
 
-function clearMerchantFilter(shouldScroll = false) {
+function clearMerchantFilter(shouldScroll = true) {
     currentMerchant = "";
     renderMerchantsQuickStrip();
     renderProducts(currentCategory);
-    if (shouldScroll) scrollToProductsTop();
+    if (shouldScroll) {
+        requestAnimationFrame(() => scrollToProductsTop({ behavior: "smooth" }));
+    }
 }
 
 function buildSkeletonCardHTML() {
@@ -1295,7 +1300,7 @@ function renderProducts(category = "all") {
     }
 }
 
-function filterByCategory(category, tabElement, shouldScroll = false) {
+function filterByCategory(category, tabElement, shouldScroll = true) {
     currentCategory = category;
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => el.classList.remove("active"));
     if (tabElement) tabElement.classList.add("active");
@@ -1305,12 +1310,11 @@ function filterByCategory(category, tabElement, shouldScroll = false) {
     }
     renderProducts(category);
     if (shouldScroll) {
-        scrollToProductsTop();
-        setTimeout(() => {
+        requestAnimationFrame(() => {
             if (typeof isAnyOverlayOpen === "function" && !isAnyOverlayOpen()) {
-                scrollToProductsTop();
+                scrollToProductsTop({ behavior: "smooth" });
             }
-        }, 60);
+        });
     }
 }
 
@@ -1346,27 +1350,20 @@ function resetHomeFresh() {
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function scrollToProductsTop() {
+function scrollToProductsTop(options = {}) {
+    const {
+        behavior = "smooth",
+        forceTop = false,
+        minDelta = 28
+    } = options;
+
     const anchorEl =
         document.getElementById("productsSectionHeading") ||
         document.getElementById("activeCategoryTitle") ||
         document.getElementById("productsGrid");
 
-    const applyScrollTop = (targetY) => {
-        const safeY = Math.max(0, Math.round(targetY));
-        try {
-            window.scrollTo({ top: safeY, left: 0, behavior: "auto" });
-        } catch (e) {
-            window.scrollTo(0, safeY);
-        }
-        const docEl = document.scrollingElement || document.documentElement;
-        if (docEl) docEl.scrollTop = safeY;
-        document.documentElement.scrollTop = safeY;
-        document.body.scrollTop = safeY;
-    };
-
     const computeAnchorTarget = () => {
-        if (!anchorEl) return 0;
+        if (forceTop || !anchorEl) return 0;
         const headerHeight = document.querySelector(".top-app-bar")?.getBoundingClientRect().height || 50;
         const quickTabs = document.querySelector(".quick-top-tabs");
         const quickTabsHeight = (quickTabs && quickTabs.offsetParent !== null)
@@ -1377,16 +1374,23 @@ function scrollToProductsTop() {
         const rawTarget = rect.top + currentScroll - (headerHeight + quickTabsHeight + 14);
         const scrollRoot = document.scrollingElement || document.documentElement;
         const maxScroll = Math.max(0, scrollRoot.scrollHeight - window.innerHeight);
-        return Math.max(0, Math.min(maxScroll, rawTarget));
+        return Math.max(0, Math.min(maxScroll, Math.round(rawTarget)));
     };
 
-    const initialTarget = computeAnchorTarget();
-    applyScrollTop(initialTarget);
+    const currentScroll = window.scrollY || (document.scrollingElement || document.documentElement).scrollTop || 0;
+    const targetY = computeAnchorTarget();
 
-    requestAnimationFrame(() => {
-        const refinedTarget = computeAnchorTarget();
-        applyScrollTop(refinedTarget);
-    });
+    if (Math.abs(currentScroll - targetY) < minDelta) return;
+
+    try {
+        window.scrollTo({
+            top: targetY,
+            left: 0,
+            behavior: behavior
+        });
+    } catch (e) {
+        window.scrollTo(0, targetY);
+    }
 }
 
 function getCartTotals() {
