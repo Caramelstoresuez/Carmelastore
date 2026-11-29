@@ -1573,37 +1573,95 @@ function isWholesaleOptionLabel(selectedSize = "") {
     return /(?:^|\s|[^\u0621-\u064A])(?:جمله|جملة|wholesale)(?:\s|$|[^\u0621-\u064A])/i.test(raw);
 }
 
-function resolveUnitPriceWithVariant(product, selectedSize) {
-    const basePrice = Number(product?.price) || 0;
-    if (!product || !selectedSize) return basePrice;
+function getWholesaleConfig(product, selectedSize = "") {
+    if (!product) return null;
 
     const cfg = typeof getProductVariantConfig === "function" ? getProductVariantConfig(product) : null;
-    const matched = cfg && Array.isArray(cfg.sizes)
-        ? cfg.sizes.find(s => resolveSizeOptionLabel(s) === selectedSize)
-        : null;
-
-    if (matched) {
-        const variantPrice = resolveSizeOptionPrice(matched, 0);
-        if (variantPrice > 0) return variantPrice;
+    if (cfg && Array.isArray(cfg.sizes) && selectedSize) {
+        const matched = cfg.sizes.find(s => resolveSizeOptionLabel(s) === selectedSize);
+        if (matched && typeof matched === "object" && matched.wholesale && typeof matched.wholesale === "object") {
+            return matched.wholesale;
+        }
     }
 
-    const labelPrice = extractExplicitPriceFromLabelText(selectedSize);
-    if (labelPrice > 0) return labelPrice;
-
-    if (isWholesaleOptionLabel(selectedSize)) {
-        return basePrice > 0 ? basePrice : 1700;
+    if (product.wholesale && typeof product.wholesale === "object") {
+        return product.wholesale;
     }
 
-    return basePrice;
+    return null;
+}
+
+function resolveWholesaleUnitPrice(ws, fallbackPrice = 0) {
+    if (!ws || ws.enabled === false) return 0;
+    const minQty = Math.max(1, Number(ws.minQty) || 1);
+    const rawUnit = typeof parseNumericPrice === "function"
+        ? parseNumericPrice(ws.unitPrice ?? ws.price)
+        : Number(ws.unitPrice ?? ws.price);
+    if (Number.isFinite(rawUnit) && rawUnit > 0) return rawUnit;
+
+    const rawTotal = typeof parseNumericPrice === "function"
+        ? parseNumericPrice(ws.totalPrice ?? ws.bundlePrice)
+        : Number(ws.totalPrice ?? ws.bundlePrice);
+    if (Number.isFinite(rawTotal) && rawTotal > 0) {
+        return Number((rawTotal / minQty).toFixed(2));
+    }
+
+    const fb = Number(fallbackPrice) || 0;
+    return fb > 0 ? fb : 0;
+}
+
+function resolveUnitPriceWithVariant(product, selectedSize, qty = 1) {
+    const basePrice = Number(product?.price) || 0;
+    const safeQty = Math.max(1, Number(qty) || 1);
+    if (!product) return basePrice;
+
+    const ws = getWholesaleConfig(product, selectedSize);
+    const isWsSelected = isWholesaleOptionLabel(selectedSize);
+
+    if (ws && ws.enabled !== false) {
+        const minQty = Math.max(1, Number(ws.minQty) || 1);
+        const wsUnit = resolveWholesaleUnitPrice(ws, 0);
+        if ((isWsSelected || safeQty >= minQty) && wsUnit > 0) {
+            return wsUnit;
+        }
+    }
+
+    let optionPrice = 0;
+    if (selectedSize) {
+        const cfg = typeof getProductVariantConfig === "function" ? getProductVariantConfig(product) : null;
+        const matched = cfg && Array.isArray(cfg.sizes)
+            ? cfg.sizes.find(s => resolveSizeOptionLabel(s) === selectedSize)
+            : null;
+
+        if (matched) {
+            const variantPrice = resolveSizeOptionPrice(matched, 0);
+            if (variantPrice > 0) optionPrice = variantPrice;
+        }
+
+        if (!optionPrice) {
+            const labelPrice = extractExplicitPriceFromLabelText(selectedSize);
+            if (labelPrice > 0) optionPrice = labelPrice;
+        }
+    }
+
+    if (isWsSelected) {
+        if (ws && ws.enabled !== false) {
+            const wsUnit = resolveWholesaleUnitPrice(ws, optionPrice || basePrice);
+            if (wsUnit > 0) return wsUnit;
+        }
+        return optionPrice > 0 ? optionPrice : basePrice;
+    }
+
+    return optionPrice > 0 ? optionPrice : basePrice;
 }
 
 function computeLineTotalForItem(product, selectedSize, qty = 1, fallbackUnitPrice = null) {
     const safeQty = Math.max(1, Number(qty) || 1);
     const resolvedUnit = product
-        ? resolveUnitPriceWithVariant(product, selectedSize)
+        ? resolveUnitPriceWithVariant(product, selectedSize, safeQty)
         : (Number(fallbackUnitPrice) || 0);
     const effectiveUnit = resolvedUnit > 0 ? resolvedUnit : (Number(fallbackUnitPrice) || 0);
-    return effectiveUnit * safeQty;
+    return Number((effectiveUnit * safeQty).toFixed(2));
 }
 
 function resolveEffectiveUnitPriceForQty(product, selectedSize, qty = 1, fallbackUnitPrice = null) {
@@ -1616,11 +1674,11 @@ function getCartItemLineTotal(item) {
     if (!item) return 0;
     const qty = Math.max(1, Number(item.qty) || 1);
     const prod = typeof PRODUCTS !== "undefined" ? PRODUCTS.find(p => p.id === item.id) : null;
-    const unit = prod && item.selectedSize
-        ? resolveUnitPriceWithVariant(prod, item.selectedSize)
+    const unit = prod
+        ? resolveUnitPriceWithVariant(prod, item.selectedSize, qty)
         : (Number(item.price) || 0);
     const effectiveUnit = unit > 0 ? unit : (Number(item.price) || 0);
-    return effectiveUnit * qty;
+    return Number((effectiveUnit * qty).toFixed(2));
 }
 
 function getCartTotals() {
@@ -2710,11 +2768,8 @@ function syncCartItemWholesaleOrUnitPrice(item) {
     if (!item) return;
     const qty = Math.max(1, Number(item.qty) || 1);
     const product = typeof PRODUCTS !== "undefined" ? PRODUCTS.find(p => p.id === item.id) : null;
-    if (isWholesaleOptionLabel(item.selectedSize)) {
-        const lineTotal = computeLineTotalForItem(product, item.selectedSize, qty, item.price);
-        item.price = Number((lineTotal / qty).toFixed(2));
-    } else if (product) {
-        item.price = resolveUnitPriceWithVariant(product, item.selectedSize);
+    if (product) {
+        item.price = resolveEffectiveUnitPriceForQty(product, item.selectedSize, qty, item.price);
     }
 }
 
