@@ -60,7 +60,33 @@ const KNOWN_MERCHANT_SLUGS = {
     "store": "متجر كارامل"
 };
 
+
+if (typeof window.loadStoreConfigFromJson !== "function") {
+    window.loadStoreConfigFromJson = async function(forceRefresh = false) {
+        const qSuffix = forceRefresh ? `?ts=${Date.now()}` : "";
+        const candidates = [`./store-config.json${qSuffix}`, `./config/store-config.json${qSuffix}`];
+        for (const url of candidates) {
+            try {
+                const resp = await fetch(url, { cache: forceRefresh ? "no-store" : "default" });
+                if (resp && resp.ok) {
+                    const text = (await resp.text()).replace(/^\uFEFF/, "").trim();
+                    if (text) {
+                        const cfg = JSON.parse(text);
+                        if (cfg && cfg.categories && typeof CATEGORY_NAMES === "object") {
+                            Object.assign(CATEGORY_NAMES, cfg.categories);
+                        }
+                        return cfg;
+                    }
+                }
+            } catch (e) {}
+        }
+        return null;
+    };
+}
+
 const FALLBACK_MERCHANT_FILES = [
+    "merchants/shireen-ghareeb-updated.json",
+    "shireen-ghareeb-updated.json",
     "merchants/mohamed-ghareeb.json",
     "merchants/shireen-ghareeb.json",
     "merchants/umm-ammar.json",
