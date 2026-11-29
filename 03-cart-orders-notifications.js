@@ -1093,9 +1093,14 @@ function buildProductCardHTML(product, isContinuation = false) {
     return `
         <div class="product-card${styleCls}" id="${escapeHtmlAttr(cardId)}" data-product-id="${escapeHtmlAttr(product.id)}" onmouseenter="startCardAutoSlide(this, '${escapeHtmlAttr(product.id)}')" onmouseleave="stopCardAutoSlide()">
             ${badgeLabel ? `<span class="card-json-badge">${escapeHtmlAttr(badgeLabel)}</span>` : ""}
-            <button type="button" class="fav-toggle-btn ${isFav ? "active" : ""}" data-fav-id="${escapeHtmlAttr(product.id)}" aria-pressed="${isFav}" aria-label="إضافة للمفضلة" onclick="toggleProductFavorite('${escapeHtmlAttr(product.id)}', this, event)">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-            </button>
+            <div class="card-top-actions">
+                <button type="button" class="fav-toggle-btn ${isFav ? "active" : ""}" data-fav-id="${escapeHtmlAttr(product.id)}" aria-pressed="${isFav}" aria-label="إضافة للمفضلة" onclick="toggleProductFavorite('${escapeHtmlAttr(product.id)}', this, event)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                </button>
+                <button type="button" class="share-icon-btn" data-share-id="${escapeHtmlAttr(product.id)}" title="مشاركة رابط المنتج" aria-label="مشاركة رابط المنتج" onclick="shareProductLink('${escapeHtmlAttr(product.id)}', event)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                </button>
+            </div>
             <div class="product-img-box" onclick="openCurrentCardPreview(this, '${escapeHtmlAttr(product.id)}')">
                 ${imgTag}
                 ${multiImgControls}
@@ -1112,7 +1117,6 @@ function buildProductCardHTML(product, isContinuation = false) {
                 </div>
                 <div class="card-btns">
                     <button type="button" class="add-cart-btn" id="${escapeHtmlAttr(btnId)}" onclick="handleAddOrSelectOptions('${escapeHtmlAttr(product.id)}', '${escapeHtmlAttr(btnId)}', this)">+ أضف للسلة</button>
-                    <button type="button" class="share-link-btn" onclick="shareProductLink('${escapeHtmlAttr(product.id)}', event)" title="مشاركة رابط المنتج" aria-label="مشاركة رابط المنتج">مشاركة</button>
                     <a href="${escapeHtmlAttr(buildProductWhatsAppUrl(product, primaryImg))}" class="direct-wa-link" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault(); safeLaunchWhatsApp(this.href);">واتساب</a>
                 </div>
             </div>
@@ -3271,3 +3275,55 @@ if (document.readyState === "loading") {
 } else {
     setTimeout(openSharedProductFromUrlIfPresent, 350);
 }
+
+
+(function ensureCardTopShareIconStyles() {
+    if (typeof document === "undefined") return;
+    if (document.getElementById("caramelCardTopShareStyles")) return;
+    const style = document.createElement("style");
+    style.id = "caramelCardTopShareStyles";
+    style.textContent = `
+        .product-card .card-top-actions {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            z-index: 4;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .product-card .card-top-actions .fav-toggle-btn {
+            position: static !important;
+            top: auto !important;
+            left: auto !important;
+            right: auto !important;
+            margin: 0 !important;
+        }
+        .product-card .share-icon-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            background: rgba(255, 255, 255, 0.92);
+            color: #222;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
+            transition: transform 0.18s ease, background-color 0.18s ease, color 0.18s ease;
+        }
+        .product-card .share-icon-btn:hover {
+            transform: scale(1.06);
+            background: #ffffff;
+        }
+        .product-card .share-icon-btn svg {
+            width: 15px;
+            height: 15px;
+            display: block;
+        }
+    `;
+    document.head.appendChild(style);
+})();
