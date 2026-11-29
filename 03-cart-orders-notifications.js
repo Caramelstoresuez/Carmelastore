@@ -1593,7 +1593,6 @@ function extractTierConfigFromJsonOption(product, sizeEntry, labelText = "") {
         }
     }
 
-    // استخراج من نص الخيار نفسه: "جملة — بداية سعر الجملة 10، سعر الجملة 170 (1700 جنيه)"
     if (!hasTierRule) {
         const parenMatch = normLabel.match(/\(([^)]*?)(\d+(?:\.\d+)?)\s*(?:جنيه|ج\.م|ج)?\)/i);
         const parenVal = parenMatch && parenMatch[2] ? Number(parenMatch[2]) : 0;
