@@ -15,6 +15,66 @@ let receivedOrders = [];
 let overlayStack = [];
 let interestData = { categories: {}, keywords: {}, seenIds: [], sessionRoll: Math.random() };
 
+
+const MERCHANT_LOGOS = {
+    "شيرين غريب": "Shren/file_0000000094c48243bb2c4e765230365b.png",
+    "أم وليد": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png",
+    "أم عمار": "Tahra/file_00000000a7b081f49a044ebf6894341f.png",
+    "محمد غريب": "Momaled/file_00000000449c8243bdc941b586d59b5c.png"
+};
+
+function getMerchantLogoUrl(merchantName) {
+    const rawPath = MERCHANT_LOGOS[(merchantName || "").trim()] || "";
+    return rawPath ? normalizeProductImageUrl(rawPath) : "";
+}
+
+function handleMerchantLogoError(imgEl, merchantName) {
+    if (!imgEl) return;
+    const rawPath = MERCHANT_LOGOS[(merchantName || "").trim()] || "";
+    const step = Number(imgEl.getAttribute("data-logo-retry") || "0");
+    if (step === 0 && rawPath && typeof GITHUB_MERCHANTS_CONFIG !== "undefined") {
+        imgEl.setAttribute("data-logo-retry", "1");
+        imgEl.src = `https://raw.githubusercontent.com/${GITHUB_MERCHANTS_CONFIG.owner}/${GITHUB_MERCHANTS_CONFIG.repo}/${GITHUB_MERCHANTS_CONFIG.branch}/${rawPath}`;
+        return;
+    }
+    imgEl.style.display = "none";
+}
+
+function getMerchantSmallLogoHtml(merchantName) {
+    const src = getMerchantLogoUrl(merchantName);
+    if (!src) return "";
+    return `<img src="${escapeHtmlAttr(src)}" alt="لوجو ${escapeHtmlAttr(merchantName)}" class="product-merchant-logo" loading="lazy" data-logo-retry="0" onerror="handleMerchantLogoError(this, '${escapeHtmlAttr(merchantName)}')">`;
+}
+
+function syncMerchantBannerLogo(merchantName) {
+    const logoEl = document.getElementById("merchantBannerLogo");
+    const avatarEl = document.getElementById("merchantAvatarInitial");
+    if (!logoEl) return;
+
+    const src = getMerchantLogoUrl(merchantName);
+    const rawPath = MERCHANT_LOGOS[(merchantName || "").trim()] || "";
+    if (src) {
+        logoEl.setAttribute("data-logo-retry", "0");
+        logoEl.src = src;
+        logoEl.alt = `لوجو ${merchantName}`;
+        logoEl.classList.remove("is-hidden");
+        logoEl.onerror = function () {
+            const step = Number(logoEl.getAttribute("data-logo-retry") || "0");
+            if (step === 0 && rawPath && typeof GITHUB_MERCHANTS_CONFIG !== "undefined") {
+                logoEl.setAttribute("data-logo-retry", "1");
+                logoEl.src = `https://raw.githubusercontent.com/${GITHUB_MERCHANTS_CONFIG.owner}/${GITHUB_MERCHANTS_CONFIG.repo}/${GITHUB_MERCHANTS_CONFIG.branch}/${rawPath}`;
+                return;
+            }
+            logoEl.classList.add("is-hidden");
+            if (avatarEl) avatarEl.classList.remove("is-hidden");
+        };
+        if (avatarEl) avatarEl.classList.add("is-hidden");
+    } else {
+        logoEl.classList.add("is-hidden");
+        if (avatarEl) avatarEl.classList.remove("is-hidden");
+    }
+}
+
 function isFullSelectionMode() {
     return Boolean(currentMerchant) || Boolean(currentCategory && currentCategory !== "all");
 }
@@ -846,11 +906,13 @@ function updateActiveMerchantBanner() {
             const firstChar = Array.from(currentMerchant.trim())[0] || "ت";
             avatarEl.textContent = firstChar;
         }
+        syncMerchantBannerLogo(currentMerchant);
         countEl.textContent = `إجمالي منتجات التاجر: ${allMerchantProds.length} منتج${visibleCount !== allMerchantProds.length ? ` (المعروض حالياً: ${visibleCount})` : ""}`;
         banner.classList.add("visible");
         renderMerchantInnerCategories(currentMerchant);
     } else {
         document.body.classList.remove("merchant-storefront-mode");
+        syncMerchantBannerLogo("");
         banner.classList.remove("visible");
         renderMerchantInnerCategories("");
     }
@@ -929,7 +991,7 @@ function buildProductCardHTML(product, isContinuation = false) {
 
     const merchantBadgeRow = `
         <div class="product-merchant-row">
-            <button type="button" class="product-merchant-link" onclick="event.stopPropagation(); filterByMerchant('${escapeHtmlAttr(merchantName)}', true)" title="عرض منتجات ${escapeHtmlAttr(merchantName)}">${escapeHtmlAttr(merchantName)}</button>
+            <button type="button" class="product-merchant-link" onclick="event.stopPropagation(); filterByMerchant('${escapeHtmlAttr(merchantName)}', true)" title="عرض منتجات ${escapeHtmlAttr(merchantName)}">${getMerchantSmallLogoHtml(merchantName)}<span>${escapeHtmlAttr(merchantName)}</span></button>
         </div>
     `;
 
@@ -2667,56 +2729,12 @@ function syncPushButtonState() {
     }
 }
 
-function isInAppBrowserEnvironment() {
-    const ua = navigator.userAgent || navigator.vendor || window.opera || "";
-    return /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|Snapchat|TikTok|BytedanceWebview|Twitter|wv\)/i.test(ua);
-}
-
 async function enableCaramelPush() {
-    if (isInAppBrowserEnvironment()) {
-        showCaramelToast("افتح الموقع في متصفح Chrome (من الثلاث نقاط بالأعلى) لتفعيل الإشعارات");
-        return;
-    }
-
-    const supportsWebPush = ("Notification" in window) && ("serviceWorker" in navigator);
-    if (!supportsWebPush) {
-        showCaramelToast("هذا المتصفح لا يدعم إشعارات الويب — جرّب متصفح Chrome");
-        return;
-    }
-
-    if (Notification.permission === "denied") {
-        setUserPushSubscribed(false);
-        syncPushButtonState();
-        showCaramelToast("الإشعارات محظورة لهذا الموقع — فعّلها من إعدادات المتصفح");
-        return;
-    }
-
     try {
         if (window.OneSignalDeferred) {
-            let handledByOneSignal = false;
-            const fallbackTimer = setTimeout(async () => {
-                if (!handledByOneSignal) {
-                    try {
-                        const perm = await Notification.requestPermission();
-                        if (perm === "granted") {
-                            setUserPushSubscribed(true);
-                            setPushPillCollapsed(false);
-                            syncPushButtonState();
-                            showCaramelToast("تم تفعيل إشعارات متجر كارامل بنجاح!");
-                        }
-                    } catch (e) {}
-                }
-            }, 3500);
-
             window.OneSignalDeferred.push(async function(OneSignal) {
-                handledByOneSignal = true;
-                clearTimeout(fallbackTimer);
                 try {
-                    const isOptedIn = Boolean(
-                        OneSignal?.User?.PushSubscription?.optedIn ||
-                        OneSignal?.Notifications?.permission ||
-                        Notification.permission === "granted"
-                    );
+                    const isOptedIn = OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn;
                     if (isOptedIn) {
                         setUserPushSubscribed(true);
                         setPushPillCollapsed(false);
@@ -2724,46 +2742,27 @@ async function enableCaramelPush() {
                         showCaramelToast("الإشعارات مفعّلة بالفعل ✓");
                         return;
                     }
-
                     await OneSignal.Notifications.requestPermission();
-
-                    const grantedNow = Boolean(
-                        OneSignal?.Notifications?.permission ||
-                        OneSignal?.User?.PushSubscription?.optedIn ||
-                        Notification.permission === "granted"
-                    );
-
-                    if (grantedNow) {
+                    if (OneSignal.Notifications.permission) {
                         setUserPushSubscribed(true);
                         setPushPillCollapsed(false);
                         syncPushButtonState();
                         showCaramelToast("تم تفعيل إشعارات متجر كارامل بنجاح!");
-                    } else if (Notification.permission === "denied") {
-                        setUserPushSubscribed(false);
-                        syncPushButtonState();
-                        showCaramelToast("تم رفض الإشعارات — فعّلها من إعدادات المتصفح");
                     } else {
                         showCaramelToast("لم يتم السماح بالإشعارات من المتصفح");
                     }
                 } catch (osErr) {
-                    try {
-                        const perm = await Notification.requestPermission();
-                        if (perm === "granted") {
-                            setUserPushSubscribed(true);
-                            setPushPillCollapsed(false);
-                            syncPushButtonState();
-                            showCaramelToast("تم تفعيل إشعارات متجر كارامل بنجاح!");
-                        } else {
-                            showCaramelToast("تعذر إتمام الاشتراك في الإشعارات حالياً");
-                        }
-                    } catch (fallbackErr) {
-                        showCaramelToast("تعذر إتمام الاشتراك في الإشعارات حالياً");
-                    }
+                    showCaramelToast("تعذر إتمام الاشتراك في OneSignal حالياً");
                 }
             });
             return;
         }
     } catch (e) {}
+
+    if (!("Notification" in window)) {
+        showCaramelToast("المتصفح لا يدعم الإشعارات");
+        return;
+    }
 
     try {
         const permission = await Notification.requestPermission();
@@ -2773,11 +2772,7 @@ async function enableCaramelPush() {
             syncPushButtonState();
             showCaramelToast("تم تفعيل إشعارات متجر كارامل بنجاح!");
         } else if (permission === "denied") {
-            setUserPushSubscribed(false);
-            syncPushButtonState();
             showCaramelToast("تم رفض الإشعارات من إعدادات المتصفح");
-        } else {
-            showCaramelToast("لم يتم السماح بالإشعارات");
         }
     } catch (e) {
         showCaramelToast("تعذر طلب إذن الإشعارات حالياً");
