@@ -1540,7 +1540,11 @@ function findSizeOptionObject(product, selectedSize = "") {
     if (!product || !selectedSize || typeof getProductVariantConfig !== "function") return null;
     const cfg = getProductVariantConfig(product);
     if (!cfg || !Array.isArray(cfg.sizes)) return null;
-    return cfg.sizes.find(s => resolveSizeOptionLabel(s) === selectedSize) || null;
+    const targetNorm = normalizeText(selectedSize);
+    return cfg.sizes.find(s => {
+        const lbl = resolveSizeOptionLabel(s);
+        return lbl === selectedSize || normalizeText(lbl) === targetNorm;
+    }) || null;
 }
 
 function parseNumericValueSafe(val) {
@@ -1554,59 +1558,59 @@ function parseNumericValueSafe(val) {
     return Number.isFinite(num) ? num : 0;
 }
 
-function extractTierConfigFromJsonOption(sizeEntry, labelText = "") {
+function extractTierConfigFromJsonOption(product, sizeEntry, labelText = "") {
     const rawLabel = String(labelText || resolveSizeOptionLabel(sizeEntry) || "");
     const normLabel = normalizeArabicDigits(rawLabel);
 
     let basePrice = 0;
     let stepPrice = 0;
-    let hasExplicitStepRule = false;
+    let hasTierRule = false;
 
-    if (sizeEntry && typeof sizeEntry === "object") {
-        const directBase = parseNumericValueSafe(
-            sizeEntry.basePrice ?? sizeEntry.startPrice ?? sizeEntry.initialPrice ?? sizeEntry.firstPrice ?? sizeEntry.tierStart
-        );
-        const directStep = parseNumericValueSafe(
-            sizeEntry.stepPrice ?? sizeEntry.incrementPrice ?? sizeEntry.increment ?? sizeEntry.addPrice ?? sizeEntry.extraPrice ?? sizeEntry.perStepPrice ?? sizeEntry.tierStep
-        );
-
-        if (directStep > 0) {
-            hasExplicitStepRule = true;
-            stepPrice = directStep;
-            basePrice = directBase > 0
-                ? directBase
-                : parseNumericValueSafe(sizeEntry.price ?? sizeEntry.cost ?? sizeEntry.amount ?? extractExplicitPriceFromLabelText(rawLabel));
-        }
-
-        if (!hasExplicitStepRule) {
-            const extraText = Object.entries(sizeEntry)
-                .filter(([k]) => !["label", "name", "value", "price", "cost", "amount", "wholesale"].includes(k))
-                .map(([, v]) => (typeof v === "object" && v !== null ? JSON.stringify(v) : String(v ?? "")))
-                .join(" ");
-            const combined = normalizeArabicDigits(`${rawLabel} ${extraText}`);
-
-            const stepPattern = combined.match(/(?:يزود|زيادة|كل\s*مره|كل\s*مرة|سعر\s*الجمله|سعر\s*الجملة|step|increment)\s*(?:ب|بمقدار|بقيمة)?\s*(\d+(?:\.\d+)?)/i);
-            const startPattern = combined.match(/(?:بدايه|بداية|من|اول|أول|start|base)\s*(?:سعر\s*(?:الجمله|الجملة)|الباقه|الباقة|السعر)?\s*[:\-]?\s*(\d+(?:\.\d+)?)/i)
-                || combined.match(/\(([^)]*?)(\d+(?:\.\d+)?)\s*(?:جنيه|ج\.م|ج)?\)/i);
-
-            if (stepPattern && stepPattern[1]) {
-                hasExplicitStepRule = true;
-                stepPrice = Number(stepPattern[1]);
-                basePrice = parseNumericValueSafe(sizeEntry.price ?? sizeEntry.cost ?? sizeEntry.amount)
-                    || (startPattern ? Number(startPattern[2] || startPattern[1] || 0) : 0);
-            }
-        }
-    } else if (typeof sizeEntry === "string" || rawLabel) {
-        const stepPattern = normLabel.match(/(?:يزود|زيادة|كل\s*مره|كل\s*مرة|سعر\s*الجمله|سعر\s*الجملة|step|increment)\s*(?:ب|بمقدار|بقيمة)?\s*(\d+(?:\.\d+)?)/i);
-        const startPattern = normLabel.match(/\(([^)]*?)(\d+(?:\.\d+)?)\s*(?:جنيه|ج\.م|ج)?\)/i);
-        if (stepPattern && stepPattern[1]) {
-            hasExplicitStepRule = true;
-            stepPrice = Number(stepPattern[1]);
-            basePrice = startPattern && startPattern[2] ? Number(startPattern[2]) : 0;
+    const candidateObjects = [];
+    if (sizeEntry && typeof sizeEntry === "object") candidateObjects.push(sizeEntry);
+    if (sizeEntry && typeof sizeEntry === "object" && sizeEntry.wholesale && typeof sizeEntry.wholesale === "object") {
+        candidateObjects.push(sizeEntry.wholesale);
+    }
+    if (product && typeof product === "object") {
+        candidateObjects.push(product);
+        if (product.wholesale && typeof product.wholesale === "object") {
+            candidateObjects.push(product.wholesale);
         }
     }
 
-    if (hasExplicitStepRule && basePrice > 0 && stepPrice > 0) {
+    for (const obj of candidateObjects) {
+        const directBase = parseNumericValueSafe(
+            obj.totalPrice ?? obj.bundlePrice ?? obj.basePrice ?? obj.startPrice ?? obj.initialPrice ?? obj.firstPrice ?? obj.tierStart
+        );
+        const directStep = parseNumericValueSafe(
+            obj.stepPrice ?? obj.incrementPrice ?? obj.increment ?? obj.addPrice ?? obj.extraPrice ?? obj.perStepPrice ?? obj.tierStep ?? (obj !== product ? (obj.unitPrice ?? obj.wholesaleUnitPrice) : 0)
+        );
+        if (directBase > 0 && directStep > 0 && directBase > directStep) {
+            basePrice = directBase;
+            stepPrice = directStep;
+            hasTierRule = true;
+            break;
+        }
+    }
+
+    // استخراج من نص الخيار نفسه: "جملة — بداية سعر الجملة 10، سعر الجملة 170 (1700 جنيه)"
+    if (!hasTierRule) {
+        const parenMatch = normLabel.match(/\(([^)]*?)(\d+(?:\.\d+)?)\s*(?:جنيه|ج\.م|ج)?\)/i);
+        const parenVal = parenMatch && parenMatch[2] ? Number(parenMatch[2]) : 0;
+
+        const stepMatch = normLabel.match(/سعر\s*الجمل[ةه]\s*[:\-]?\s*(\d+(?:\.\d+)?)/i)
+            || normLabel.match(/(?:يزود|زيادة|كل\s*مر[ةه]|step|increment)\s*(?:ب|بمقدار|بقيمة)?\s*(\d+(?:\.\d+)?)/i);
+        const stepVal = stepMatch && stepMatch[1] ? Number(stepMatch[1]) : 0;
+
+        const isWholesaleLabel = /جمل[ةه]|wholesale/i.test(normLabel);
+        if (isWholesaleLabel && parenVal > 0 && stepVal > 0 && parenVal > stepVal) {
+            basePrice = parenVal;
+            stepPrice = stepVal;
+            hasTierRule = true;
+        }
+    }
+
+    if (hasTierRule && basePrice > 0 && stepPrice > 0) {
         return {
             isTiered: true,
             basePrice,
@@ -1748,7 +1752,7 @@ function resolveUnitPriceWithVariant(product, selectedSize, qty = 1) {
 function computeLineTotalForItem(product, selectedSize, qty = 1, fallbackUnitPrice = null) {
     const safeQty = Math.max(1, Number(qty) || 1);
     const matchedSizeObj = findSizeOptionObject(product, selectedSize);
-    const tierCfg = extractTierConfigFromJsonOption(matchedSizeObj || selectedSize, selectedSize);
+    const tierCfg = extractTierConfigFromJsonOption(product, matchedSizeObj || selectedSize, selectedSize);
 
     if (tierCfg.isTiered) {
         return Number((tierCfg.basePrice + ((safeQty - 1) * tierCfg.stepPrice)).toFixed(2));
