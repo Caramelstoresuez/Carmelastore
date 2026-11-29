@@ -1531,15 +1531,96 @@ function scrollToProductsTop(options = {}) {
     }
 }
 
+function extractExplicitPriceFromLabelText(labelText = "") {
+    const normalized = normalizeArabicDigits(String(labelText || ""));
+    const parenCurrencyMatch = normalized.match(/\(([^)]*?)(\d+(?:\.\d+)?)\s*(?:جنيه|ج\.م|ج)?\)/i);
+    if (parenCurrencyMatch && parenCurrencyMatch[2]) {
+        const val = Number(parenCurrencyMatch[2]);
+        if (Number.isFinite(val) && val > 0) return val;
+    }
+    const currencyMatch = normalized.match(/(\d+(?:\.\d+)?)\s*(?:جنيه|ج\.م|ج)(?=$|\s|\))/i);
+    if (currencyMatch && currencyMatch[1]) {
+        const val = Number(currencyMatch[1]);
+        if (Number.isFinite(val) && val > 0) return val;
+    }
+    return 0;
+}
+
+function resolveSizeOptionLabel(sizeEntry) {
+    if (!sizeEntry) return "";
+    if (typeof sizeEntry === "string") return sizeEntry;
+    return sizeEntry.label || sizeEntry.name || sizeEntry.value || "";
+}
+
+function resolveSizeOptionPrice(sizeEntry, fallbackPrice = 0) {
+    if (sizeEntry && typeof sizeEntry === "object") {
+        const rawField = sizeEntry.price ?? sizeEntry.cost ?? sizeEntry.amount;
+        const parsed = typeof parseNumericPrice === "function" ? parseNumericPrice(rawField) : Number(rawField);
+        if (Number.isFinite(parsed) && parsed > 0) return parsed;
+        const lbl = resolveSizeOptionLabel(sizeEntry);
+        const fromLabel = extractExplicitPriceFromLabelText(lbl);
+        if (fromLabel > 0) return fromLabel;
+    } else if (typeof sizeEntry === "string") {
+        const fromLabel = extractExplicitPriceFromLabelText(sizeEntry);
+        if (fromLabel > 0) return fromLabel;
+    }
+    return Number(fallbackPrice) || 0;
+}
+
+function isWholesaleOptionLabel(selectedSize = "") {
+    const raw = String(selectedSize || "").trim();
+    if (!raw) return false;
+    return /(?:^|\s|[^\u0621-\u064A])(?:جمله|جملة|wholesale)(?:\s|$|[^\u0621-\u064A])/i.test(raw);
+}
+
+function resolveUnitPriceWithVariant(product, selectedSize) {
+    const basePrice = Number(product?.price) || 0;
+    if (!product || !selectedSize) return basePrice;
+
+    const cfg = typeof getProductVariantConfig === "function" ? getProductVariantConfig(product) : null;
+    const matched = cfg && Array.isArray(cfg.sizes)
+        ? cfg.sizes.find(s => resolveSizeOptionLabel(s) === selectedSize)
+        : null;
+
+    if (matched) {
+        const variantPrice = resolveSizeOptionPrice(matched, 0);
+        if (variantPrice > 0) return variantPrice;
+    }
+
+    const labelPrice = extractExplicitPriceFromLabelText(selectedSize);
+    if (labelPrice > 0) return labelPrice;
+
+    if (isWholesaleOptionLabel(selectedSize)) {
+        return basePrice > 0 ? basePrice : 1700;
+    }
+
+    return basePrice;
+}
+
+function computeLineTotalForItem(product, selectedSize, qty = 1, fallbackUnitPrice = null) {
+    const safeQty = Math.max(1, Number(qty) || 1);
+    const resolvedUnit = product
+        ? resolveUnitPriceWithVariant(product, selectedSize)
+        : (Number(fallbackUnitPrice) || 0);
+    const effectiveUnit = resolvedUnit > 0 ? resolvedUnit : (Number(fallbackUnitPrice) || 0);
+    return effectiveUnit * safeQty;
+}
+
+function resolveEffectiveUnitPriceForQty(product, selectedSize, qty = 1, fallbackUnitPrice = null) {
+    const safeQty = Math.max(1, Number(qty) || 1);
+    const lineTotal = computeLineTotalForItem(product, selectedSize, safeQty, fallbackUnitPrice);
+    return Number((lineTotal / safeQty).toFixed(2));
+}
+
 function getCartItemLineTotal(item) {
     if (!item) return 0;
     const qty = Math.max(1, Number(item.qty) || 1);
     const prod = typeof PRODUCTS !== "undefined" ? PRODUCTS.find(p => p.id === item.id) : null;
-    if (isWholesaleOptionLabel(item.selectedSize)) {
-        const firstUnit = prod ? resolveUnitPriceWithVariant(prod, item.selectedSize) : (Number(item.price) || 1700);
-        return (firstUnit > 0 ? firstUnit : 1700) + ((qty - 1) * 170);
-    }
-    return (Number(item.price) || 0) * qty;
+    const unit = prod && item.selectedSize
+        ? resolveUnitPriceWithVariant(prod, item.selectedSize)
+        : (Number(item.price) || 0);
+    const effectiveUnit = unit > 0 ? unit : (Number(item.price) || 0);
+    return effectiveUnit * qty;
 }
 
 function getCartTotals() {
@@ -2322,63 +2403,6 @@ function closeImageModal(fromPopState = false) {
     if (!fromPopState) removeOverlayState("image");
 }
 
-function resolveSizeOptionLabel(sizeEntry) {
-    if (!sizeEntry) return "";
-    if (typeof sizeEntry === "string") return sizeEntry;
-    return sizeEntry.label || sizeEntry.name || sizeEntry.value || "";
-}
-
-function resolveSizeOptionPrice(sizeEntry, fallbackPrice = 0) {
-    if (sizeEntry && typeof sizeEntry === "object") {
-        const parsed = parseNumericPrice(sizeEntry.price ?? sizeEntry.cost ?? sizeEntry.amount);
-        if (parsed > 0) return parsed;
-    }
-    return Number(fallbackPrice) || 0;
-}
-
-function isWholesaleOptionLabel(selectedSize = "") {
-    return /جمله|جملة|wholesale/i.test(String(selectedSize || ""));
-}
-
-function resolveUnitPriceWithVariant(product, selectedSize) {
-    const basePrice = Number(product?.price) || 0;
-    if (!product || !selectedSize) return basePrice;
-    if (isWholesaleOptionLabel(selectedSize)) {
-        const cfg = getProductVariantConfig(product);
-        const matched = cfg && Array.isArray(cfg.sizes)
-            ? cfg.sizes.find(s => resolveSizeOptionLabel(s) === selectedSize)
-            : null;
-        const explicitPrice = matched ? resolveSizeOptionPrice(matched, 0) : 0;
-        return explicitPrice > 0 ? explicitPrice : 1700;
-    }
-    const cfg = getProductVariantConfig(product);
-    if (!cfg || !Array.isArray(cfg.sizes) || !cfg.sizes.length) return basePrice;
-    const matched = cfg.sizes.find(s => resolveSizeOptionLabel(s) === selectedSize);
-    if (!matched) return basePrice;
-    const variantPrice = resolveSizeOptionPrice(matched, basePrice);
-    return variantPrice > 0 ? variantPrice : basePrice;
-}
-
-function computeLineTotalForItem(product, selectedSize, qty = 1, fallbackUnitPrice = null) {
-    const safeQty = Math.max(1, Number(qty) || 1);
-    const resolvedUnit = product
-        ? resolveUnitPriceWithVariant(product, selectedSize)
-        : (Number(fallbackUnitPrice) || 0);
-    if (isWholesaleOptionLabel(selectedSize)) {
-        const firstUnitPrice = resolvedUnit > 0 ? resolvedUnit : 1700;
-        const stepUnitPrice = 170;
-        return firstUnitPrice + ((safeQty - 1) * stepUnitPrice);
-    }
-    const effectiveUnit = resolvedUnit > 0 ? resolvedUnit : (Number(fallbackUnitPrice) || 0);
-    return effectiveUnit * safeQty;
-}
-
-function resolveEffectiveUnitPriceForQty(product, selectedSize, qty = 1, fallbackUnitPrice = null) {
-    const safeQty = Math.max(1, Number(qty) || 1);
-    const lineTotal = computeLineTotalForItem(product, selectedSize, safeQty, fallbackUnitPrice);
-    return Number((lineTotal / safeQty).toFixed(2));
-}
-
 function syncOptionModalPriceDisplay(product) {
     const priceEl = document.getElementById("optionModalPrice");
     if (!priceEl || !product) return;
@@ -2466,13 +2490,14 @@ function handleAddOrSelectOptions(productId, clickedBtnId, sourceBtnEl = null, p
 
     const defaultSize = (variantCfg.sizes && variantCfg.sizes.length) ? resolveSizeOptionLabel(variantCfg.sizes[0]) : "";
     const defaultColor = (variantCfg.colors && variantCfg.colors.length) ? variantCfg.colors[0] : "";
+    const initialUnitPrice = resolveUnitPriceWithVariant(product, defaultSize);
     pendingOptionSelection = {
         productId: product.id,
         clickedBtnId,
         selectedSize: defaultSize,
         selectedColor: defaultColor,
         selectedImg: activeCardImg || product.img || "",
-        currentPrice: resolveUnitPriceWithVariant(product, defaultSize),
+        currentPrice: initialUnitPrice,
         qty: 1
     };
 
