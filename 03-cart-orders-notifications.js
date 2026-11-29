@@ -3020,3 +3020,163 @@ if (document.readyState === "loading") {
         checkForNewCatalogUpdates();
     }, 1200);
 }
+// ============================================================================
+// SAFE IN-APP BACK NAVIGATION (PREVENTS ACCIDENTAL EXIT FROM SITE)
+// ============================================================================
+
+let navigationHistoryStack = [];
+let isHandlingPopState = false;
+
+function captureCurrentViewSnapshot() {
+    return {
+        category: typeof currentCategory !== "undefined" ? (currentCategory || "all") : "all",
+        merchant: typeof currentMerchant !== "undefined" ? (currentMerchant || "") : "",
+        feedMode: typeof currentFeedMode !== "undefined" ? (currentFeedMode || "for-you") : "for-you",
+        sortMode: typeof currentSortMode !== "undefined" ? (currentSortMode || "smart") : "smart",
+        maxPrice: typeof currentMaxPrice !== "undefined" ? (currentMaxPrice || 0) : 0,
+        onlyFavorites: typeof onlyFavoritesMode !== "undefined" ? Boolean(onlyFavoritesMode) : false,
+        searchQuery: document.getElementById("homeSearchInput")?.value || ""
+    };
+}
+
+function restoreViewSnapshot(snap) {
+    if (!snap) return;
+    if (typeof currentCategory !== "undefined") currentCategory = snap.category || "all";
+    if (typeof currentMerchant !== "undefined") currentMerchant = snap.merchant || "";
+    if (typeof currentFeedMode !== "undefined") currentFeedMode = snap.feedMode || "for-you";
+    if (typeof currentSortMode !== "undefined") currentSortMode = snap.sortMode || "smart";
+    if (typeof currentMaxPrice !== "undefined") currentMaxPrice = snap.maxPrice || 0;
+    if (typeof onlyFavoritesMode !== "undefined") onlyFavoritesMode = Boolean(snap.onlyFavorites);
+
+    const searchInput = document.getElementById("homeSearchInput");
+    if (searchInput && searchInput.value !== (snap.searchQuery || "")) {
+        searchInput.value = snap.searchQuery || "";
+        if (typeof updateSearchCancelButton === "function") updateSearchCancelButton();
+    }
+
+    document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => {
+        el.classList.toggle("active", el.getAttribute("data-quick") === (snap.category || "all"));
+    });
+
+    if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
+    if (typeof updateWishlistUI === "function") updateWishlistUI();
+    renderProducts(snap.category || "all");
+}
+
+function pushAppHistoryEntry(entry) {
+    if (suppressHistoryStep || isHandlingPopState) return;
+    try {
+        const statePayload = {
+            caramelApp: true,
+            ...entry,
+            ts: Date.now()
+        };
+        history.pushState(statePayload, "");
+        navigationHistoryStack.push(statePayload);
+        pushedHistoryDepth += 1;
+    } catch (e) {}
+}
+
+pushOverlayState = function(name) {
+    overlayStack = overlayStack.filter(n => n !== name);
+    overlayStack.push(name);
+    if (!suppressHistoryStep && !isHandlingPopState) {
+        pushAppHistoryEntry({ kind: "overlay", overlayName: name });
+    }
+};
+
+removeOverlayState = function(name) {
+    overlayStack = overlayStack.filter(n => n !== name);
+};
+
+const _origFilterByCategoryWithHistory = filterByCategory;
+filterByCategory = function(category, tabElement, shouldScroll = true) {
+    const prevSnap = captureCurrentViewSnapshot();
+    const isChanging = prevSnap.category !== category || Boolean(prevSnap.merchant);
+    const res = _origFilterByCategoryWithHistory(category, tabElement, shouldScroll);
+    if (isChanging && !isHandlingPopState) {
+        pushAppHistoryEntry({ kind: "view", snapshot: captureCurrentViewSnapshot() });
+    }
+    return res;
+};
+
+const _origFilterByMerchantWithHistory = filterByMerchant;
+filterByMerchant = function(merchantName, shouldScroll = true) {
+    const prevSnap = captureCurrentViewSnapshot();
+    const isChanging = prevSnap.merchant !== merchantName;
+    const res = _origFilterByMerchantWithHistory(merchantName, shouldScroll);
+    if (isChanging && merchantName && !isHandlingPopState) {
+        pushAppHistoryEntry({ kind: "view", snapshot: captureCurrentViewSnapshot() });
+    }
+    return res;
+};
+
+(function initInAppBackAnchor() {
+    try {
+        const baseSnap = captureCurrentViewSnapshot();
+        const baseState = { caramelApp: true, kind: "root", snapshot: baseSnap };
+        history.replaceState(baseState, "");
+        navigationHistoryStack.push(baseState);
+        const guardState = { caramelApp: true, kind: "guard", snapshot: baseSnap };
+        history.pushState(guardState, "");
+        navigationHistoryStack.push(guardState);
+    } catch (e) {}
+})();
+
+window.addEventListener("popstate", (event) => {
+    if (suppressHistoryStep) return;
+    isHandlingPopState = true;
+    suppressHistoryStep = true;
+
+    try {
+        if (isAnyOverlayOpen()) {
+            closeTopOverlay(true);
+            return;
+        }
+
+        const searchInput = document.getElementById("homeSearchInput");
+        if (searchInput && searchInput.value.trim().length > 0) {
+            searchInput.value = "";
+            if (typeof updateSearchCancelButton === "function") updateSearchCancelButton();
+            if (typeof toggleHeaderSearchBar === "function") toggleHeaderSearchBar(false);
+            renderProducts(currentCategory);
+            return;
+        }
+
+        if (navigationHistoryStack.length > 2) {
+            navigationHistoryStack.pop();
+            const prevEntry = navigationHistoryStack[navigationHistoryStack.length - 1];
+            if (prevEntry && prevEntry.snapshot) {
+                restoreViewSnapshot(prevEntry.snapshot);
+                scrollToProductsTop({ behavior: "smooth" });
+                return;
+            }
+        }
+
+        if (currentMerchant || (currentCategory && currentCategory !== "all") || onlyFavoritesMode || currentMaxPrice > 0) {
+            currentMerchant = "";
+            currentCategory = "all";
+            currentMaxPrice = 0;
+            onlyFavoritesMode = false;
+            document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => {
+                el.classList.toggle("active", el.getAttribute("data-quick") === "all");
+            });
+            if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
+            if (typeof updateWishlistUI === "function") updateWishlistUI();
+            renderProducts("all");
+            scrollToProductsTop({ behavior: "smooth" });
+            return;
+        }
+
+        try {
+            const guardState = { caramelApp: true, kind: "guard", snapshot: captureCurrentViewSnapshot() };
+            history.pushState(guardState, "");
+            if (!navigationHistoryStack.length) navigationHistoryStack.push(guardState);
+        } catch (e) {}
+    } finally {
+        setTimeout(() => {
+            suppressHistoryStep = false;
+            isHandlingPopState = false;
+        }, 50);
+    }
+});
