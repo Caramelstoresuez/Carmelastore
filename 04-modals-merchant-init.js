@@ -627,6 +627,19 @@ if (_origExtractRawItemsFromJsonPayload) {
     };
 }
 
+
+if (typeof window.syncSupportWhatsAppLinks !== "function") {
+    window.syncSupportWhatsAppLinks = function() {
+        const phone = typeof WHATSAPP_NUMBER !== "undefined" ? WHATSAPP_NUMBER : "";
+        if (!phone) return;
+        document.querySelectorAll("[data-support-wa]").forEach(el => {
+            if (el.tagName === "A") {
+                el.href = `https://wa.me/${phone}`;
+            }
+        });
+    };
+}
+
 function initApp() {
     initThemeMode();
     syncBrandLogos();
