@@ -1112,6 +1112,7 @@ function buildProductCardHTML(product, isContinuation = false) {
                 </div>
                 <div class="card-btns">
                     <button type="button" class="add-cart-btn" id="${escapeHtmlAttr(btnId)}" onclick="handleAddOrSelectOptions('${escapeHtmlAttr(product.id)}', '${escapeHtmlAttr(btnId)}', this)">+ أضف للسلة</button>
+                    <button type="button" class="share-link-btn" onclick="shareProductLink('${escapeHtmlAttr(product.id)}', event)" title="مشاركة رابط المنتج" aria-label="مشاركة رابط المنتج">مشاركة</button>
                     <a href="${escapeHtmlAttr(buildProductWhatsAppUrl(product, primaryImg))}" class="direct-wa-link" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault(); safeLaunchWhatsApp(this.href);">واتساب</a>
                 </div>
             </div>
@@ -2406,8 +2407,8 @@ function openImageModal(src, productId = "") {
                 filterByMerchant(mName, true);
             };
         }
-        if (copyLinkBtn && typeof copyProductShareLink === "function") {
-            copyLinkBtn.onclick = ev => copyProductShareLink(product.id, ev);
+        if (copyLinkBtn) {
+            copyLinkBtn.onclick = ev => shareProductLink(product.id, ev);
         }
         if (addBtn) {
             addBtn.onclick = () => {
@@ -3166,4 +3167,107 @@ if (document.readyState === "loading") {
     setTimeout(() => {
         startNonIntrusiveAutoRefresh();
     }, 2500);
+}
+
+
+function buildProductShareUrl(productOrId) {
+    const prodId = typeof productOrId === "object" && productOrId !== null
+        ? productOrId.id
+        : productOrId;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("product");
+    url.searchParams.delete("item");
+    if (prodId) {
+        url.searchParams.set("product", String(prodId));
+    }
+    return url.toString();
+}
+
+async function copyTextToClipboardSafe(text) {
+    if (!text) return false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch (e) {}
+    }
+    try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+async function shareProductLink(productId, event = null) {
+    if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+    const prod = typeof PRODUCTS !== "undefined" ? PRODUCTS.find(p => String(p.id) === String(productId)) : null;
+    const shareUrl = buildProductShareUrl(productId);
+    const shareTitle = prod?.title ? `${prod.title} — متجر كارامل` : "منتج من متجر كارامل";
+    const shareText = prod?.title
+        ? `${prod.title}${prod.price ? ` (${formatPriceNumber(prod.priceLabel || prod.price)} جنيه)` : ""} — ${shareUrl}`
+        : shareUrl;
+
+    if (navigator.share) {
+        try {
+            await navigator.share({
+                title: shareTitle,
+                text: prod?.title ? `${prod.title} — متجر كارامل` : shareTitle,
+                url: shareUrl
+            });
+            return;
+        } catch (err) {
+            if (err && err.name === "AbortError") return;
+        }
+    }
+
+    const copied = await copyTextToClipboardSafe(shareUrl);
+    if (typeof showCaramelToast === "function") {
+        showCaramelToast(copied ? "تم نسخ رابط المنتج ✓" : shareText);
+    }
+}
+
+if (typeof copyProductShareLink !== "function") {
+    function copyProductShareLink(productId, event = null) {
+        return shareProductLink(productId, event);
+    }
+}
+
+let __handledSharedProductUrl = false;
+function openSharedProductFromUrlIfPresent() {
+    if (__handledSharedProductUrl) return;
+    if (!Array.isArray(typeof PRODUCTS !== "undefined" ? PRODUCTS : null) || PRODUCTS.length === 0) return;
+
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const sharedId = params.get("product") || params.get("item") || "";
+        if (!sharedId) return;
+
+        const targetProd = PRODUCTS.find(p => String(p.id) === String(sharedId));
+        if (!targetProd) return;
+
+        __handledSharedProductUrl = true;
+        if (typeof openImageModal === "function") {
+            setTimeout(() => {
+                openImageModal(targetProd.img || "", targetProd.id);
+            }, 180);
+        }
+    } catch (e) {}
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(openSharedProductFromUrlIfPresent, 350), { once: true });
+} else {
+    setTimeout(openSharedProductFromUrlIfPresent, 350);
 }
