@@ -1,4 +1,3 @@
-
 // ============================================================================
 // MODULE 3: CART, ORDERS, CHECKOUT & NOTIFICATIONS
 // ============================================================================
@@ -862,6 +861,52 @@ function updateActiveMerchantBanner() {
     }
 }
 
+function scrollToMerchantBannerNow(behavior = "smooth") {
+    const banner =
+        document.getElementById("activeMerchantBanner") ||
+        document.getElementById("productsSectionHeading") ||
+        document.getElementById("activeCategoryTitle") ||
+        document.getElementById("productsGrid");
+    if (!banner) return;
+
+    const headerHeight = document.querySelector(".top-app-bar")?.getBoundingClientRect().height || 50;
+    const quickTabs = document.querySelector(".quick-top-tabs");
+    const quickTabsHeight = (quickTabs && quickTabs.offsetParent !== null)
+        ? quickTabs.getBoundingClientRect().height
+        : 0;
+    const offset = headerHeight + quickTabsHeight + 12;
+
+    const scrollRoot = document.scrollingElement || document.documentElement || document.body;
+    const currentScroll = window.scrollY || (scrollRoot ? scrollRoot.scrollTop : 0) || 0;
+    const rect = banner.getBoundingClientRect();
+    const maxScroll = scrollRoot ? Math.max(0, scrollRoot.scrollHeight - window.innerHeight) : 0;
+    const targetY = Math.max(0, Math.min(maxScroll, Math.round(rect.top + currentScroll - offset)));
+
+    try {
+        window.scrollTo({
+            top: targetY,
+            left: 0,
+            behavior: behavior
+        });
+    } catch (e) {
+        window.scrollTo(0, targetY);
+    }
+
+    let parent = banner.parentElement;
+    while (parent && parent !== document.body && parent !== document.documentElement) {
+        if (parent.scrollHeight > parent.clientHeight) {
+            const style = window.getComputedStyle(parent);
+            if (style.overflowY === "auto" || style.overflowY === "scroll" || style.overflowY === "overlay") {
+                const pRect = parent.getBoundingClientRect();
+                const bRect = banner.getBoundingClientRect();
+                const innerTarget = Math.max(0, parent.scrollTop + (bRect.top - pRect.top) - offset);
+                parent.scrollTo({ top: innerTarget, behavior: behavior });
+            }
+        }
+        parent = parent.parentElement;
+    }
+}
+
 function filterByMerchant(merchantName, shouldScroll = true) {
     if (!merchantName) return;
     currentMerchant = merchantName;
@@ -873,7 +918,8 @@ function filterByMerchant(merchantName, shouldScroll = true) {
     renderProducts("all");
     if (shouldScroll) {
         requestAnimationFrame(() => {
-            window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+            scrollToMerchantBannerNow("smooth");
+            setTimeout(() => scrollToMerchantBannerNow("smooth"), 90);
         });
     }
 }
