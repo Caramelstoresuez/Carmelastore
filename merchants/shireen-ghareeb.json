@@ -40,7 +40,8 @@
           "stepPrice": 170,
           "stepUnit": 1,
           "wholesale": true,
-          "unitPrice": 170
+          "unitPrice": 170,
+          "pricingMode": "base_plus_step"
         }
       ],
       "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
