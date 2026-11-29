@@ -2559,34 +2559,53 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     font-size: 0.74rem;
     font-weight: 800;
 }
-
-
-/* ============================================================================
-   MERCHANT LOGOS IN PRODUCT CARDS & STOREFRONT BANNER
-   ============================================================================ */
+/* Merchant Logo Circles & Storefront Rectangle */
 .product-merchant-link {
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    padding: 2px 8px 2px 3px;
 }
 
-.product-merchant-logo {
-    width: 17px;
-    height: 17px;
+.merchant-mini-avatar {
+    width: 18px;
+    height: 18px;
     border-radius: 50%;
-    object-fit: cover;
-    border: 1px solid var(--border-gold);
-    background: #ffffff;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-gold);
 }
 
-.merchant-banner-logo {
+.merchant-mini-avatar img,
+.merchant-avatar-badge img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.merchant-logo-fallback-char {
+    font-size: 0.65rem;
+    font-weight: 900;
+    line-height: 1;
+}
+
+.merchant-avatar-badge {
     width: 52px;
     height: 52px;
     border-radius: 14px;
-    object-fit: cover;
-    border: 1.5px solid rgba(229, 190, 150, 0.7);
-    background: #ffffff;
-    flex-shrink: 0;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+    overflow: hidden;
+}
+
+.merchant-avatar-badge .merchant-logo-fallback-char {
+    font-size: 1.2rem;
+}
+
+.merchant-mini-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
