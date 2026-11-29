@@ -1441,21 +1441,32 @@ function scrollToProductsTop(options = {}) {
     }
 }
 
+function getCartItemLineTotal(item) {
+    if (!item) return 0;
+    const qty = Math.max(1, Number(item.qty) || 1);
+    const prod = typeof PRODUCTS !== "undefined" ? PRODUCTS.find(p => p.id === item.id) : null;
+    if (isWholesaleOptionLabel(item.selectedSize)) {
+        const firstUnit = prod ? resolveUnitPriceWithVariant(prod, item.selectedSize) : (Number(item.price) || 1700);
+        return (firstUnit > 0 ? firstUnit : 1700) + ((qty - 1) * 170);
+    }
+    return (Number(item.price) || 0) * qty;
+}
+
 function getCartTotals() {
     let distinctCount = cart.length;
     let totalPieces = 0;
     let totalAmount = 0;
     cart.forEach(item => {
-        const qty = Number(item.qty) || 1;
+        const qty = Math.max(1, Number(item.qty) || 1);
         totalPieces += qty;
-        totalAmount += (Number(item.price) || 0) * qty;
+        totalAmount += getCartItemLineTotal(item);
     });
     return { distinctCount, totalPieces, totalAmount };
 }
 
 function getOrderTotalAmount(order) {
     if (!order || !Array.isArray(order.items)) return 0;
-    return order.items.reduce((sum, item) => sum + ((Number(item.price) || 0) * (Number(item.qty) || 1)), 0);
+    return order.items.reduce((sum, item) => sum + getCartItemLineTotal(item), 0);
 }
 
 function getOrderTotalPieces(order) {
@@ -1735,8 +1746,8 @@ function appendProductDirectlyToActiveOrder(product, qty = 1, selectedSize = "",
 
 function formatOrderItemLine(item, idx, includeImage = true) {
     const qty = Math.max(1, Number(item.qty) || 1);
-    const unitPrice = Number(item.price) || 0;
-    const lineTotal = unitPrice * qty;
+    const lineTotal = getCartItemLineTotal(item);
+    const unitPrice = Number((lineTotal / qty).toFixed(2));
     const optionTag = resolveCartOptionShortTag(PRODUCTS.find(p => p.id === item.id));
     const details = [
         item.selectedSize ? `${optionTag}: ${item.selectedSize}` : "",
@@ -1750,7 +1761,7 @@ function formatOrderItemLine(item, idx, includeImage = true) {
 function buildWhatsAppOrderMessage({ headerTitle, orderId, customerName = "", customerPhone = "", customerAddress = "", locationUrl = "", items = [] }) {
     const lines = (items || []).map((item, idx) => formatOrderItemLine(item, idx, true));
     const totalPcs = (items || []).reduce((sum, it) => sum + (Math.max(1, Number(it.qty) || 1)), 0);
-    const totalAmt = (items || []).reduce((sum, it) => sum + ((Number(it.price) || 0) * (Math.max(1, Number(it.qty) || 1))), 0);
+    const totalAmt = (items || []).reduce((sum, it) => sum + getCartItemLineTotal(it), 0);
 
     let msg = `${headerTitle} رقم *${orderId}* من *متجر كارامل*:\n\n`;
     if (customerName) msg += `الاسم: ${customerName}\n`;
@@ -1919,9 +1930,8 @@ function pushOverlayState(name) {
 }
 
 function removeOverlayState(name) {
-    const hadOverlay = overlayStack.includes(name);
     overlayStack = overlayStack.filter(n => n !== name);
-    if (hadOverlay && !suppressHistoryStep && pushedHistoryDepth > 0 && history.state && history.state.caramelOverlay === name) {
+    if (!suppressHistoryStep && pushedHistoryDepth > 0) {
         pushedHistoryDepth = Math.max(0, pushedHistoryDepth - 1);
         suppressHistoryStep = true;
         try {
@@ -1929,7 +1939,7 @@ function removeOverlayState(name) {
         } catch (e) {
             suppressHistoryStep = false;
         }
-        setTimeout(() => { suppressHistoryStep = false; }, 60);
+        setTimeout(() => { suppressHistoryStep = false; }, 90);
     }
 }
 
@@ -1953,6 +1963,7 @@ function syncBodyScrollLock() {
 function closeTopOverlay(fromPopState = false) {
     if (!overlayStack.length) { syncBodyScrollLock(); return false; }
     const topName = overlayStack.pop();
+    const prevSuppress = suppressHistoryStep;
     suppressHistoryStep = true;
     try {
         if (topName === "cart") closeCart(true);
@@ -1963,10 +1974,23 @@ function closeTopOverlay(fromPopState = false) {
         else if (topName === "becomeMerchant") closeBecomeMerchantModal(true);
         else if (topName === "confirm") closeConfirmModal(true, true);
     } finally {
-        setTimeout(() => { suppressHistoryStep = false; }, 0);
+        setTimeout(() => { suppressHistoryStep = prevSuppress; }, 90);
     }
     syncBodyScrollLock();
     return true;
+}
+
+if (!window.__caramelOverlayPopstateBound) {
+    window.__caramelOverlayPopstateBound = true;
+    window.addEventListener("popstate", () => {
+        if (pushedHistoryDepth > 0) {
+            pushedHistoryDepth = Math.max(0, pushedHistoryDepth - 1);
+        }
+        if (suppressHistoryStep) return;
+        if (overlayStack.length > 0 || isAnyOverlayOpen()) {
+            closeTopOverlay(true);
+        }
+    });
 }
 
 function closeAllOverlays() {
@@ -2218,9 +2242,21 @@ function resolveSizeOptionPrice(sizeEntry, fallbackPrice = 0) {
     return Number(fallbackPrice) || 0;
 }
 
+function isWholesaleOptionLabel(selectedSize = "") {
+    return /جمله|جملة|wholesale/i.test(String(selectedSize || ""));
+}
+
 function resolveUnitPriceWithVariant(product, selectedSize) {
     const basePrice = Number(product?.price) || 0;
     if (!product || !selectedSize) return basePrice;
+    if (isWholesaleOptionLabel(selectedSize)) {
+        const cfg = getProductVariantConfig(product);
+        const matched = cfg && Array.isArray(cfg.sizes)
+            ? cfg.sizes.find(s => resolveSizeOptionLabel(s) === selectedSize)
+            : null;
+        const explicitPrice = matched ? resolveSizeOptionPrice(matched, 0) : 0;
+        return explicitPrice > 0 ? explicitPrice : 1700;
+    }
     const cfg = getProductVariantConfig(product);
     if (!cfg || !Array.isArray(cfg.sizes) || !cfg.sizes.length) return basePrice;
     const matched = cfg.sizes.find(s => resolveSizeOptionLabel(s) === selectedSize);
@@ -2229,13 +2265,36 @@ function resolveUnitPriceWithVariant(product, selectedSize) {
     return variantPrice > 0 ? variantPrice : basePrice;
 }
 
+function computeLineTotalForItem(product, selectedSize, qty = 1, fallbackUnitPrice = null) {
+    const safeQty = Math.max(1, Number(qty) || 1);
+    const resolvedUnit = product
+        ? resolveUnitPriceWithVariant(product, selectedSize)
+        : (Number(fallbackUnitPrice) || 0);
+    if (isWholesaleOptionLabel(selectedSize)) {
+        const firstUnitPrice = resolvedUnit > 0 ? resolvedUnit : 1700;
+        const stepUnitPrice = 170;
+        return firstUnitPrice + ((safeQty - 1) * stepUnitPrice);
+    }
+    const effectiveUnit = resolvedUnit > 0 ? resolvedUnit : (Number(fallbackUnitPrice) || 0);
+    return effectiveUnit * safeQty;
+}
+
+function resolveEffectiveUnitPriceForQty(product, selectedSize, qty = 1, fallbackUnitPrice = null) {
+    const safeQty = Math.max(1, Number(qty) || 1);
+    const lineTotal = computeLineTotalForItem(product, selectedSize, safeQty, fallbackUnitPrice);
+    return Number((lineTotal / safeQty).toFixed(2));
+}
+
 function syncOptionModalPriceDisplay(product) {
     const priceEl = document.getElementById("optionModalPrice");
     if (!priceEl || !product) return;
-    const unitPrice = resolveUnitPriceWithVariant(product, pendingOptionSelection.selectedSize);
-    pendingOptionSelection.currentPrice = unitPrice;
-    const totalLine = unitPrice * (pendingOptionSelection.qty || 1);
-    priceEl.innerHTML = `${formatPriceNumber(unitPrice)} <span>جنيه</span>${(pendingOptionSelection.qty || 1) > 1 ? ` <small>(الإجمالي: ${formatPriceNumber(totalLine)} جنيه)</small>` : ""}`;
+    const qty = Math.max(1, Number(pendingOptionSelection.qty) || 1);
+    const totalLine = computeLineTotalForItem(product, pendingOptionSelection.selectedSize, qty);
+    const effectiveUnit = totalLine / qty;
+    pendingOptionSelection.currentPrice = Number(effectiveUnit.toFixed(2));
+    const unitDisplay = formatPriceNumber(Number(effectiveUnit.toFixed(2)));
+    const totalDisplay = formatPriceNumber(Number(totalLine.toFixed(2)));
+    priceEl.innerHTML = `${unitDisplay} <span>جنيه</span>${qty > 1 ? ` <small>(الإجمالي: ${totalDisplay} جنيه)</small>` : ""}`;
 }
 
 function syncOptionModalGallery(product) {
@@ -2411,12 +2470,12 @@ function addToCart(product, clickedBtnId = null, sourceBtnEl = null, qtyToAdd = 
         }
     }
 
-    const unitPrice = resolveUnitPriceWithVariant(product, selectedSize);
+    const unitPrice = resolveEffectiveUnitPriceForQty(product, selectedSize, addQty);
     const itemKey = `${product.id}__${selectedSize || ""}__${selectedColor || ""}__${chosenImg}`;
     const existingItem = cart.find(item => (item.cartKey || item.id) === itemKey && (item.note || "") === (note || ""));
     if (existingItem) {
         existingItem.qty = (Number(existingItem.qty) || 1) + addQty;
-        if (unitPrice > 0) existingItem.price = unitPrice;
+        existingItem.price = resolveEffectiveUnitPriceForQty(product, selectedSize, existingItem.qty, existingItem.price);
         if (chosenImg) existingItem.img = chosenImg;
     } else {
         cart.push({
@@ -2474,7 +2533,9 @@ function updateCartUI() {
             cartItemsContainer.innerHTML = cart.map((item, index) => {
                 const product = PRODUCTS.find(p => p.id === item.id);
                 const variantCfg = getProductVariantConfig(product);
-                const itemTotal = (Number(item.price) || 0) * (Number(item.qty) || 1);
+                const safeQty = Math.max(1, Number(item.qty) || 1);
+                const itemTotal = getCartItemLineTotal(item);
+                const displayUnitPrice = Number((itemTotal / safeQty).toFixed(2));
                 const safeImg = normalizeProductImageUrl(item.img);
 
                 let sizeSelectHtml = "";
@@ -2503,7 +2564,7 @@ function updateCartUI() {
                             <div class="cart-item-info">
                                 <div class="cart-item-title">${escapeHtmlAttr(item.title)}</div>
                                 <div class="cart-item-price">${formatPriceNumber(itemTotal)} جنيه</div>
-                                <div class="cart-item-sub">${item.qty} × ${formatPriceNumber(item.price)} جنيه</div>
+                                <div class="cart-item-sub">${safeQty} × ${formatPriceNumber(displayUnitPrice)} جنيه</div>
                             </div>
                             <div class="qty-controls">
                                 <button type="button" class="qty-btn" onclick="changeQty(${index}, 1)">+</button>
@@ -2526,15 +2587,24 @@ function updateCartUI() {
     syncCartTabFooterVisibility();
 }
 
+function syncCartItemWholesaleOrUnitPrice(item) {
+    if (!item) return;
+    const qty = Math.max(1, Number(item.qty) || 1);
+    const product = typeof PRODUCTS !== "undefined" ? PRODUCTS.find(p => p.id === item.id) : null;
+    if (isWholesaleOptionLabel(item.selectedSize)) {
+        const lineTotal = computeLineTotalForItem(product, item.selectedSize, qty, item.price);
+        item.price = Number((lineTotal / qty).toFixed(2));
+    } else if (product) {
+        item.price = resolveUnitPriceWithVariant(product, item.selectedSize);
+    }
+}
+
 function updateCartItemOption(index, field, value) {
     const item = cart[index];
     if (!item) return;
     if (field === "size") {
         item.selectedSize = value;
-        const product = PRODUCTS.find(p => p.id === item.id);
-        if (product) {
-            item.price = resolveUnitPriceWithVariant(product, value);
-        }
+        syncCartItemWholesaleOrUnitPrice(item);
     } else if (field === "color") item.selectedColor = value;
     else if (field === "note") item.note = value;
     saveCart();
@@ -2545,7 +2615,10 @@ function changeQty(index, delta) {
     if (!cart[index]) return;
     const newQty = (Number(cart[index].qty) || 1) + delta;
     if (newQty <= 0) cart.splice(index, 1);
-    else cart[index].qty = newQty;
+    else {
+        cart[index].qty = newQty;
+        syncCartItemWholesaleOrUnitPrice(cart[index]);
+    }
     saveCart();
     updateCartUI();
 }
