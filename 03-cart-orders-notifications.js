@@ -15,66 +15,6 @@ let receivedOrders = [];
 let overlayStack = [];
 let interestData = { categories: {}, keywords: {}, seenIds: [], sessionRoll: Math.random() };
 
-
-const MERCHANT_LOGOS = {
-    "شيرين غريب": "Shren/file_0000000094c48243bb2c4e765230365b.png",
-    "أم وليد": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png",
-    "أم عمار": "Tahra/file_00000000a7b081f49a044ebf6894341f.png",
-    "محمد غريب": "Momaled/file_00000000449c8243bdc941b586d59b5c.png"
-};
-
-function getMerchantLogoUrl(merchantName) {
-    const rawPath = MERCHANT_LOGOS[(merchantName || "").trim()] || "";
-    return rawPath ? normalizeProductImageUrl(rawPath) : "";
-}
-
-function handleMerchantLogoError(imgEl, merchantName) {
-    if (!imgEl) return;
-    const rawPath = MERCHANT_LOGOS[(merchantName || "").trim()] || "";
-    const step = Number(imgEl.getAttribute("data-logo-retry") || "0");
-    if (step === 0 && rawPath && typeof GITHUB_MERCHANTS_CONFIG !== "undefined") {
-        imgEl.setAttribute("data-logo-retry", "1");
-        imgEl.src = `https://raw.githubusercontent.com/${GITHUB_MERCHANTS_CONFIG.owner}/${GITHUB_MERCHANTS_CONFIG.repo}/${GITHUB_MERCHANTS_CONFIG.branch}/${rawPath}`;
-        return;
-    }
-    imgEl.style.display = "none";
-}
-
-function getMerchantSmallLogoHtml(merchantName) {
-    const src = getMerchantLogoUrl(merchantName);
-    if (!src) return "";
-    return `<img src="${escapeHtmlAttr(src)}" alt="لوجو ${escapeHtmlAttr(merchantName)}" class="product-merchant-logo" loading="lazy" data-logo-retry="0" onerror="handleMerchantLogoError(this, '${escapeHtmlAttr(merchantName)}')">`;
-}
-
-function syncMerchantBannerLogo(merchantName) {
-    const logoEl = document.getElementById("merchantBannerLogo");
-    const avatarEl = document.getElementById("merchantAvatarInitial");
-    if (!logoEl) return;
-
-    const src = getMerchantLogoUrl(merchantName);
-    const rawPath = MERCHANT_LOGOS[(merchantName || "").trim()] || "";
-    if (src) {
-        logoEl.setAttribute("data-logo-retry", "0");
-        logoEl.src = src;
-        logoEl.alt = `لوجو ${merchantName}`;
-        logoEl.classList.remove("is-hidden");
-        logoEl.onerror = function () {
-            const step = Number(logoEl.getAttribute("data-logo-retry") || "0");
-            if (step === 0 && rawPath && typeof GITHUB_MERCHANTS_CONFIG !== "undefined") {
-                logoEl.setAttribute("data-logo-retry", "1");
-                logoEl.src = `https://raw.githubusercontent.com/${GITHUB_MERCHANTS_CONFIG.owner}/${GITHUB_MERCHANTS_CONFIG.repo}/${GITHUB_MERCHANTS_CONFIG.branch}/${rawPath}`;
-                return;
-            }
-            logoEl.classList.add("is-hidden");
-            if (avatarEl) avatarEl.classList.remove("is-hidden");
-        };
-        if (avatarEl) avatarEl.classList.add("is-hidden");
-    } else {
-        logoEl.classList.add("is-hidden");
-        if (avatarEl) avatarEl.classList.remove("is-hidden");
-    }
-}
-
 function isFullSelectionMode() {
     return Boolean(currentMerchant) || Boolean(currentCategory && currentCategory !== "all");
 }
@@ -904,15 +844,18 @@ function updateActiveMerchantBanner() {
         nameEl.textContent = currentMerchant;
         if (avatarEl) {
             const firstChar = Array.from(currentMerchant.trim())[0] || "ت";
-            avatarEl.textContent = firstChar;
+            const logoUrl = typeof getMerchantLogoUrl === "function" ? getMerchantLogoUrl(currentMerchant) : "";
+            if (logoUrl) {
+                avatarEl.innerHTML = `<img src="${escapeHtmlAttr(logoUrl)}" alt="${escapeHtmlAttr(currentMerchant)}" data-logo-step="0" onload="this.style.opacity='1'" onerror="handleMerchantLogoError(this, '${escapeHtmlAttr(firstChar)}')">`;
+            } else {
+                avatarEl.innerHTML = `<span class="merchant-logo-fallback-char">${escapeHtmlAttr(firstChar)}</span>`;
+            }
         }
-        syncMerchantBannerLogo(currentMerchant);
         countEl.textContent = `إجمالي منتجات التاجر: ${allMerchantProds.length} منتج${visibleCount !== allMerchantProds.length ? ` (المعروض حالياً: ${visibleCount})` : ""}`;
         banner.classList.add("visible");
         renderMerchantInnerCategories(currentMerchant);
     } else {
         document.body.classList.remove("merchant-storefront-mode");
-        syncMerchantBannerLogo("");
         banner.classList.remove("visible");
         renderMerchantInnerCategories("");
     }
@@ -989,9 +932,18 @@ function buildProductCardHTML(product, isContinuation = false) {
            </span>`
         : "";
 
+    const merchantLogoUrl = typeof getMerchantLogoUrl === "function" ? getMerchantLogoUrl(merchantName) : "";
+    const merchantFirstChar = Array.from(merchantName.trim())[0] || "ت";
     const merchantBadgeRow = `
         <div class="product-merchant-row">
-            <button type="button" class="product-merchant-link" onclick="event.stopPropagation(); filterByMerchant('${escapeHtmlAttr(merchantName)}', true)" title="عرض منتجات ${escapeHtmlAttr(merchantName)}">${getMerchantSmallLogoHtml(merchantName)}<span>${escapeHtmlAttr(merchantName)}</span></button>
+            <button type="button" class="product-merchant-link" onclick="event.stopPropagation(); filterByMerchant('${escapeHtmlAttr(merchantName)}', true)" title="عرض منتجات ${escapeHtmlAttr(merchantName)}">
+                <span class="merchant-mini-avatar" aria-hidden="true">
+                    ${merchantLogoUrl
+                        ? `<img src="${escapeHtmlAttr(merchantLogoUrl)}" alt="" data-logo-step="0" onload="this.style.opacity='1'" onerror="handleMerchantLogoError(this, '${escapeHtmlAttr(merchantFirstChar)}')">`
+                        : `<span class="merchant-logo-fallback-char">${escapeHtmlAttr(merchantFirstChar)}</span>`}
+                </span>
+                <span class="merchant-mini-name">${escapeHtmlAttr(merchantName)}</span>
+            </button>
         </div>
     `;
 
