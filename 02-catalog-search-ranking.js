@@ -2,6 +2,54 @@
 // MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING
 // ============================================================================
 
+const MERCHANT_LOGOS_MAP = new Map();
+
+function normalizeMerchantLogoKey(name) {
+    return typeof normalizeText === "function"
+        ? normalizeText(name || "")
+        : String(name || "").trim().toLowerCase();
+}
+
+function registerMerchantLogo(merchantName, rawLogo) {
+    const cleanName = String(merchantName || "").trim();
+    const normLogo = normalizeProductImageUrl(rawLogo || "");
+    if (!cleanName || !normLogo) return;
+    MERCHANT_LOGOS_MAP.set(cleanName, normLogo);
+    const normKey = normalizeMerchantLogoKey(cleanName);
+    if (normKey) MERCHANT_LOGOS_MAP.set(normKey, normLogo);
+}
+
+function getMerchantLogoUrl(merchantName) {
+    if (!merchantName) return "";
+    return MERCHANT_LOGOS_MAP.get(String(merchantName).trim())
+        || MERCHANT_LOGOS_MAP.get(normalizeMerchantLogoKey(merchantName))
+        || "";
+}
+
+function handleMerchantLogoError(imgEl, fallbackChar = "ت") {
+    if (!imgEl) return;
+    const step = Number(imgEl.getAttribute("data-logo-step") || "0");
+    const src = imgEl.getAttribute("src") || "";
+
+    if (step === 0 && src && !/^https?:\/\//i.test(src)) {
+        imgEl.setAttribute("data-logo-step", "1");
+        const cleanPath = src.replace(/^\.?\//, "");
+        imgEl.src = `https://raw.githubusercontent.com/${GITHUB_MERCHANTS_CONFIG.owner}/${GITHUB_MERCHANTS_CONFIG.repo}/${GITHUB_MERCHANTS_CONFIG.branch}/${cleanPath}`;
+        return;
+    }
+
+    const parent = imgEl.parentElement;
+    if (parent) {
+        imgEl.remove();
+        if (!parent.querySelector(".merchant-logo-fallback-char")) {
+            const span = document.createElement("span");
+            span.className = "merchant-logo-fallback-char";
+            span.textContent = fallbackChar || "ت";
+            parent.appendChild(span);
+        }
+    }
+}
+
 const KNOWN_MERCHANT_SLUGS = {
     "mohamed-ghareeb": "محمد غريب",
     "shireen-ghareeb": "شيرين غريب",
@@ -1445,6 +1493,18 @@ async function loadMerchantProductsFromJson(forceRefresh = false) {
         if (!payload) return;
         const { items, fileMerchant, fileStyle } = extractRawItemsFromJsonPayload(payload, source.defaultMerchant);
         const slugPrefix = source.slug.replace(/[^a-z0-9؀-ۿ]/gi, "-");
+        const payloadLogo = payload.logo || payload.merchantLogo || payload.brandLogo || "";
+        if (payloadLogo && fileMerchant) {
+            registerMerchantLogo(fileMerchant, payloadLogo);
+        }
+        items.forEach(rawItem => {
+            if (!rawItem || typeof rawItem !== "object") return;
+            const itemMerchant = String(rawItem.merchant || rawItem.seller || rawItem.store || fileMerchant || "").trim();
+            const itemLogo = rawItem.merchantLogo || rawItem.logo || "";
+            if (itemMerchant && itemLogo) {
+                registerMerchantLogo(itemMerchant, itemLogo);
+            }
+        });
 
         items.forEach((rawItem, idx) => {
             const normalized = normalizeRawJsonProduct(rawItem, idx, slugPrefix, fileMerchant, fileStyle);
