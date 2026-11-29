@@ -325,7 +325,7 @@ body.modal-open {
 .fav-header-badge.visible { display: inline-flex; }
 
 .install-app-btn {
-    display: inline-flex;
+    display: none;
     align-items: center;
     padding: 4px 10px;
     border-radius: 999px;
@@ -336,77 +336,8 @@ body.modal-open {
     font-size: 0.7rem;
     font-weight: 800;
     cursor: pointer;
-    white-space: nowrap;
 }
 .install-app-btn.visible { display: inline-flex; }
-
-@media (display-mode: standalone) {
-    .install-app-btn,
-    .install-app-btn.visible {
-        display: none !important;
-    }
-}
-
-.install-guide-card {
-    position: relative;
-    width: min(400px, 100%);
-    background: var(--surface-elevated);
-    color: var(--text-main);
-    border-radius: 18px;
-    padding: 16px;
-    border: 1px solid var(--border-subtle);
-}
-.install-guide-title {
-    font-size: 0.96rem;
-    font-weight: 900;
-    margin-bottom: 6px;
-}
-.install-guide-desc {
-    font-size: 0.78rem;
-    color: var(--text-muted);
-    margin-bottom: 12px;
-    line-height: 1.55;
-}
-.install-guide-steps {
-    background: var(--surface-soft);
-    border: 1px solid var(--border-subtle);
-    border-radius: 12px;
-    padding: 10px 18px 10px 12px;
-    font-size: 0.78rem;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-bottom: 12px;
-}
-.install-guide-actions {
-    display: flex;
-    gap: 8px;
-}
-.install-guide-primary-btn {
-    flex: 1;
-    padding: 9px 12px;
-    border-radius: 11px;
-    border: none;
-    background: linear-gradient(135deg, var(--accent), var(--accent-deep));
-    color: #fff;
-    font-family: 'Cairo', sans-serif;
-    font-size: 0.8rem;
-    font-weight: 900;
-    cursor: pointer;
-    text-decoration: none;
-    text-align: center;
-}
-.install-guide-secondary-btn {
-    padding: 9px 12px;
-    border-radius: 11px;
-    border: 1px solid var(--border-subtle);
-    background: var(--surface-soft);
-    color: var(--text-main);
-    font-family: 'Cairo', sans-serif;
-    font-size: 0.78rem;
-    font-weight: 800;
-    cursor: pointer;
-}
 
 /* Collapsible Search */
 .collapsible-search-wrap {
@@ -2627,4 +2558,35 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     border-top: 1px dashed var(--border-subtle);
     font-size: 0.74rem;
     font-weight: 800;
+}
+
+
+/* ============================================================================
+   MERCHANT LOGOS IN PRODUCT CARDS & STOREFRONT BANNER
+   ============================================================================ */
+.product-merchant-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.product-merchant-logo {
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 1px solid var(--border-gold);
+    background: #ffffff;
+    flex-shrink: 0;
+}
+
+.merchant-banner-logo {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    object-fit: cover;
+    border: 1.5px solid rgba(229, 190, 150, 0.7);
+    background: #ffffff;
+    flex-shrink: 0;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
 }
