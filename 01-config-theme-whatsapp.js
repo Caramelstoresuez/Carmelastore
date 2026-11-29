@@ -2,82 +2,234 @@
 // MODULE 1: CONFIG, BRANDING, THEME & WHATSAPP DEEP-LINKS
 // ============================================================================
 
-function buildWhatsAppDeepLink(url) {
+const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201000000000";
+
+function resolveDefaultWhatsAppNumber() {
+    if (typeof WHATSAPP_NUMBER === "string" && WHATSAPP_NUMBER.trim()) {
+        return WHATSAPP_NUMBER.replace(/\D/g, "");
+    }
+    if (typeof window !== "undefined" && typeof window.WHATSAPP_NUMBER === "string" && window.WHATSAPP_NUMBER.trim()) {
+        return window.WHATSAPP_NUMBER.replace(/\D/g, "");
+    }
+    return DEFAULT_WHATSAPP_FALLBACK_NUMBER;
+}
+
+function sanitizePhoneNumber(rawPhone) {
+    const digits = String(rawPhone || "").replace(/\D/g, "");
+    if (!digits) return "";
+    // Normalize Egyptian local mobile format (01xxxxxxxxx -> 201xxxxxxxxx) if 11 digits starting with 01
+    if (digits.length === 11 && digits.startsWith("01")) {
+        return `2${digits}`;
+    }
+    return digits;
+}
+
+function parseWhatsAppInput(input) {
+    const fallbackPhone = sanitizePhoneNumber(resolveDefaultWhatsAppNumber());
+
+    if (!input) {
+        return { phone: fallbackPhone, text: "", rawUrl: "" };
+    }
+
+    if (typeof input === "object") {
+        const phone = sanitizePhoneNumber(input.phone || input.number) || fallbackPhone;
+        const text = typeof input.text === "string" ? input.text : (typeof input.message === "string" ? input.message : "");
+        return { phone, text, rawUrl: typeof input.url === "string" ? input.url : "" };
+    }
+
+    const rawStr = String(input).trim();
+    if (!rawStr) {
+        return { phone: fallbackPhone, text: "", rawUrl: "" };
+    }
+
+    // If a plain phone number was passed directly
+    const digitsOnly = rawStr.replace(/\D/g, "");
+    if (/^\+?\d[\d\s\-().]{6,}$/.test(rawStr) && digitsOnly.length >= 8) {
+        return { phone: sanitizePhoneNumber(digitsOnly) || fallbackPhone, text: "", rawUrl: "" };
+    }
+
     try {
-        const parsed = new URL(url);
-        const pathPhone = parsed.pathname.replace(/^\/+/, "").trim();
+        // Support custom schemes like whatsapp://send?... or intent://send?... by normalizing scheme for URL parsing
+        let parsableUrl = rawStr;
+        if (/^whatsapp:\/\//i.test(parsableUrl)) {
+            parsableUrl = parsableUrl.replace(/^whatsapp:\/\//i, "https://whatsapp.com/");
+        } else if (/^intent:\/\//i.test(parsableUrl)) {
+            const intentMatch = parsableUrl.match(/^intent:([^#]+)/i);
+            parsableUrl = intentMatch ? `https://whatsapp.com${intentMatch[1]}` : "https://api.whatsapp.com/send";
+        } else if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(parsableUrl)) {
+            parsableUrl = `https://${parsableUrl}`;
+        }
+
+        const parsed = new URL(parsableUrl);
+        const host = (parsed.hostname || "").toLowerCase();
+        const pathSegments = parsed.pathname.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
+
+        let candidatePhone = "";
+        if (host === "wa.me" && pathSegments.length > 0) {
+            candidatePhone = pathSegments[0];
+        } else if (pathSegments.length > 0 && /^\d{7,}$/.test(pathSegments[0].replace(/\D/g, ""))) {
+            candidatePhone = pathSegments[0];
+        }
+
         const queryPhone = (parsed.searchParams.get("phone") || "").trim();
-        const phone = (pathPhone || queryPhone || WHATSAPP_NUMBER || "").replace(/\D/g, "");
-        const text = parsed.searchParams.get("text") || "";
+        const phone = sanitizePhoneNumber(queryPhone || candidatePhone) || fallbackPhone;
+        const text = parsed.searchParams.get("text") || parsed.searchParams.get("body") || "";
 
-        const apiParams = new URLSearchParams();
-        if (phone) apiParams.set("phone", phone);
-        if (text) apiParams.set("text", text);
-        const apiUrl = `https://api.whatsapp.com/send?${apiParams.toString()}`;
-
-        const schemeParams = new URLSearchParams();
-        if (phone) schemeParams.set("phone", phone);
-        if (text) schemeParams.set("text", text);
-        const schemeUrl = `whatsapp://send?${schemeParams.toString()}`;
-
-        const intentQuery = schemeParams.toString() ? `?${schemeParams.toString()}` : "";
-        const intentUrl = `intent://send${intentQuery}#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=${encodeURIComponent(apiUrl)};end`;
-
-        return { phone, text, apiUrl, schemeUrl, intentUrl };
+        return { phone, text, rawUrl: rawStr };
     } catch (e) {
-        return {
-            phone: WHATSAPP_NUMBER,
-            text: "",
-            apiUrl: url,
-            schemeUrl: url,
-            intentUrl: url
-        };
+        const queryTextMatch = rawStr.match(/[?&](?:text|body)=([^&]+)/i);
+        let recoveredText = "";
+        if (queryTextMatch && queryTextMatch[1]) {
+            try {
+                recoveredText = decodeURIComponent(queryTextMatch[1].replace(/\+/g, " "));
+            } catch (_) {
+                recoveredText = queryTextMatch[1];
+            }
+        }
+        return { phone: fallbackPhone, text: recoveredText, rawUrl: rawStr };
     }
 }
 
-function launchWhatsAppTarget(url) {
-    const { schemeUrl, intentUrl, apiUrl } = buildWhatsAppDeepLink(url);
-    const ua = navigator.userAgent || "";
+function buildWhatsAppDeepLink(urlOrConfig) {
+    const { phone, text, rawUrl } = parseWhatsAppInput(urlOrConfig);
+
+    const params = new URLSearchParams();
+    if (phone) params.set("phone", phone);
+    if (text) params.set("text", text);
+    const queryString = params.toString();
+
+    const apiUrl = queryString
+        ? `https://api.whatsapp.com/send?${queryString}`
+        : "https://api.whatsapp.com/send";
+
+    const webUrl = phone
+        ? `https://wa.me/${phone}${text ? `?text=${encodeURIComponent(text)}` : ""}`
+        : apiUrl;
+
+    const schemeUrl = queryString
+        ? `whatsapp://send?${queryString}`
+        : "whatsapp://send";
+
+    const intentQuery = queryString ? `?${queryString}` : "";
+    const intentUrl = `intent://send${intentQuery}#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=${encodeURIComponent(apiUrl)};end`;
+
+    return {
+        phone,
+        text,
+        rawUrl,
+        apiUrl,
+        webUrl,
+        schemeUrl,
+        intentUrl
+    };
+}
+
+function launchWhatsAppTarget(urlOrConfig, options = {}) {
+    const timeoutMs = typeof options.timeoutMs === "number" && options.timeoutMs > 0 ? options.timeoutMs : 1300;
+    const { schemeUrl, intentUrl, apiUrl } = buildWhatsAppDeepLink(urlOrConfig);
+
+    const nav = typeof navigator !== "undefined" ? navigator : null;
+    const ua = (nav && nav.userAgent) || "";
+    const platform = (nav && nav.platform) || "";
+    const maxTouchPoints = (nav && nav.maxTouchPoints) || 0;
+
     const isAndroid = /Android/i.test(ua);
-    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (platform === "MacIntel" && maxTouchPoints > 1);
+
+    if (typeof document === "undefined" || typeof window === "undefined") {
+        return { launched: true, target: apiUrl };
+    }
 
     const triggerDirectScheme = (targetScheme) => {
-        const anchor = document.createElement("a");
-        anchor.href = targetScheme;
-        anchor.style.display = "none";
-        anchor.rel = "noopener noreferrer";
-        document.body.appendChild(anchor);
-        anchor.click();
-        setTimeout(() => {
-            if (anchor.parentNode) anchor.parentNode.removeChild(anchor);
-        }, 200);
+        try {
+            const anchor = document.createElement("a");
+            anchor.href = targetScheme;
+            anchor.style.display = "none";
+            anchor.rel = "noopener noreferrer";
+            (document.body || document.documentElement).appendChild(anchor);
+            anchor.click();
+            setTimeout(() => {
+                if (anchor.parentNode) {
+                    anchor.parentNode.removeChild(anchor);
+                }
+            }, 250);
+        } catch (_) {
+            try {
+                window.location.href = targetScheme;
+            } catch (__) {}
+        }
     };
 
     let switchedAway = false;
     let fallbackTriggered = false;
-    const onVisChange = () => {
-        if (document.hidden) {
-            switchedAway = true;
-            document.removeEventListener("visibilitychange", onVisChange);
+    let fallbackTimer = null;
+
+    const cleanup = () => {
+        document.removeEventListener("visibilitychange", onVisChange);
+        window.removeEventListener("pagehide", onPageHide);
+        window.removeEventListener("blur", onWindowBlur);
+        if (fallbackTimer !== null) {
+            clearTimeout(fallbackTimer);
+            fallbackTimer = null;
         }
     };
+
+    const markSwitchedAway = () => {
+        switchedAway = true;
+        cleanup();
+    };
+
+    const onVisChange = () => {
+        if (document.hidden || document.visibilityState === "hidden") {
+            markSwitchedAway();
+        }
+    };
+
+    const onPageHide = () => {
+        markSwitchedAway();
+    };
+
+    const onWindowBlur = () => {
+        // Slight delay to avoid false positives from inline popups/alerts
+        setTimeout(() => {
+            if (document.hidden || document.hasFocus === false) {
+                markSwitchedAway();
+            }
+        }, 120);
+    };
+
     document.addEventListener("visibilitychange", onVisChange);
+    window.addEventListener("pagehide", onPageHide, { once: true });
+    window.addEventListener("blur", onWindowBlur);
 
     const runSingleFallback = () => {
-        if (fallbackTriggered || switchedAway || document.visibilityState !== "visible") return;
+        if (fallbackTriggered || switchedAway) return;
+        if (typeof document.visibilityState !== "undefined" && document.visibilityState !== "visible") return;
         fallbackTriggered = true;
+        cleanup();
+
         if (isAndroid && intentUrl) {
             try {
                 window.location.href = intentUrl;
                 return;
-            } catch (e) {}
+            } catch (_) {}
         }
-        if (isIOS) {
-            window.location.href = schemeUrl;
-            return;
+
+        if (isIOS && schemeUrl) {
+            try {
+                window.location.href = schemeUrl;
+                return;
+            } catch (_) {}
         }
-        const win = window.open(apiUrl, "_blank", "noopener,noreferrer");
-        if (!win) window.location.href = apiUrl;
+
+        try {
+            const win = window.open(apiUrl, "_blank", "noopener,noreferrer");
+            if (!win) {
+                window.location.href = apiUrl;
+            }
+        } catch (_) {
+            window.location.href = apiUrl;
+        }
     };
 
     try {
@@ -86,14 +238,18 @@ function launchWhatsAppTarget(url) {
         } else {
             triggerDirectScheme(schemeUrl);
         }
-    } catch (e) {
+    } catch (_) {
         try {
             window.location.href = schemeUrl;
-        } catch (err) {}
+        } catch (__) {
+            runSingleFallback();
+            return { launched: true, target: apiUrl };
+        }
     }
 
-    setTimeout(() => {
-        document.removeEventListener("visibilitychange", onVisChange);
+    fallbackTimer = setTimeout(() => {
         runSingleFallback();
-    }, 1300);
+    }, timeoutMs);
+
+    return { launched: true, schemeUrl, intentUrl, apiUrl };
 }
