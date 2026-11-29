@@ -255,6 +255,7 @@
     <section class="merchant-storefront-banner" id="activeMerchantBanner" aria-live="polite">
         <div class="merchant-banner-top">
             <div class="merchant-banner-identity">
+                <img id="merchantBannerLogo" src="" alt="" class="merchant-banner-logo is-hidden">
                 <div class="merchant-avatar-badge" id="merchantAvatarInitial" aria-hidden="true">ت</div>
                 <div>
                     <div class="merchant-banner-eyebrow">صفحة التاجر الرسمية في كارامل</div>
@@ -640,17 +641,6 @@
     </div>
 </div>
 
-<!-- Install Guide Modal -->
-<div class="image-modal" id="installGuideModal" onclick="if(event.target===this) closeInstallGuideModal()">
-    <div class="install-guide-card" role="dialog" aria-modal="true" aria-labelledby="installGuideTitle">
-        <button type="button" class="close-modal-btn" onclick="closeInstallGuideModal()" aria-label="إغلاق">✕</button>
-        <div class="install-guide-title" id="installGuideTitle">تثبيت متجر كارامل</div>
-        <div class="install-guide-desc" id="installGuideDesc"></div>
-        <ol class="install-guide-steps" id="installGuideSteps"></ol>
-        <div class="install-guide-actions" id="installGuideActions"></div>
-    </div>
-</div>
-
 <!-- Toast -->
 <div class="caramel-toast" id="caramelToast" role="status" aria-live="polite"></div>
 
@@ -696,149 +686,6 @@ function syncSupportWhatsAppLinks() {
         }
     });
 }
-</script>
-<script>
-let caramelDeferredInstallPrompt = null;
-
-function isStandaloneAppMode() {
-    return (
-        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
-        window.navigator.standalone === true
-    );
-}
-
-function isInAppWebViewBrowser() {
-    const ua = navigator.userAgent || "";
-    return /FBAN|FBAV|Instagram|Messenger|Line|Twitter|TikTok|Snapchat/i.test(ua);
-}
-
-function isIosSafariDevice() {
-    const ua = navigator.userAgent || "";
-    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-}
-
-function syncInstallButtonVisibility() {
-    const btn = document.getElementById("headerInstallBtn");
-    if (!btn) return;
-    if (isStandaloneAppMode()) {
-        btn.classList.remove("visible");
-        btn.style.display = "none";
-    } else {
-        btn.classList.add("visible");
-        btn.style.display = "inline-flex";
-    }
-}
-
-window.addEventListener("beforeinstallprompt", event => {
-    event.preventDefault();
-    caramelDeferredInstallPrompt = event;
-    syncInstallButtonVisibility();
-});
-
-window.addEventListener("appinstalled", () => {
-    caramelDeferredInstallPrompt = null;
-    syncInstallButtonVisibility();
-    if (typeof showCaramelToast === "function") {
-        showCaramelToast("تم تثبيت متجر كارامل بنجاح");
-    }
-});
-
-function closeInstallGuideModal() {
-    const modal = document.getElementById("installGuideModal");
-    if (modal) modal.classList.remove("open");
-}
-
-function copyCurrentStoreUrl() {
-    const url = window.location.href || STORE_URL;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).catch(() => {});
-    }
-    if (typeof showCaramelToast === "function") {
-        showCaramelToast("تم نسخ رابط المتجر");
-    }
-}
-
-function openInstallGuideModal(mode) {
-    const modal = document.getElementById("installGuideModal");
-    const titleEl = document.getElementById("installGuideTitle");
-    const descEl = document.getElementById("installGuideDesc");
-    const stepsEl = document.getElementById("installGuideSteps");
-    const actionsEl = document.getElementById("installGuideActions");
-    if (!modal || !titleEl || !descEl || !stepsEl || !actionsEl) return;
-
-    const currentUrl = window.location.href || STORE_URL;
-    const cleanHostAndPath = currentUrl.replace(/^https?:\/\//, "");
-    const isAndroid = /Android/i.test(navigator.userAgent || "");
-
-    if (mode === "inapp") {
-        titleEl.textContent = "افتح المتجر في Chrome للتثبيت";
-        descEl.textContent = "المتصفح الداخلي للتطبيق لا يسمح بتثبيت التطبيقات مباشرة. افتح الرابط في Chrome ثم اضغط تثبيت.";
-        stepsEl.innerHTML = isAndroid
-            ? "<li>اضغط على <strong>فتح في Chrome</strong> بالأسفل، أو اضغط الثلاث نقاط <strong>⋮</strong> بالأعلى واختر <strong>فتح في Chrome</strong>.</li><li>بعد فتحه في Chrome، اضغط زر <strong>تثبيت</strong> لتثبيت التطبيق فوراً.</li>"
-            : "<li>اضغط على القائمة <strong>...</strong> أو <strong>⋮</strong> واختر <strong>فتح في المتصفح الخارجي</strong> (Safari أو Chrome).</li><li>بعدها ثبّت التطبيق من المتصفح الخارجي.</li>";
-
-        const androidIntentUrl = "intent://" + cleanHostAndPath + "#Intent;scheme=https;package=com.android.chrome;end";
-        actionsEl.innerHTML = isAndroid
-            ? '<a href="' + androidIntentUrl + '" class="install-guide-primary-btn">فتح في Chrome</a>' +
-              '<button type="button" class="install-guide-secondary-btn" onclick="copyCurrentStoreUrl()">نسخ الرابط</button>'
-            : '<button type="button" class="install-guide-primary-btn" onclick="copyCurrentStoreUrl()">نسخ الرابط لفتحه في المتصفح</button>' +
-              '<button type="button" class="install-guide-secondary-btn" onclick="closeInstallGuideModal()">إغلاق</button>';
-    } else if (mode === "ios") {
-        titleEl.textContent = "تثبيت التطبيق على آيفون (iOS)";
-        descEl.textContent = "على أجهزة Apple يتم تثبيت التطبيق يدوياً من Safari بخطوتين بسيطتين:";
-        stepsEl.innerHTML =
-            "<li>اضغط على زر <strong>المشاركة (Share)</strong> في شريط Safari.</li>" +
-            "<li>اختر <strong>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong> ثم اضغط <strong>إضافة</strong>.</li>";
-        actionsEl.innerHTML =
-            '<button type="button" class="install-guide-primary-btn" onclick="closeInstallGuideModal()">فهمت</button>';
-    } else {
-        titleEl.textContent = "تثبيت متجر كارامل";
-        descEl.textContent = "يمكنك تثبيت المتجر من قائمة المتصفح أو فتح الرابط عبر Chrome أو Edge:";
-        stepsEl.innerHTML =
-            "<li>افتح قائمة المتصفح (<strong>⋮</strong> أو <strong>...</strong>).</li>" +
-            "<li>اختر <strong>تثبيت التطبيق</strong> أو <strong>إضافة إلى الشاشة الرئيسية</strong>.</li>";
-        actionsEl.innerHTML =
-            '<button type="button" class="install-guide-primary-btn" onclick="copyCurrentStoreUrl()">نسخ رابط المتجر</button>' +
-            '<button type="button" class="install-guide-secondary-btn" onclick="closeInstallGuideModal()">إغلاق</button>';
-    }
-
-    modal.classList.add("open");
-}
-
-window.handleInstallOrUpdateAction = async function handleInstallOrUpdateAction() {
-    if (isStandaloneAppMode()) {
-        syncInstallButtonVisibility();
-        return;
-    }
-
-    if (caramelDeferredInstallPrompt) {
-        try {
-            caramelDeferredInstallPrompt.prompt();
-            const choice = await caramelDeferredInstallPrompt.userChoice;
-            caramelDeferredInstallPrompt = null;
-            if (choice && choice.outcome === "accepted" && typeof showCaramelToast === "function") {
-                showCaramelToast("جاري تثبيت متجر كارامل...");
-            }
-        } catch (e) {
-            openInstallGuideModal("manual");
-        }
-        return;
-    }
-
-    if (isInAppWebViewBrowser()) {
-        openInstallGuideModal("inapp");
-        return;
-    }
-
-    if (isIosSafariDevice()) {
-        openInstallGuideModal("ios");
-        return;
-    }
-
-    openInstallGuideModal("manual");
-};
-
-document.addEventListener("DOMContentLoaded", syncInstallButtonVisibility);
 </script>
 <script src="./01-config-theme-whatsapp.js?v=v20261127-12"></script>
 <script src="./02-catalog-search-ranking.js?v=v20261127-12"></script>
