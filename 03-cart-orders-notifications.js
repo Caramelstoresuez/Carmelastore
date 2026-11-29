@@ -1536,6 +1536,91 @@ function scrollToProductsTop(options = {}) {
     }
 }
 
+function findSizeOptionObject(product, selectedSize = "") {
+    if (!product || !selectedSize || typeof getProductVariantConfig !== "function") return null;
+    const cfg = getProductVariantConfig(product);
+    if (!cfg || !Array.isArray(cfg.sizes)) return null;
+    return cfg.sizes.find(s => resolveSizeOptionLabel(s) === selectedSize) || null;
+}
+
+function parseNumericValueSafe(val) {
+    if (val === null || val === undefined || val === "") return 0;
+    if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+    if (typeof parseNumericPrice === "function") {
+        const parsed = parseNumericPrice(val);
+        if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    }
+    const num = Number(normalizeArabicDigits(String(val)).replace(/[^\d.]/g, ""));
+    return Number.isFinite(num) ? num : 0;
+}
+
+function extractTierConfigFromJsonOption(sizeEntry, labelText = "") {
+    const rawLabel = String(labelText || resolveSizeOptionLabel(sizeEntry) || "");
+    const normLabel = normalizeArabicDigits(rawLabel);
+
+    let basePrice = 0;
+    let stepPrice = 0;
+    let hasExplicitStepRule = false;
+
+    if (sizeEntry && typeof sizeEntry === "object") {
+        const directBase = parseNumericValueSafe(
+            sizeEntry.basePrice ?? sizeEntry.startPrice ?? sizeEntry.initialPrice ?? sizeEntry.firstPrice ?? sizeEntry.tierStart
+        );
+        const directStep = parseNumericValueSafe(
+            sizeEntry.stepPrice ?? sizeEntry.incrementPrice ?? sizeEntry.increment ?? sizeEntry.addPrice ?? sizeEntry.extraPrice ?? sizeEntry.perStepPrice ?? sizeEntry.tierStep
+        );
+
+        if (directStep > 0) {
+            hasExplicitStepRule = true;
+            stepPrice = directStep;
+            basePrice = directBase > 0
+                ? directBase
+                : parseNumericValueSafe(sizeEntry.price ?? sizeEntry.cost ?? sizeEntry.amount ?? extractExplicitPriceFromLabelText(rawLabel));
+        }
+
+        if (!hasExplicitStepRule) {
+            const extraText = Object.entries(sizeEntry)
+                .filter(([k]) => !["label", "name", "value", "price", "cost", "amount", "wholesale"].includes(k))
+                .map(([, v]) => (typeof v === "object" && v !== null ? JSON.stringify(v) : String(v ?? "")))
+                .join(" ");
+            const combined = normalizeArabicDigits(`${rawLabel} ${extraText}`);
+
+            const stepPattern = combined.match(/(?:يزود|زيادة|كل\s*مره|كل\s*مرة|سعر\s*الجمله|سعر\s*الجملة|step|increment)\s*(?:ب|بمقدار|بقيمة)?\s*(\d+(?:\.\d+)?)/i);
+            const startPattern = combined.match(/(?:بدايه|بداية|من|اول|أول|start|base)\s*(?:سعر\s*(?:الجمله|الجملة)|الباقه|الباقة|السعر)?\s*[:\-]?\s*(\d+(?:\.\d+)?)/i)
+                || combined.match(/\(([^)]*?)(\d+(?:\.\d+)?)\s*(?:جنيه|ج\.م|ج)?\)/i);
+
+            if (stepPattern && stepPattern[1]) {
+                hasExplicitStepRule = true;
+                stepPrice = Number(stepPattern[1]);
+                basePrice = parseNumericValueSafe(sizeEntry.price ?? sizeEntry.cost ?? sizeEntry.amount)
+                    || (startPattern ? Number(startPattern[2] || startPattern[1] || 0) : 0);
+            }
+        }
+    } else if (typeof sizeEntry === "string" || rawLabel) {
+        const stepPattern = normLabel.match(/(?:يزود|زيادة|كل\s*مره|كل\s*مرة|سعر\s*الجمله|سعر\s*الجملة|step|increment)\s*(?:ب|بمقدار|بقيمة)?\s*(\d+(?:\.\d+)?)/i);
+        const startPattern = normLabel.match(/\(([^)]*?)(\d+(?:\.\d+)?)\s*(?:جنيه|ج\.م|ج)?\)/i);
+        if (stepPattern && stepPattern[1]) {
+            hasExplicitStepRule = true;
+            stepPrice = Number(stepPattern[1]);
+            basePrice = startPattern && startPattern[2] ? Number(startPattern[2]) : 0;
+        }
+    }
+
+    if (hasExplicitStepRule && basePrice > 0 && stepPrice > 0) {
+        return {
+            isTiered: true,
+            basePrice,
+            stepPrice
+        };
+    }
+
+    return {
+        isTiered: false,
+        basePrice: 0,
+        stepPrice: 0
+    };
+}
+
 function extractExplicitPriceFromLabelText(labelText = "") {
     const normalized = normalizeArabicDigits(String(labelText || ""));
     const parenCurrencyMatch = normalized.match(/\(([^)]*?)(\d+(?:\.\d+)?)\s*(?:جنيه|ج\.م|ج)?\)/i);
@@ -1662,6 +1747,13 @@ function resolveUnitPriceWithVariant(product, selectedSize, qty = 1) {
 
 function computeLineTotalForItem(product, selectedSize, qty = 1, fallbackUnitPrice = null) {
     const safeQty = Math.max(1, Number(qty) || 1);
+    const matchedSizeObj = findSizeOptionObject(product, selectedSize);
+    const tierCfg = extractTierConfigFromJsonOption(matchedSizeObj || selectedSize, selectedSize);
+
+    if (tierCfg.isTiered) {
+        return Number((tierCfg.basePrice + ((safeQty - 1) * tierCfg.stepPrice)).toFixed(2));
+    }
+
     const resolvedUnit = product
         ? resolveUnitPriceWithVariant(product, selectedSize, safeQty)
         : (Number(fallbackUnitPrice) || 0);
@@ -1683,7 +1775,7 @@ function getCartItemLineTotal(item) {
         ? resolveUnitPriceWithVariant(prod, item.selectedSize, qty)
         : (Number(item.price) || 0);
     const effectiveUnit = unit > 0 ? unit : (Number(item.price) || 0);
-    return Number((effectiveUnit * qty).toFixed(2));
+    return computeLineTotalForItem(prod, item.selectedSize, qty, effectiveUnit);
 }
 
 function getCartTotals() {
