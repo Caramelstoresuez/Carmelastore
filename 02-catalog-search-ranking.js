@@ -4,6 +4,30 @@
 
 const MERCHANT_LOGOS_MAP = new Map();
 
+function hasGlobalConfig() {
+    return typeof GITHUB_MERCHANTS_CONFIG === "object" && GITHUB_MERCHANTS_CONFIG !== null;
+}
+
+function getStorefrontBaseUrl() {
+    if (typeof STORE_URL === "string" && STORE_URL.trim()) {
+        return STORE_URL.trim().replace(/\/+$/, "") + "/";
+    }
+    if (typeof window !== "undefined" && window.location) {
+        return `${window.location.origin}${window.location.pathname}`;
+    }
+    return "https://caramelstoresuez.github.io/Carmelastore/";
+}
+
+function getWhatsAppContactNumber() {
+    if (typeof resolveDefaultWhatsAppNumber === "function") {
+        return resolveDefaultWhatsAppNumber();
+    }
+    if (typeof WHATSAPP_NUMBER === "string" && WHATSAPP_NUMBER.trim()) {
+        return WHATSAPP_NUMBER.replace(/\D/g, "");
+    }
+    return "201000000000";
+}
+
 function normalizeMerchantLogoKey(name) {
     return typeof normalizeText === "function"
         ? normalizeText(name || "")
@@ -31,9 +55,9 @@ function handleMerchantLogoError(imgEl, fallbackChar = "ت") {
     const step = Number(imgEl.getAttribute("data-logo-step") || "0");
     const src = imgEl.getAttribute("src") || "";
 
-    if (step === 0 && src && !/^https?:\/\//i.test(src)) {
+    if (step === 0 && src && !/^https?:\/\//i.test(src) && hasGlobalConfig()) {
         imgEl.setAttribute("data-logo-step", "1");
-        const cleanPath = src.replace(/^\.?\//, "");
+        const cleanPath = src.replace(/^\.?\/+/, "");
         imgEl.src = `https://raw.githubusercontent.com/${GITHUB_MERCHANTS_CONFIG.owner}/${GITHUB_MERCHANTS_CONFIG.repo}/${GITHUB_MERCHANTS_CONFIG.branch}/${cleanPath}`;
         return;
     }
@@ -59,7 +83,6 @@ const KNOWN_MERCHANT_SLUGS = {
     "catalog": "متجر كارامل",
     "store": "متجر كارامل"
 };
-
 
 if (typeof window.loadStoreConfigFromJson !== "function") {
     window.loadStoreConfigFromJson = async function(forceRefresh = false) {
@@ -168,30 +191,34 @@ function syncThemeIcon() {
 }
 
 function syncBrandLogos() {
+    const logoUrl = typeof BRAND_LOGO_URL === "string" ? BRAND_LOGO_URL : "";
+    if (!logoUrl) return;
+
     document.querySelectorAll("[data-brand-logo]").forEach(img => {
         if (img.tagName === "IMG") {
             img.classList.add("caramel-logo-mark");
             if (!img.getAttribute("src")) {
-                img.src = BRAND_LOGO_URL;
+                img.src = logoUrl;
             }
             img.alt = "لوجو متجر كارامل - Caramel Store";
         }
     });
 
     document.querySelectorAll("[data-brand-bg]").forEach(el => {
-        el.style.backgroundImage = `url("${BRAND_LOGO_URL}")`;
+        el.style.backgroundImage = `url("${logoUrl}")`;
     });
 
     document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach(linkEl => {
         if (!linkEl.getAttribute("href")) {
-            linkEl.href = BRAND_LOGO_URL;
+            linkEl.href = logoUrl;
         }
     });
 }
 
 function initThemeMode() {
     try {
-        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        const storageKey = typeof THEME_STORAGE_KEY === "string" ? THEME_STORAGE_KEY : "caramel_theme_mode_v1";
+        const saved = localStorage.getItem(storageKey);
         if (saved === "dark") {
             document.body.classList.add("dark-theme");
             document.documentElement.classList.add("boot-dark-root");
@@ -205,9 +232,12 @@ function initThemeMode() {
 function toggleThemeMode() {
     const isDark = document.body.classList.toggle("dark-theme");
     document.documentElement.classList.toggle("boot-dark-root", isDark);
-    try { localStorage.setItem(THEME_STORAGE_KEY, isDark ? "dark" : "light"); } catch (e) {}
+    try {
+        const storageKey = typeof THEME_STORAGE_KEY === "string" ? THEME_STORAGE_KEY : "caramel_theme_mode_v1";
+        localStorage.setItem(storageKey, isDark ? "dark" : "light");
+    } catch (e) {}
     syncThemeIcon();
-    renderSideCategoriesList();
+    if (typeof renderSideCategoriesList === "function") renderSideCategoriesList();
     showCaramelToast(isDark ? "تم تفعيل المظهر الليلي" : "تم تفعيل المظهر النهاري");
 }
 
@@ -230,8 +260,8 @@ function openConfirmModal(title, message, onConfirm, confirmLabel = "تأكيد"
     pendingConfirmAction = onConfirm;
     pendingConfirmCancelAction = onCancel;
     modal.classList.add("open");
-    syncBodyScrollLock();
-    pushOverlayState("confirm");
+    if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
+    if (typeof pushOverlayState === "function") pushOverlayState("confirm");
 }
 
 function closeConfirmModal(fromPopState = false, invokeCancel = false) {
@@ -240,8 +270,8 @@ function closeConfirmModal(fromPopState = false, invokeCancel = false) {
     const cancelFn = pendingConfirmCancelAction;
     pendingConfirmAction = null;
     pendingConfirmCancelAction = null;
-    syncBodyScrollLock();
-    if (!fromPopState) removeOverlayState("confirm");
+    if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
+    if (!fromPopState && typeof removeOverlayState === "function") removeOverlayState("confirm");
     if (invokeCancel && typeof cancelFn === "function") cancelFn();
 }
 
@@ -255,7 +285,8 @@ function executeConfirmedAction() {
 
 function loadWishlistFromStorage() {
     try {
-        const raw = localStorage.getItem(WISHLIST_STORAGE_KEY);
+        const storageKey = typeof WISHLIST_STORAGE_KEY === "string" ? WISHLIST_STORAGE_KEY : "caramel_wishlist_v1";
+        const raw = localStorage.getItem(storageKey);
         const arr = raw ? JSON.parse(raw) : [];
         return Array.isArray(arr) ? arr.map(String) : [];
     } catch (e) {
@@ -266,8 +297,11 @@ function loadWishlistFromStorage() {
 let wishlistIds = loadWishlistFromStorage();
 
 function saveWishlist() {
-    try { localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlistIds)); } catch (e) {}
-    bumpCatalogStateVersion();
+    try {
+        const storageKey = typeof WISHLIST_STORAGE_KEY === "string" ? WISHLIST_STORAGE_KEY : "caramel_wishlist_v1";
+        localStorage.setItem(storageKey, JSON.stringify(wishlistIds));
+    } catch (e) {}
+    if (typeof bumpCatalogStateVersion === "function") bumpCatalogStateVersion();
 }
 
 function updateWishlistUI() {
@@ -295,12 +329,15 @@ function toggleProductFavorite(productId, btnEl, event) {
         wishlistIds.unshift(idStr);
         added = true;
         const prod = PRODUCTS.find(p => String(p.id) === idStr);
-        if (prod) trackProductInterest(prod, 2, true);
+        if (prod && typeof trackProductInterest === "function") trackProductInterest(prod, 2, true);
     }
     saveWishlist();
     updateWishlistUI();
 
-    document.querySelectorAll(`.fav-toggle-btn[data-fav-id="${CSS.escape(idStr)}"]`).forEach(el => {
+    const escapedId = typeof CSS !== "undefined" && typeof CSS.escape === "function"
+        ? CSS.escape(idStr)
+        : idStr.replace(/([!"#$%&'()*+,./:;<=>?@[\\]^`{|}~])/g, "\\$1");
+    document.querySelectorAll(`.fav-toggle-btn[data-fav-id="${escapedId}"]`).forEach(el => {
         el.classList.toggle("active", added);
         el.setAttribute("aria-pressed", String(added));
     });
@@ -319,7 +356,7 @@ function toggleFavoritesFilter() {
     onlyFavoritesMode = !onlyFavoritesMode;
     updateWishlistUI();
     renderProducts(currentCategory);
-    if (onlyFavoritesMode) scrollToProductsTop();
+    if (onlyFavoritesMode && typeof scrollToProductsTop === "function") scrollToProductsTop();
 }
 
 function copyProductShareLink(productId, event) {
@@ -328,7 +365,9 @@ function copyProductShareLink(productId, event) {
         event.stopPropagation();
     }
     if (!productId) return;
-    const shareUrl = `${STORE_URL}?product=${encodeURIComponent(productId)}`;
+    const base = getStorefrontBaseUrl();
+    const sep = base.includes("?") ? "&" : "?";
+    const shareUrl = `${base}${sep}product=${encodeURIComponent(productId)}`;
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(shareUrl).then(() => {
             showCaramelToast("تم نسخ رابط المنتج المباشر!");
@@ -347,48 +386,6 @@ function renderMerchantsQuickStrip() {
     strip.classList.add("is-hidden");
 }
 
-function renderMerchantInnerCategories(merchantName) {
-    const wrap = document.getElementById("merchantInnerCatsWrap");
-    if (!wrap) return;
-
-    if (!merchantName) {
-        wrap.innerHTML = "";
-        wrap.classList.add("is-hidden");
-        return;
-    }
-
-    const merchantProducts = PRODUCTS.filter(p => p.merchant === merchantName);
-    if (!merchantProducts.length) {
-        wrap.innerHTML = "";
-        wrap.classList.add("is-hidden");
-        return;
-    }
-
-    const catCounts = new Map();
-    merchantProducts.forEach(p => {
-        const catKey = p.category || "home";
-        catCounts.set(catKey, (catCounts.get(catKey) || 0) + 1);
-    });
-
-    if (catCounts.size <= 1) {
-        wrap.innerHTML = "";
-        wrap.classList.add("is-hidden");
-        return;
-    }
-
-    wrap.classList.remove("is-hidden");
-    const isAllSelected = !currentCategory || currentCategory === "all";
-    let html = `<button type="button" class="merchant-inner-cat-btn ${isAllSelected ? "active" : ""}" onclick="selectMerchantInnerCategory('all')">كل أقسامه <span class="merchant-inner-cat-count">${merchantProducts.length}</span></button>`;
-
-    catCounts.forEach((cnt, catKey) => {
-        const label = CATEGORY_NAMES[catKey] || catKey;
-        const activeCls = currentCategory === catKey ? "active" : "";
-        html += `<button type="button" class="merchant-inner-cat-btn ${activeCls}" onclick="selectMerchantInnerCategory('${escapeHtmlAttr(catKey)}')">${escapeHtmlAttr(label)} <span class="merchant-inner-cat-count">${cnt}</span></button>`;
-    });
-
-    wrap.innerHTML = html;
-}
-
 function selectMerchantInnerCategory(catKey) {
     if (!currentMerchant) return;
     currentCategory = catKey || "all";
@@ -396,7 +393,7 @@ function selectMerchantInnerCategory(catKey) {
         el.classList.toggle("active", el.getAttribute("data-quick") === currentCategory);
     });
     renderProducts(currentCategory);
-    scrollToProductsTop();
+    if (typeof scrollToProductsTop === "function") scrollToProductsTop();
 }
 
 function toggleHeaderSearchBar(forceOpen = null) {
@@ -418,7 +415,7 @@ function toggleHeaderSearchBar(forceOpen = null) {
 }
 
 function openGlobalSearchBar() {
-    closeAllOverlays();
+    if (typeof closeAllOverlays === "function") closeAllOverlays();
     toggleHeaderSearchBar(true);
 }
 
@@ -453,15 +450,15 @@ function openServiceInfoModal(type) {
     }
 
     modal.classList.add("open");
-    syncBodyScrollLock();
-    pushOverlayState("serviceInfo");
+    if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
+    if (typeof pushOverlayState === "function") pushOverlayState("serviceInfo");
 }
 
 function closeServiceInfoModal(fromPopState = false) {
     const modal = document.getElementById("serviceInfoModal");
     if (modal) modal.classList.remove("open");
-    syncBodyScrollLock();
-    if (!fromPopState) removeOverlayState("serviceInfo");
+    if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
+    if (!fromPopState && typeof removeOverlayState === "function") removeOverlayState("serviceInfo");
 }
 
 function escapeHtml(str) {
@@ -473,33 +470,30 @@ function escapeHtml(str) {
         .replace(/'/g, "&#39;");
 }
 
-window.addEventListener("popstate", () => {
-    if (pushedHistoryDepth > 0) pushedHistoryDepth -= 1;
-    suppressHistoryStep = true;
-    try {
-        if (overlayStack.length > 0) {
-            closeTopOverlay(true);
-            return;
+// Note: popstate handling is centralized in Module 3 when available; fallback bound safely if standalone
+if (!window.__caramelOverlayPopstateBound && typeof closeTopOverlay !== "function") {
+    window.addEventListener("popstate", () => {
+        if (typeof pushedHistoryDepth === "number" && pushedHistoryDepth > 0) {
+            pushedHistoryDepth -= 1;
         }
+        if (typeof suppressHistoryStep !== "undefined" && suppressHistoryStep) return;
         if (document.getElementById("confirmActionModal")?.classList.contains("open")) {
             closeConfirmModal(true, true);
-        } else if (document.getElementById("imageModal")?.classList.contains("open")) {
+        } else if (document.getElementById("imageModal")?.classList.contains("open") && typeof closeImageModal === "function") {
             closeImageModal(true);
-        } else if (document.getElementById("productOptionModal")?.classList.contains("open")) {
+        } else if (document.getElementById("productOptionModal")?.classList.contains("open") && typeof closeProductOptionModal === "function") {
             closeProductOptionModal(true);
         } else if (document.getElementById("serviceInfoModal")?.classList.contains("open")) {
             closeServiceInfoModal(true);
-        } else if (document.getElementById("becomeMerchantModal")?.classList.contains("open")) {
+        } else if (document.getElementById("becomeMerchantModal")?.classList.contains("open") && typeof closeBecomeMerchantModal === "function") {
             closeBecomeMerchantModal(true);
-        } else if (document.getElementById("cartDrawer")?.classList.contains("open")) {
+        } else if (document.getElementById("cartDrawer")?.classList.contains("open") && typeof closeCart === "function") {
             closeCart(true);
-        } else if (document.getElementById("catsDrawer")?.classList.contains("open")) {
+        } else if (document.getElementById("catsDrawer")?.classList.contains("open") && typeof closeCategoriesDrawer === "function") {
             closeCategoriesDrawer(true);
         }
-    } finally {
-        setTimeout(() => { suppressHistoryStep = false; }, 0);
-    }
-});
+    });
+}
 
 let scrollRafScheduled = false;
 window.addEventListener("scroll", () => {
@@ -522,7 +516,7 @@ window.addEventListener("scroll", () => {
 }, { passive: true });
 
 document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && overlayStack.length > 0) {
+    if (e.key === "Escape" && Array.isArray(overlayStack) && overlayStack.length > 0 && typeof closeAllOverlays === "function") {
         closeAllOverlays();
     }
 });
@@ -545,7 +539,7 @@ function normalizeProductImageUrl(rawImg) {
     if (/^https?:\/\//i.test(cleaned) || cleaned.startsWith("data:") || cleaned.startsWith("blob:")) {
         return cleaned;
     }
-    cleaned = cleaned.replace(/^\.\//, "").replace(/^\/+/, "");
+    cleaned = cleaned.replace(/^\.?\/+/, "");
     try {
         cleaned = decodeURI(cleaned);
     } catch (e) {}
@@ -617,7 +611,8 @@ function getActiveCardImageSrc(cardEl, product) {
 }
 
 function buildProductWhatsAppUrl(product, activeImgSrc = "") {
-    if (!product) return `https://wa.me/${WHATSAPP_NUMBER}`;
+    const waNum = getWhatsAppContactNumber();
+    if (!product) return `https://wa.me/${waNum}`;
     const displayPrice = product.priceLabel || product.price;
     const merchantName = product.merchant || "متجر كارامل";
     const imgs = getProductImagesList(product);
@@ -627,7 +622,7 @@ function buildProductWhatsAppUrl(product, activeImgSrc = "") {
         ? ` — الصورة المختارة${imgIndex >= 0 && imgs.length > 1 ? ` (${imgIndex + 1}/${imgs.length})` : ""}: ${chosenImg}`
         : "";
     const waText = encodeURIComponent(`أريد طلب ${product.title} بسعر ${displayPrice} جنيه (التاجر: ${merchantName})${imgLabel} من متجر كارامل`);
-    return `https://wa.me/${WHATSAPP_NUMBER}?text=${waText}`;
+    return `https://wa.me/${waNum}?text=${waText}`;
 }
 
 function setCardImageByIndex(card, product, targetIdx) {
@@ -642,14 +637,19 @@ function setCardImageByIndex(card, product, targetIdx) {
     const waLinkEl = card.querySelector(".direct-wa-link");
 
     const nextImgSrc = imgs[safeIdx];
-    const isNextSoldOut = isProductImageSoldOut(product, nextImgSrc);
+    const isNextSoldOut = typeof isProductImageSoldOut === "function"
+        ? isProductImageSoldOut(product, nextImgSrc)
+        : false;
+
     if (imgEl) {
         imgEl.setAttribute("data-img-idx", String(safeIdx));
         imgEl.setAttribute("data-retry-step", "0");
         imgEl.style.opacity = "1";
         imgEl.removeAttribute("data-broken");
         imgEl.src = nextImgSrc;
-        syncSoldOutOverlayOnElement(imgEl, isNextSoldOut);
+        if (typeof syncSoldOutOverlayOnElement === "function") {
+            syncSoldOutOverlayOnElement(imgEl, isNextSoldOut);
+        }
     }
     if (counterEl && imgs.length > 1) {
         counterEl.textContent = `${safeIdx + 1}/${imgs.length}`;
@@ -757,7 +757,8 @@ function hydrateCardsInteractivity(rootEl = document) {
 
 function isBagOrNonApparelProduct(product) {
     if (!product) return false;
-    const text = normalizeText(`${product.title || ""} ${product.desc || ""} ${product.category || ""}`);
+    const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").toLowerCase());
+    const text = normFn(`${product.title || ""} ${product.desc || ""} ${product.category || ""}`);
     return /(شنطه|شنط|حقيبه|حقائب|باك|كروس|توت|محفظه|مقلمه|بوكس|مج|كوب|كوبايات|كاس|كاسات|عطر|برفان|سبلاش|اسبلش|مخمرية|ساعه|اكسسوار|انسيال|سلسله|خاتم|مكرميه|مفارش|مفرش|سجاده|منشر|شماعه|صينيه|صواني)/.test(text);
 }
 
@@ -940,7 +941,7 @@ function showCaramelToast(message) {
     toastTimer = setTimeout(() => { toastEl.classList.remove("show"); }, 3200);
 }
 
-const APP_BUILD_VERSION = "v20261129-01";
+const APP_BUILD_VERSION = "v20261129-02";
 const APPLIED_BUILD_KEY = "caramel_applied_build_version_v1";
 let pendingUpdateAvailable = false;
 
@@ -1066,11 +1067,12 @@ window.addEventListener("appinstalled", () => {
 });
 
 async function shareStoreApp() {
+    const storeUrl = getStorefrontBaseUrl();
     const shareTitle = "متجر كارامل - Caramel Store";
-    const shareText = "حمّل متجر كارامل على موبايلك واطلب كل اللي تحتاجه بأرخص الأسعار:\n" + STORE_URL;
+    const shareText = "حمّل متجر كارامل على موبايلك واطلب كل اللي تحتاجه بأرخص الأسعار:\n" + storeUrl;
     if (navigator.share) {
         try {
-            await navigator.share({ title: shareTitle, text: shareText, url: STORE_URL });
+            await navigator.share({ title: shareTitle, text: shareText, url: storeUrl });
             return;
         } catch (err) {
             if (err && err.name === "AbortError") return;
@@ -1078,11 +1080,13 @@ async function shareStoreApp() {
     }
     try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(STORE_URL);
+            await navigator.clipboard.writeText(storeUrl);
         }
         showCaramelToast("تم نسخ رابط متجر كارامل بنجاح!");
     } catch (e) {
-        launchWhatsAppTarget(`https://wa.me/?text=${encodeURIComponent(shareText)}`);
+        if (typeof launchWhatsAppTarget === "function") {
+            launchWhatsAppTarget(`https://wa.me/?text=${encodeURIComponent(shareText)}`);
+        }
     }
 }
 
@@ -1244,7 +1248,8 @@ function resolveMerchantNameFromFile(fileNameOrUrl) {
 
 function inferCategorySmartly(rawCat, title = "", desc = "") {
     const validKeys = Object.keys(CATEGORY_NAMES).filter(k => k !== "all");
-    const normCat = normalizeText(rawCat || "");
+    const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").trim().toLowerCase());
+    const normCat = normFn(rawCat || "");
     if (validKeys.includes(normCat)) return normCat;
 
     const catAliases = {
@@ -1264,7 +1269,7 @@ function inferCategorySmartly(rawCat, title = "", desc = "") {
     };
     if (catAliases[normCat]) return catAliases[normCat];
 
-    const combined = normalizeText(`${rawCat || ""} ${title} ${desc}`);
+    const combined = normFn(`${rawCat || ""} ${title} ${desc}`);
     if (/(موبايل|هاتف|تليفون|ايفون|سامسونج|ريلمي|شاومي|انفنكس|شاحن|باور بنك|كفر|سكرينه|سماعه بلوتوث|ايربودز|وصله|كابل)/.test(combined)) return "phones";
     if (/(خلاط|مكواه|مكواة|كاتل|غلايه|مضرب|هاند بلندر|ميكروويف|سشوار|مجفف شعر|مروحه|لمبه|ليد|فيشه|مشترك|كهربائيه|كهربائي)/.test(combined)) return "appliances";
     if (/(مجوهرات|ذهب|فضه|فضة|انسيال|سلسله|سلسلة|خاتم|حلق|اسوره|اسواره|خلخال|دبله|تعليقه|اكسسوارات حريمي|اكسسوار)/.test(combined)) return "jewelry";
@@ -1279,7 +1284,8 @@ function inferCategorySmartly(rawCat, title = "", desc = "") {
 }
 
 function inferAdditionalCategoriesSmartly(primaryCat, title = "", desc = "") {
-    const combined = normalizeText(`${title} ${desc}`);
+    const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").toLowerCase());
+    const combined = normFn(`${title} ${desc}`);
     const extras = new Set();
     if (primaryCat) extras.add(primaryCat);
     if (/(هديه|هدية|هدايا|بوكس|تغليف)/.test(combined)) extras.add("gifts");
@@ -1307,7 +1313,8 @@ function inferMerchantForProduct(product, fallbackMerchant = "") {
 
 function parseNumericPrice(rawPrice) {
     if (typeof rawPrice === "number" && !Number.isNaN(rawPrice)) return rawPrice;
-    const cleaned = normalizeArabicDigits(String(rawPrice || "")).replace(/[^\d.]/g, "");
+    const normDigits = typeof normalizeArabicDigits === "function" ? normalizeArabicDigits : (s => String(s || ""));
+    const cleaned = normDigits(String(rawPrice || "")).replace(/[^\d.]/g, "");
     const num = parseFloat(cleaned);
     return Number.isNaN(num) ? 0 : num;
 }
@@ -1422,9 +1429,25 @@ function normalizeRawJsonProduct(rawItem, index, slugPrefix, fileMerchant, fileS
 
 const PRODUCTS = [];
 
+function buildGitHubRawUrl(normalizedPath) {
+    if (!hasGlobalConfig()) return "";
+    const owner = GITHUB_MERCHANTS_CONFIG.owner || "Caramelstoresuez";
+    const repo = GITHUB_MERCHANTS_CONFIG.repo || "Carmelastore";
+    const branch = GITHUB_MERCHANTS_CONFIG.branch || "main";
+    return `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${normalizedPath}`;
+}
+
+function getMerchantsFolderName() {
+    if (hasGlobalConfig() && GITHUB_MERCHANTS_CONFIG.folder) {
+        return String(GITHUB_MERCHANTS_CONFIG.folder).replace(/^\.?\/+|\/+$/g, "");
+    }
+    return "merchants";
+}
+
 async function discoverMerchantJsonSources(forceRefresh = false) {
     const sourcesMap = new Map();
     const qSuffix = forceRefresh ? `?ts=${Date.now()}` : "";
+    const folderName = getMerchantsFolderName();
 
     const registerJsonPath = (relPath, customDownloadUrl = "") => {
         const normalizedPath = String(relPath || "").replace(/^\.?\/+/, "").trim();
@@ -1436,7 +1459,7 @@ async function discoverMerchantJsonSources(forceRefresh = false) {
             sourcesMap.set(key, {
                 slug,
                 localUrl: normalizedPath,
-                rawUrl: customDownloadUrl || `https://raw.githubusercontent.com/${GITHUB_MERCHANTS_CONFIG.owner}/${GITHUB_MERCHANTS_CONFIG.repo}/${GITHUB_MERCHANTS_CONFIG.branch}/${normalizedPath}`,
+                rawUrl: customDownloadUrl || buildGitHubRawUrl(normalizedPath),
                 defaultMerchant: resolveMerchantNameFromFile(fileName)
             });
         }
@@ -1444,32 +1467,35 @@ async function discoverMerchantJsonSources(forceRefresh = false) {
 
     let loadedManifest = false;
     try {
-        const indexJsonResp = await fetch(`./merchants/index.json${qSuffix}`, { cache: forceRefresh ? "no-store" : "default" });
+        const indexJsonResp = await fetch(`./${folderName}/index.json${qSuffix}`, { cache: forceRefresh ? "no-store" : "default" });
         if (indexJsonResp && indexJsonResp.ok) {
             const idxData = await indexJsonResp.json();
             const fileEntries = Array.isArray(idxData) ? idxData : (Array.isArray(idxData?.files) ? idxData.files : []);
             fileEntries.forEach(entry => {
                 if (typeof entry === "string") {
-                    registerJsonPath(entry.includes("/") ? entry : `${GITHUB_MERCHANTS_CONFIG.folder}/${entry}`);
+                    registerJsonPath(entry.includes("/") ? entry : `${folderName}/${entry}`);
                 } else if (entry && typeof entry === "object") {
                     const p = entry.path || entry.file || entry.name || "";
-                    if (p) registerJsonPath(p.includes("/") ? p : `${GITHUB_MERCHANTS_CONFIG.folder}/${p}`, entry.url || "");
+                    if (p) registerJsonPath(p.includes("/") ? p : `${folderName}/${p}`, entry.url || "");
                 }
             });
             loadedManifest = fileEntries.length > 0;
         }
     } catch (e) {}
 
-    if (!loadedManifest) {
+    if (!loadedManifest && hasGlobalConfig()) {
         try {
-            const apiUrl = `https://api.github.com/repos/${GITHUB_MERCHANTS_CONFIG.owner}/${GITHUB_MERCHANTS_CONFIG.repo}/contents/${GITHUB_MERCHANTS_CONFIG.folder}?ref=${GITHUB_MERCHANTS_CONFIG.branch}`;
+            const owner = GITHUB_MERCHANTS_CONFIG.owner || "Caramelstoresuez";
+            const repo = GITHUB_MERCHANTS_CONFIG.repo || "Carmelastore";
+            const branch = GITHUB_MERCHANTS_CONFIG.branch || "main";
+            const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${folderName}?ref=${branch}`;
             const apiResp = await fetch(apiUrl, { cache: forceRefresh ? "no-store" : "default" });
             if (apiResp && apiResp.ok) {
                 const filesList = await apiResp.json();
                 if (Array.isArray(filesList)) {
                     filesList.forEach(f => {
                         if (f && f.type === "file" && /\.json$/i.test(f.name) && f.name.toLowerCase() !== "index.json") {
-                            registerJsonPath(`${GITHUB_MERCHANTS_CONFIG.folder}/${f.name}`, f.download_url || "");
+                            registerJsonPath(`${folderName}/${f.name}`, f.download_url || "");
                         }
                     });
                 }
@@ -1485,8 +1511,9 @@ async function fetchJsonWithFallback(source, forceRefresh = false) {
     const qSuffix = forceRefresh ? `?ts=${Date.now()}` : "";
     const urlsToTry = [
         `${source.localUrl}${qSuffix}`,
-        `${source.rawUrl}${qSuffix}`
-    ];
+        source.rawUrl ? `${source.rawUrl}${qSuffix}` : ""
+    ].filter(Boolean);
+
     for (const url of urlsToTry) {
         try {
             const resp = await fetch(url, { cache: forceRefresh ? "no-store" : "default" });
@@ -1503,7 +1530,7 @@ async function fetchJsonWithFallback(source, forceRefresh = false) {
 async function loadMerchantProductsFromJson(forceRefresh = false) {
     isLoadingJsonProducts = true;
     renderProducts(currentCategory);
-    await loadStoreConfigFromJson(forceRefresh);
+    await window.loadStoreConfigFromJson(forceRefresh);
 
     const merchantSources = await discoverMerchantJsonSources(forceRefresh);
     const jsonProductsById = new Map();
@@ -1542,15 +1569,15 @@ async function loadMerchantProductsFromJson(forceRefresh = false) {
 
     const loadedList = Array.from(jsonProductsById.values());
     PRODUCTS.splice(0, PRODUCTS.length, ...loadedList);
-    rebuildSearchIndex();
-    bumpCatalogStateVersion();
+    if (typeof rebuildSearchIndex === "function") rebuildSearchIndex();
+    if (typeof bumpCatalogStateVersion === "function") bumpCatalogStateVersion();
     isLoadingJsonProducts = false;
 
     renderMerchantsQuickStrip();
     renderSmartSearchSuggestions();
-    renderSpotlightBoxes();
+    if (typeof renderSpotlightBoxes === "function") renderSpotlightBoxes();
     renderProducts(currentCategory);
-    updateCartUI();
+    if (typeof updateCartUI === "function") updateCartUI();
     updateWishlistUI();
     applyUrlDeepLinkParams();
 }
@@ -1561,18 +1588,19 @@ function applyUrlDeepLinkParams() {
         const productParam = (params.get("product") || "").trim();
         const catParam = (params.get("category") || "").trim();
         const merchantParam = (params.get("merchant") || "").trim();
+        const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").trim().toLowerCase());
 
-        if (catParam && CATEGORY_NAMES[catParam]) {
+        if (catParam && CATEGORY_NAMES[catParam] && typeof filterByCategory === "function") {
             const tabEl = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${catParam}"]`);
             filterByCategory(catParam, tabEl || null, true);
         }
 
-        if (merchantParam && PRODUCTS.length) {
-            const matchedMerchant = PRODUCTS.find(p => normalizeText(p.merchant) === normalizeText(merchantParam))?.merchant || merchantParam;
+        if (merchantParam && PRODUCTS.length && typeof filterByMerchant === "function") {
+            const matchedMerchant = PRODUCTS.find(p => normFn(p.merchant) === normFn(merchantParam))?.merchant || merchantParam;
             filterByMerchant(matchedMerchant, true);
         }
 
-        if (productParam && PRODUCTS.length) {
+        if (productParam && PRODUCTS.length && typeof openImageModal === "function") {
             const found = PRODUCTS.find(p => String(p.id) === productParam);
             if (found) {
                 setTimeout(() => openImageModal(found.img, found.id), 350);
@@ -1588,7 +1616,7 @@ let currentMaxPrice = 0;
 function setPriceFilter(maxPrice) {
     currentMaxPrice = Number(maxPrice) || 0;
     renderProducts(currentCategory);
-    scrollToProductsTop();
+    if (typeof scrollToProductsTop === "function") scrollToProductsTop();
 }
 
 function setSortMode(mode) {
@@ -1624,7 +1652,8 @@ function renderSmartPriceChips(baseList) {
 
 function getSavedSearchHistory() {
     try {
-        const raw = localStorage.getItem(SEARCH_HISTORY_KEY);
+        const storageKey = typeof SEARCH_HISTORY_KEY === "string" ? SEARCH_HISTORY_KEY : "caramel_search_history_v1";
+        const raw = localStorage.getItem(storageKey);
         const arr = raw ? JSON.parse(raw) : [];
         return Array.isArray(arr) ? arr.filter(Boolean).slice(0, 4) : [];
     } catch (e) {
@@ -1635,10 +1664,12 @@ function getSavedSearchHistory() {
 function saveSearchTermToHistory(term) {
     const clean = String(term || "").trim();
     if (clean.length < 2) return;
+    const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").trim().toLowerCase());
     try {
-        const existing = getSavedSearchHistory().filter(t => normalizeText(t) !== normalizeText(clean));
+        const storageKey = typeof SEARCH_HISTORY_KEY === "string" ? SEARCH_HISTORY_KEY : "caramel_search_history_v1";
+        const existing = getSavedSearchHistory().filter(t => normFn(t) !== normFn(clean));
         const next = [clean, ...existing].slice(0, 4);
-        localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(next));
+        localStorage.setItem(storageKey, JSON.stringify(next));
     } catch (e) {}
 }
 
@@ -1646,13 +1677,14 @@ function renderSmartSearchSuggestions() {
     const container = document.getElementById("smartSearchSuggestions");
     if (!container) return;
 
+    const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").trim().toLowerCase());
     const recent = getSavedSearchHistory();
     const defaults = ["عطر", "هاند ميد", "مطبخ", "كشكول", "هدية"];
     const freqMap = new Map();
     const stopWords = new Set(["من", "في", "على", "مع", "او", "و", "ال", "قطعه", "منتج", "جنيه", "مقاس", "لون"]);
 
     PRODUCTS.forEach(p => {
-        const words = normalizeText(`${p.title || ""} ${p.badge || ""}`).split(" ");
+        const words = normFn(`${p.title || ""} ${p.badge || ""}`).split(" ");
         words.forEach(w => {
             if (w.length >= 3 && !stopWords.has(w)) {
                 freqMap.set(w, (freqMap.get(w) || 0) + 1);
@@ -1663,7 +1695,7 @@ function renderSmartSearchSuggestions() {
     const dynamicChips = Array.from(freqMap.entries())
         .sort((a, b) => b[1] - a[1])
         .map(([w]) => w)
-        .filter(w => !defaults.some(d => normalizeText(d) === w) && !recent.some(r => normalizeText(r) === w));
+        .filter(w => !defaults.some(d => normFn(d) === w) && !recent.some(r => normFn(r) === w));
 
     const chips = [
         ...recent.map(term => ({ label: `🕒 ${term}`, term })),
@@ -1681,13 +1713,15 @@ function applyQuickSearch(term) {
     input.value = term;
     saveSearchTermToHistory(term);
     renderSmartSearchSuggestions();
-    performSearchRender();
-    scrollToProductsTop();
+    if (typeof performSearchRender === "function") performSearchRender();
+    if (typeof scrollToProductsTop === "function") scrollToProductsTop();
 }
 
 function shareCurrentMerchantPage() {
     if (!currentMerchant) return;
-    const shareUrl = `${STORE_URL}?merchant=${encodeURIComponent(currentMerchant)}`;
+    const base = getStorefrontBaseUrl();
+    const sep = base.includes("?") ? "&" : "?";
+    const shareUrl = `${base}${sep}merchant=${encodeURIComponent(currentMerchant)}`;
     const shareText = `تصفح تشكيلة منتجات "${currentMerchant}" في متجر كارامل:\n${shareUrl}`;
     if (navigator.share) {
         navigator.share({ title: `${currentMerchant} - متجر كارامل`, text: shareText, url: shareUrl }).catch(() => {});
@@ -1695,9 +1729,11 @@ function shareCurrentMerchantPage() {
         navigator.clipboard.writeText(shareUrl).then(() => {
             showCaramelToast(`تم نسخ رابط صفحة ${currentMerchant}`);
         }).catch(() => {
-            launchWhatsAppTarget(`https://wa.me/?text=${encodeURIComponent(shareText)}`);
+            if (typeof launchWhatsAppTarget === "function") {
+                launchWhatsAppTarget(`https://wa.me/?text=${encodeURIComponent(shareText)}`);
+            }
         });
-    } else {
+    } else if (typeof launchWhatsAppTarget === "function") {
         launchWhatsAppTarget(`https://wa.me/?text=${encodeURIComponent(shareText)}`);
     }
 }
