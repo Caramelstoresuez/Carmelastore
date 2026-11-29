@@ -2787,7 +2787,7 @@ async function enableCaramelPush() {
 // ============================================================================
 
 const AUTO_REFRESH_INTERVAL_MS = 90000;
-let pendingCatalogRefreshPayload = null;
+let pendingCatalogRefreshTrigger = false;
 let lastCatalogSnapshotSignature = "";
 let autoRefreshTimerId = null;
 let autoRefreshInFlight = false;
@@ -2796,15 +2796,15 @@ function computeCatalogSignature(list) {
     if (!Array.isArray(list) || !list.length) return "empty";
     return list
         .map(p => {
-            const imgs = Array.isArray(p.imgs) ? p.imgs.join(",") : (p.img || "");
-            const sold = Array.isArray(p.soldOutImgs) ? p.soldOutImgs.join(",") : "";
+            const imgs = Array.isArray(p.images) ? p.images.join(",") : (Array.isArray(p.imgs) ? p.imgs.join(",") : (p.img || ""));
+            const sold = Array.isArray(p.soldOutImages) ? p.soldOutImages.join(",") : "";
             return `${p.id}|${p.title}|${p.price}|${p.category}|${p.merchant}|${imgs}|${sold}`;
         })
         .join("||");
 }
 
 function isUserActivelyEngagedWithFeed() {
-    if (isAnyOverlayOpen()) return true;
+    if (typeof isAnyOverlayOpen === "function" && isAnyOverlayOpen()) return true;
     const activeEl = document.activeElement;
     if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.tagName === "SELECT")) {
         return true;
@@ -2814,154 +2814,58 @@ function isUserActivelyEngagedWithFeed() {
     return false;
 }
 
-function applyCatalogUpdatePayload(nextProducts, nextCategoryNames = null) {
-    if (!Array.isArray(nextProducts) || !nextProducts.length) return false;
-
-    const newSig = computeCatalogSignature(nextProducts);
-    if (lastCatalogSnapshotSignature && newSig === lastCatalogSnapshotSignature) {
-        return false;
-    }
-
-    const hadProductsBefore = PRODUCTS.length > 0;
-    const prevIds = new Set(PRODUCTS.map(p => String(p.id)));
-    const addedCount = hadProductsBefore
-        ? nextProducts.filter(p => !prevIds.has(String(p.id))).length
-        : 0;
-
-    PRODUCTS.length = 0;
-    nextProducts.forEach(p => PRODUCTS.push(p));
-
-    if (nextCategoryNames && typeof CATEGORY_NAMES === "object") {
-        Object.keys(nextCategoryNames).forEach(k => {
-            CATEGORY_NAMES[k] = nextCategoryNames[k];
-        });
-    }
-
-    lastCatalogSnapshotSignature = newSig;
-    pendingCatalogRefreshPayload = null;
-
-    if (typeof rebuildSearchIndex === "function") rebuildSearchIndex();
-    bumpCatalogStateVersion();
-
-    if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
-    if (typeof renderSpotlightBoxes === "function") renderSpotlightBoxes();
-    if (typeof updateWishlistUI === "function") updateWishlistUI();
-    if (typeof updateCartUI === "function") updateCartUI();
-
-    renderProducts(currentCategory);
-
-    if (hadProductsBefore) {
-        if (addedCount > 0) {
-            showCaramelToast(`تمت إضافة ${addedCount} ${addedCount === 1 ? "منتج جديد" : "منتجات جديدة"} تلقائياً`);
-        } else {
-            showCaramelToast("تم تحديث قائمة المنتجات تلقائياً");
-        }
-    }
-    return true;
-}
-
-function flushDeferredCatalogRefreshIfSafe() {
-    if (!pendingCatalogRefreshPayload) return;
-    if (isUserActivelyEngagedWithFeed()) return;
-    const { products, categoryNames } = pendingCatalogRefreshPayload;
-    applyCatalogUpdatePayload(products, categoryNames);
-}
-
-async function fetchJsonNoCache(url) {
-    const sep = url.includes("?") ? "&" : "?";
-    const bustUrl = `${url}${sep}_t=${Date.now()}`;
-    const res = await fetch(bustUrl, { cache: "no-store" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.json();
-}
-
-async function checkForNewCatalogUpdates() {
+async function applyCatalogRefreshNow() {
     if (autoRefreshInFlight) return;
-    if (typeof GITHUB_MERCHANTS_CONFIG === "undefined" || !GITHUB_MERCHANTS_CONFIG) return;
+    if (typeof loadMerchantProductsFromJson !== "function") return;
 
     autoRefreshInFlight = true;
     try {
-        const { owner, repo, branch, merchantsIndexPath } = GITHUB_MERCHANTS_CONFIG;
-        const baseRaw = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}`;
-        const indexUrl = merchantsIndexPath.startsWith("http")
-            ? merchantsIndexPath
-            : `${baseRaw}/${merchantsIndexPath.replace(/^\.?\//, "")}`;
+        const prevIds = new Set(PRODUCTS.map(p => String(p.id)));
+        const prevSig = lastCatalogSnapshotSignature || computeCatalogSignature(PRODUCTS);
 
-        const indexData = await fetchJsonNoCache(indexUrl);
-        const merchantEntries = Array.isArray(indexData)
-            ? indexData
-            : (Array.isArray(indexData?.merchants) ? indexData.merchants : []);
+        await loadMerchantProductsFromJson(true);
 
-        if (!merchantEntries.length) return;
+        const nextSig = computeCatalogSignature(PRODUCTS);
+        lastCatalogSnapshotSignature = nextSig;
+        pendingCatalogRefreshTrigger = false;
 
-        const collectedProducts = [];
-        const mergedCategoryNames = {};
-
-        for (const entry of merchantEntries) {
-            const rawFile = typeof entry === "string"
-                ? entry
-                : (entry?.file || entry?.path || entry?.url || "");
-            if (!rawFile) continue;
-
-            const fileUrl = rawFile.startsWith("http")
-                ? rawFile
-                : `${baseRaw}/${rawFile.replace(/^\.?\//, "")}`;
-
-            try {
-                const payload = await fetchJsonNoCache(fileUrl);
-                const merchantName = (typeof entry === "object" && (entry.merchant || entry.name))
-                    || payload?.merchant
-                    || payload?.name
-                    || "متجر كارامل";
-
-                if (payload && typeof payload.categories === "object" && payload.categories !== null) {
-                    Object.assign(mergedCategoryNames, payload.categories);
+        if (prevSig !== "empty" && nextSig !== prevSig) {
+            const addedCount = PRODUCTS.filter(p => !prevIds.has(String(p.id))).length;
+            if (typeof showCaramelToast === "function") {
+                if (addedCount > 0) {
+                    showCaramelToast(`تمت إضافة ${addedCount} ${addedCount === 1 ? "منتج جديد" : "منتجات جديدة"} تلقائياً`);
+                } else {
+                    showCaramelToast("تم تحديث قائمة المنتجات تلقائياً");
                 }
-
-                const rawItems = Array.isArray(payload)
-                    ? payload
-                    : (Array.isArray(payload?.products) ? payload.products : []);
-
-                rawItems.forEach((item, idx) => {
-                    if (!item || typeof item !== "object") return;
-                    const normalizedItem = {
-                        ...item,
-                        id: String(item.id || `${merchantName}-${idx}`),
-                        title: String(item.title || item.name || "").trim(),
-                        merchant: String(item.merchant || merchantName).trim(),
-                        price: typeof parseNumericPrice === "function"
-                            ? parseNumericPrice(item.price ?? item.priceLabel)
-                            : (Number(item.price) || 0)
-                    };
-                    if (normalizedItem.title) collectedProducts.push(normalizedItem);
-                });
-            } catch (err) {
-                // Skip unreachable merchant file without interrupting others
             }
-        }
-
-        if (!collectedProducts.length) return;
-
-        const nextSig = computeCatalogSignature(collectedProducts);
-        if (!lastCatalogSnapshotSignature) {
-            lastCatalogSnapshotSignature = nextSig;
-            return;
-        }
-        if (nextSig === lastCatalogSnapshotSignature) return;
-
-        if (isUserActivelyEngagedWithFeed()) {
-            pendingCatalogRefreshPayload = {
-                products: collectedProducts,
-                categoryNames: mergedCategoryNames
-            };
-        } else {
-            applyCatalogUpdatePayload(collectedProducts, mergedCategoryNames);
         }
     } catch (e) {
         // Silent failure during background polling
     } finally {
         autoRefreshInFlight = false;
     }
+}
+
+function flushDeferredCatalogRefreshIfSafe() {
+    if (!pendingCatalogRefreshTrigger) return;
+    if (isUserActivelyEngagedWithFeed()) return;
+    applyCatalogRefreshNow();
+}
+
+async function checkForNewCatalogUpdates() {
+    if (autoRefreshInFlight) return;
+    if (typeof GITHUB_MERCHANTS_CONFIG === "undefined" || !GITHUB_MERCHANTS_CONFIG) return;
+
+    if (!lastCatalogSnapshotSignature && Array.isArray(PRODUCTS) && PRODUCTS.length > 0) {
+        lastCatalogSnapshotSignature = computeCatalogSignature(PRODUCTS);
+    }
+
+    if (isUserActivelyEngagedWithFeed()) {
+        pendingCatalogRefreshTrigger = true;
+        return;
+    }
+
+    await applyCatalogRefreshNow();
 }
 
 function startNonIntrusiveAutoRefresh() {
@@ -2978,13 +2882,11 @@ function startNonIntrusiveAutoRefresh() {
 
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") {
-            checkForNewCatalogUpdates();
             flushDeferredCatalogRefreshIfSafe();
         }
     });
 
     window.addEventListener("focus", () => {
-        checkForNewCatalogUpdates();
         flushDeferredCatalogRefreshIfSafe();
     });
 }
@@ -3011,172 +2913,10 @@ if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
         setTimeout(() => {
             startNonIntrusiveAutoRefresh();
-            checkForNewCatalogUpdates();
-        }, 1200);
+        }, 2500);
     }, { once: true });
 } else {
     setTimeout(() => {
         startNonIntrusiveAutoRefresh();
-        checkForNewCatalogUpdates();
-    }, 1200);
+    }, 2500);
 }
-// ============================================================================
-// SAFE IN-APP BACK NAVIGATION (PREVENTS ACCIDENTAL EXIT FROM SITE)
-// ============================================================================
-
-let navigationHistoryStack = [];
-let isHandlingPopState = false;
-
-function captureCurrentViewSnapshot() {
-    return {
-        category: typeof currentCategory !== "undefined" ? (currentCategory || "all") : "all",
-        merchant: typeof currentMerchant !== "undefined" ? (currentMerchant || "") : "",
-        feedMode: typeof currentFeedMode !== "undefined" ? (currentFeedMode || "for-you") : "for-you",
-        sortMode: typeof currentSortMode !== "undefined" ? (currentSortMode || "smart") : "smart",
-        maxPrice: typeof currentMaxPrice !== "undefined" ? (currentMaxPrice || 0) : 0,
-        onlyFavorites: typeof onlyFavoritesMode !== "undefined" ? Boolean(onlyFavoritesMode) : false,
-        searchQuery: document.getElementById("homeSearchInput")?.value || ""
-    };
-}
-
-function restoreViewSnapshot(snap) {
-    if (!snap) return;
-    if (typeof currentCategory !== "undefined") currentCategory = snap.category || "all";
-    if (typeof currentMerchant !== "undefined") currentMerchant = snap.merchant || "";
-    if (typeof currentFeedMode !== "undefined") currentFeedMode = snap.feedMode || "for-you";
-    if (typeof currentSortMode !== "undefined") currentSortMode = snap.sortMode || "smart";
-    if (typeof currentMaxPrice !== "undefined") currentMaxPrice = snap.maxPrice || 0;
-    if (typeof onlyFavoritesMode !== "undefined") onlyFavoritesMode = Boolean(snap.onlyFavorites);
-
-    const searchInput = document.getElementById("homeSearchInput");
-    if (searchInput && searchInput.value !== (snap.searchQuery || "")) {
-        searchInput.value = snap.searchQuery || "";
-        if (typeof updateSearchCancelButton === "function") updateSearchCancelButton();
-    }
-
-    document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => {
-        el.classList.toggle("active", el.getAttribute("data-quick") === (snap.category || "all"));
-    });
-
-    if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
-    if (typeof updateWishlistUI === "function") updateWishlistUI();
-    renderProducts(snap.category || "all");
-}
-
-function pushAppHistoryEntry(entry) {
-    if (suppressHistoryStep || isHandlingPopState) return;
-    try {
-        const statePayload = {
-            caramelApp: true,
-            ...entry,
-            ts: Date.now()
-        };
-        history.pushState(statePayload, "");
-        navigationHistoryStack.push(statePayload);
-        pushedHistoryDepth += 1;
-    } catch (e) {}
-}
-
-pushOverlayState = function(name) {
-    overlayStack = overlayStack.filter(n => n !== name);
-    overlayStack.push(name);
-    if (!suppressHistoryStep && !isHandlingPopState) {
-        pushAppHistoryEntry({ kind: "overlay", overlayName: name });
-    }
-};
-
-removeOverlayState = function(name) {
-    overlayStack = overlayStack.filter(n => n !== name);
-};
-
-const _origFilterByCategoryWithHistory = filterByCategory;
-filterByCategory = function(category, tabElement, shouldScroll = true) {
-    const prevSnap = captureCurrentViewSnapshot();
-    const isChanging = prevSnap.category !== category || Boolean(prevSnap.merchant);
-    const res = _origFilterByCategoryWithHistory(category, tabElement, shouldScroll);
-    if (isChanging && !isHandlingPopState) {
-        pushAppHistoryEntry({ kind: "view", snapshot: captureCurrentViewSnapshot() });
-    }
-    return res;
-};
-
-const _origFilterByMerchantWithHistory = filterByMerchant;
-filterByMerchant = function(merchantName, shouldScroll = true) {
-    const prevSnap = captureCurrentViewSnapshot();
-    const isChanging = prevSnap.merchant !== merchantName;
-    const res = _origFilterByMerchantWithHistory(merchantName, shouldScroll);
-    if (isChanging && merchantName && !isHandlingPopState) {
-        pushAppHistoryEntry({ kind: "view", snapshot: captureCurrentViewSnapshot() });
-    }
-    return res;
-};
-
-(function initInAppBackAnchor() {
-    try {
-        const baseSnap = captureCurrentViewSnapshot();
-        const baseState = { caramelApp: true, kind: "root", snapshot: baseSnap };
-        history.replaceState(baseState, "");
-        navigationHistoryStack.push(baseState);
-        const guardState = { caramelApp: true, kind: "guard", snapshot: baseSnap };
-        history.pushState(guardState, "");
-        navigationHistoryStack.push(guardState);
-    } catch (e) {}
-})();
-
-window.addEventListener("popstate", (event) => {
-    if (suppressHistoryStep) return;
-    isHandlingPopState = true;
-    suppressHistoryStep = true;
-
-    try {
-        if (isAnyOverlayOpen()) {
-            closeTopOverlay(true);
-            return;
-        }
-
-        const searchInput = document.getElementById("homeSearchInput");
-        if (searchInput && searchInput.value.trim().length > 0) {
-            searchInput.value = "";
-            if (typeof updateSearchCancelButton === "function") updateSearchCancelButton();
-            if (typeof toggleHeaderSearchBar === "function") toggleHeaderSearchBar(false);
-            renderProducts(currentCategory);
-            return;
-        }
-
-        if (navigationHistoryStack.length > 2) {
-            navigationHistoryStack.pop();
-            const prevEntry = navigationHistoryStack[navigationHistoryStack.length - 1];
-            if (prevEntry && prevEntry.snapshot) {
-                restoreViewSnapshot(prevEntry.snapshot);
-                scrollToProductsTop({ behavior: "smooth" });
-                return;
-            }
-        }
-
-        if (currentMerchant || (currentCategory && currentCategory !== "all") || onlyFavoritesMode || currentMaxPrice > 0) {
-            currentMerchant = "";
-            currentCategory = "all";
-            currentMaxPrice = 0;
-            onlyFavoritesMode = false;
-            document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => {
-                el.classList.toggle("active", el.getAttribute("data-quick") === "all");
-            });
-            if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
-            if (typeof updateWishlistUI === "function") updateWishlistUI();
-            renderProducts("all");
-            scrollToProductsTop({ behavior: "smooth" });
-            return;
-        }
-
-        try {
-            const guardState = { caramelApp: true, kind: "guard", snapshot: captureCurrentViewSnapshot() };
-            history.pushState(guardState, "");
-            if (!navigationHistoryStack.length) navigationHistoryStack.push(guardState);
-        } catch (e) {}
-    } finally {
-        setTimeout(() => {
-            suppressHistoryStep = false;
-            isHandlingPopState = false;
-        }, 50);
-    }
-});
