@@ -38,7 +38,8 @@
     "stock": 1,
     "soldOutImages": [
       "Omwaled/compressed_1795517024344.webp"
-    ]
+    ],
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-watches-collection-200",
@@ -86,7 +87,8 @@
     "soldOutImages": [
       "Omwaled/compressed_1795517033781.webp",
       "Omwaled/compressed_1795517029070.webp"
-    ]
+    ],
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-leather-watches-collection-150",
@@ -118,7 +120,8 @@
       }
     ],
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-thermal-bag-medium-panda-200",
@@ -136,7 +139,8 @@
     ],
     "desc": "حقيبة عازلة للحرارة مقاس وسط بطباعة Panda لحفظ الطعام أو المشروبات ساخنة أو باردة أثناء الخروج أو المدرسة أو العمل.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-acrylic-cake-stand-3tier-235",
@@ -153,7 +157,8 @@
     ],
     "desc": "حامل تقديم من 3 أدوار بأطباق أكريليك بلون أزرق/فيروزي وحامل ذهبي أنيق لتقديم الكعك والحلويات والمخبوزات في المناسبات.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-thermal-bag-jumbo-safeer-270",
@@ -170,7 +175,8 @@
     ],
     "desc": "حقيبة حفظ حراري كبيرة/جامبو ماركة Safeer ببطانة عازلة للحرارة بسعة واسعة لحفظ كميات كبيرة من الطعام أو المشروبات للرحلات والعزومات.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-kahk-stand-2tier-gold-500",
@@ -187,7 +193,8 @@
     ],
     "desc": "حامل تقديم من دورين بلون ذهبي مزخرف للكحك والبسكويت والحلويات الشرقية لإضافة لمسة فخامة على مائدة الضيافة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-thermal-bag-large-safeer-230",
@@ -204,7 +211,8 @@
     ],
     "desc": "حقيبة حفظ حراري ماركة Safeer ببطانة عازلة فضية تحافظ على درجة حرارة الأطعمة والمشروبات لفترات مناسبة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-rotating-multi-organizer-200",
@@ -222,7 +230,8 @@
     ],
     "desc": "منظم دائري دوار مقسّم لعدة خانات لترتيب الإكسسوارات أو أدوات التجميل أو الأدوات الصغيرة وسهولة الوصول إليها.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-wall-hanger-gold-apple-75",
@@ -239,7 +248,8 @@
     ],
     "desc": "علاقة حائط معدنية بلون ذهبي مزينة بأشكال تفاح لتعليق الملابس والقبعات والإكسسوارات بشكل أنيق ومرتب.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-kids-hanger-abuelkhair-6x1-35",
@@ -257,7 +267,8 @@
     ],
     "desc": "شماعات ملابس مخصصة للأطفال من أبو الخير (6 قطع) بحجم مناسب لملابس الأطفال وتنظيم خزانتهم.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-clothes-shoe-rack-5tier-310",
@@ -274,7 +285,8 @@
     ],
     "desc": "استاند معدني عملي لتعليق الملابس مع أرفف أحذية من 5 أدوار لتنظيم المدخل أو الغرفة وتوفير المساحة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-eyes-necklace-150",
@@ -293,7 +305,8 @@
     ],
     "desc": "قلادة بسلسلة معدنية وتعليقة مستطيلة بتصميم عيون أنيق ومناسب للإهداء أو الإطلالات اليومية.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-custom-case-print-100",
@@ -311,7 +324,8 @@
     ],
     "desc": "خدمة طباعة صورة أو تصميم مخصص على جراب موبايل يوفّره العميل بنفسه لتقديم هدية أو لمسة شخصية مميزة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-khair-home-rustproof-dryer-1200",
@@ -328,7 +342,8 @@
     ],
     "desc": "منشر غسيل من خير هوم بخامة فولاذ مقاومة للصدأ وقابل للطي بسعة تجفيف مناسبة وسهولة في التخزين.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-jeans-pants-hanger-35",
@@ -345,7 +360,8 @@
     ],
     "desc": "شماعة معدنية متعددة الطبقات لتعليق أكثر من بنطلون أو جينز في شماعة واحدة لتوفير المساحة داخل الدولاب.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-shein-metal-shoe-rack-7tier-450",
@@ -362,7 +378,8 @@
     ],
     "desc": "وحدة تخزين وجزامة معدنية بـ 7 أدوار لتنظيم الأحذية والملحقات المنزلية بشكل مرتب وموفر للمساحة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-hen-egg-basket-440",
@@ -379,7 +396,8 @@
     ],
     "desc": "سلة لحفظ البيض بتصميم مجسم على شكل دجاجة فوق قاعدة شبكية تضيف شكلاً مميزاً وعملياً للمطبخ.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-photo-frame-15x21-100",
@@ -397,7 +415,8 @@
     ],
     "desc": "برواز أسود بتصميم صور وعبارات مخصصة بمقاس 15×21 سم مثالي للهدايا والذكريات الشخصية.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-custom-wallet-photo-name-200",
@@ -429,7 +448,8 @@
       }
     ],
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-magic-mirror-photo-300",
@@ -448,7 +468,8 @@
     ],
     "desc": "مرآة دائرية بقاعدة وتعمل كصورة مضيئة عند التشغيل، هدية مميزة تجمع بين العملية والذكريات.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-katb-ketab-handkerchief-130",
@@ -467,7 +488,8 @@
     ],
     "desc": "منديل أبيض مطرّز/مطبوع بأسماء العروسين وتاريخ المناسبة وآية وعبارة تهنئة ليكون ذكرى مميزة ليوم كتب الكتاب.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-fruit-stand-2tier-gold-255",
@@ -484,7 +506,8 @@
     ],
     "desc": "حامل معدني ذهبي من دورين لتقديم الفاكهة بشكل مرتب وجذاب على الطاولة أو السفرة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-juice-herbs-stainless-strainer-75",
@@ -501,7 +524,8 @@
     ],
     "desc": "مصفاة يدوية ستانلس ستيل لتصفية العصائر والأعشاب والمشروبات بسهولة وعملية في المطبخ.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-smile-hanger-9x1-35",
@@ -519,7 +543,8 @@
     ],
     "desc": "طقم علاّقات/خطافات لاصقة للحائط على شكل وجوه ضاحكة صفراء (9 قطع في الطقم) لتعليق الأغراض الخفيفة والمفاتيح.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-lantern-keychain-photo-name-35",
@@ -550,7 +575,8 @@
       }
     ],
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-wall-clock-30x40-280",
@@ -568,7 +594,8 @@
     ],
     "desc": "ساعة حائط مستطيلة مقاس 30×40 سم مطبوعة بصورة شخصية مع أرقام وعقارب واضحة لتزيين الغرف وتقديمها كهدية.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-wall-art-40x30-220",
@@ -586,7 +613,8 @@
     ],
     "desc": "تابلوه متوسط مقاس 40×30 سم بتصميم مجمع للصور والعبارات المخصصة لإهداء الأحباب وتزيين الحائط.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-photo-keychain-30",
@@ -606,7 +634,8 @@
     ],
     "desc": "ميداليا مستطيلة مطبوع عليها صورة شخصية مع سلسلة وحلقة معدنية مناسبة للمفاتيح أو الإهداء اليومي.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-coffee-cup-saucer-170",
@@ -624,7 +653,8 @@
     ],
     "desc": "فنجان قهوة سيراميك أبيض مع طبقه مكتوب عليهما اسم وتاريخ أو عبارة مخصصة لهدية أنيقة لمحبي القهوة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-potato-skimmer-variants",
@@ -705,7 +735,8 @@
       }
     ],
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-pyrex-engraved-mug-150",
@@ -723,7 +754,8 @@
     ],
     "desc": "كوب بايركس زجاجي شفاف مزوّد بغطاء وماصة وجراب جلدي محفور عليه اسم وعبارة مخصصة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-magic-mug-photo-220",
@@ -741,7 +773,8 @@
     ],
     "desc": "مج حراري يتغير لونه عند صب السوائل الساخنة ليُظهر الصورة المطبوعة عليه بشكل مفاجئ ومميز.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-lux-stand-3tier-900",
@@ -758,7 +791,8 @@
     ],
     "desc": "حامل تقديم فاخر من 3 أدوار بتصميم ذهبي مزخرف لتقديم الحلويات والضيافة بأسلوب راقٍ.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-bathroom-corner-shelf-4tier-330",
@@ -776,7 +810,8 @@
     ],
     "desc": "منظم أرفف زاوية عمودي بعدة أدوار لترتيب مستلزمات الحمام أو المطبخ واستغلال المساحات الرأسية.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-stainless-wall-hanger-25",
@@ -793,7 +828,8 @@
     ],
     "desc": "علاقة حائط معدنية/ستانلس متعددة الخطافات لتعليق الملابس والحقائب والاحتياجات اليومية.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-lux-hanger-3x1-40",
@@ -810,7 +846,8 @@
     ],
     "desc": "شماعة ملابس بلاستيكية بتصميم لوكس (عبوة 3 قطع) لتعليق الملابس اليومية بشكل منظم.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-dahab-dryer-365",
@@ -827,7 +864,8 @@
     ],
     "desc": "منشر غسيل قابل للطي موديل دهب عملي وسهل الفتح والطي والتخزين داخل المنزل.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-stainless-retractable-wall-dryer-530",
@@ -844,7 +882,8 @@
     ],
     "desc": "منشر غسيل يُثبّت على الحائط بخطوط/حبال استانلس قابلة للسحب لتوفير المساحة عند عدم الاستخدام.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-white-mug-photo-160",
@@ -862,7 +901,8 @@
     ],
     "desc": "مج سيراميك أبيض مطبوع عليه صورة شخصية بتصميم واضح ومناسب للإهداء أو الاستخدام اليومي.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-wall-art-90x60-500",
@@ -880,7 +920,8 @@
     ],
     "desc": "تابلوه كبير مقاس 90×60 سم يجمع عدة صور وعبارات إهداء ليكون قطعة ديكور وذكرى بارزة على الحائط.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-khair-home-dryer-1200-alt",
@@ -897,7 +938,8 @@
     ],
     "desc": "منشر غسيل من خير هوم بخامة مقاومة للصدأ وقابل للطي بتصميم متين وسعة مناسبة للملابس.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-medo-hanger-6x1-35",
@@ -914,7 +956,8 @@
     ],
     "desc": "شماعة ملابس بلاستيكية ماركة ميدو (6 قطع في العبوة) لتعليق وترتيب الملابس اليومية.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-microwave-metal-rack-285",
@@ -931,7 +974,8 @@
     ],
     "desc": "استاند معدني لتنظيم الميكروويف وأدوات المطبخ أو الأغراض المنزلية وتوفير مساحة إضافية.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-strainers-set-3pcs-stainless-50",
@@ -948,7 +992,8 @@
     ],
     "desc": "طقم مصافى يدوية ستانلس بثلاثة أحجام مختلفة لتصفية المكونات والمشروبات والأطعمة في المطبخ.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-style-wall-hanger-65",
@@ -965,7 +1010,8 @@
     ],
     "desc": "علاقة حائط متعددة الخطافات لتعليق الجواكت والمفاتيح والملابس بشكل أنيق ومنظم.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-juice-tomato-strainer-70",
@@ -982,7 +1028,8 @@
     ],
     "desc": "مصفاة مطبخ عملية لتصفية الطماطم والعصائر والصلصات وتحضير الأكلات بسهولة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-strainers-set-3pcs-colored-40",
@@ -999,7 +1046,8 @@
     ],
     "desc": "طقم مصافى صغيرة بثلاث قطع بألوان مختلفة للاستخدام السريع في المطبخ وتحضير المشروبات والوصفات.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-wooden-broom-stick-20",
@@ -1016,7 +1064,8 @@
     ],
     "desc": "عصاية مقشة خشب عملية ومتينة للاستخدام المنزلي اليومي.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-two-tone-plastic-mug-20",
@@ -1033,7 +1082,8 @@
     ],
     "desc": "مج بلاستيك عملي بلونين مناسب للمشروبات اليومية.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-disney-piggy-bank-20",
@@ -1051,7 +1101,8 @@
     ],
     "desc": "حصالة أطفال بتصميمات شخصيات كرتونية وديزني متنوعة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-glass-straw-bottle-20",
@@ -1069,7 +1120,8 @@
     ],
     "desc": "زجاجة زجاج مزودة بغطاء وشاليموه بتصميم جذاب وسهل الاستخدام.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-socks-washing-bag-20",
@@ -1086,7 +1138,8 @@
     ],
     "desc": "كيس شبكي لحماية الجوارب والقطع الصغيرة داخل الغسالة (مقاس 30×40 سم).",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-plateau-tray-small-25",
@@ -1103,7 +1156,8 @@
     ],
     "desc": "صينية تقديم بلاتوه مقاس صغير بتصميم مزخرف للضيافة والمشروبات.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-plastic-cups-set-3x1-25",
@@ -1120,7 +1174,8 @@
     ],
     "desc": "طقم أكواب بلاستيك 3 قطع بتصميم أنيق ومناسب للاستخدام اليومي.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-regular-cloth-mop-30",
@@ -1137,7 +1192,8 @@
     ],
     "desc": "شرشوبة قماش تقليدية عملية لتنظيف الأرضيات بسهولة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-plateau-tray-medium-35",
@@ -1154,7 +1210,8 @@
     ],
     "desc": "صينية تقديم بلاتوه مقاس وسط بتصميم أنيق ومناسب للتقديم اليومي والمناسبات.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-clothespins-basket-mix-35",
@@ -1171,7 +1228,8 @@
     ],
     "desc": "سبت لتنظيم وحفظ مشابك الغسيل بألوان متنوعة وعملية.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-rita-toilet-brush-35",
@@ -1189,7 +1247,8 @@
     ],
     "desc": "فرشاة تواليت مع حامل مفرغ بتصميم عملي وألوان متعددة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-max-hand-veggie-strainer-35",
@@ -1206,7 +1265,8 @@
     ],
     "desc": "مصفاة خضار بيد من ماكس لتسهيل غسل وتصفية الخضروات والفاكهة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-steel-broom-stick-35",
@@ -1223,7 +1283,8 @@
     ],
     "desc": "عصاية مكنسة معدنية صلب متينة وسهلة التركيب.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-diamond-dustpan-brush-43",
@@ -1240,7 +1301,8 @@
     ],
     "desc": "طقم جاروف مع فرشاة يدوية ماركة دياموند لتنظيف سريع ومرتب.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-classico-soft-broom-45",
@@ -1257,7 +1319,8 @@
     ],
     "desc": "مقشة كلاسيكو بشعيرات ناعمة لجمع الأتربة والغبار بكفاءة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-plateau-tray-large-50",
@@ -1274,7 +1337,8 @@
     ],
     "desc": "صينية تقديم بلاتوه مقاس كبير مثالية للعزومات والضيافة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-nova-porcelain-mug-s-50",
@@ -1292,7 +1356,8 @@
     ],
     "desc": "مج بورسلين نوفا مقاس صغير بتصميمات لطيفة ومناسبة للمشروبات الساخنة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-nouga-fridge-organizer-55",
@@ -1309,7 +1374,8 @@
     ],
     "desc": "منظم ثلاجة نوجا شبكي لترتيب الخضروات والعبوات وتوفير المساحة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-fridge-set-3x1-medium-55",
@@ -1326,7 +1392,8 @@
     ],
     "desc": "طقم علب حفظ للثلاجة 3 قطع مقاس أوسط لحفظ الأطعمة والمكونات طازجة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-spiral-trash-bin-80",
@@ -1343,7 +1410,8 @@
     ],
     "desc": "سلة مهملات بتصميم حلزوني مفرغ أنيق للغرف أو المكاتب.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-lamsa-fridge-set-3x1-85",
@@ -1360,7 +1428,8 @@
     ],
     "desc": "طقم علب ثلاجة لمسة 3 قطع بغطاء محكم لتنظيم وحفظ الأطعمة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-tornado-storage-set-3x1-95",
@@ -1377,7 +1446,8 @@
     ],
     "desc": "طقم علب خزين تورنيدو 3 أحجام متدرجة بإغلاق محكم لحفظ المواد الجافة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-simple-life-trend-fridge-set-100",
@@ -1394,7 +1464,8 @@
     ],
     "desc": "طقم علب ثلاجة ترند سمبل لايف بتصميم عصري وعملي لحفظ الطعام.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-elkaram-detergent-box-7l-100",
@@ -1411,7 +1482,8 @@
     ],
     "desc": "علبة تخزين مسحوق غسيل سعة 7 لتر من الكرم بتصميم عملي وغطاء محكم.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-max-2tier-cutlery-drawer-105",
@@ -1428,7 +1500,8 @@
     ],
     "desc": "منظم معالق وأدوات مائدة دورين من ماكس لترتيب الدرج بمساحة مضاعفة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-mickey-stool-small-110",
@@ -1446,7 +1519,8 @@
     ],
     "desc": "كرسي ميكي مقاس صغير عملي ومريح للأطفال والاستخدام المنزلي.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-rice-storage-box-5kg-125",
@@ -1463,7 +1537,8 @@
     ],
     "desc": "علبة تخزين أرز والحبوب سعة 5 كيلو مزودة بكوب معياري وغطاء عملي.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-simple-life-acrylic-step-organizer-125",
@@ -1482,7 +1557,8 @@
     ],
     "desc": "منظم مدرج أكريليك من سمبل لايف لترتيب البرطمانات أو العطور وأدوات التجميل.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-mickey-stool-xl-130",
@@ -1500,7 +1576,8 @@
     ],
     "desc": "كرسي ميكي مقاس إكس لارج متين ومريح للاستخدام المنزلي اليومي.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-simple-life-legumes-set-3x1-135",
@@ -1517,7 +1594,8 @@
     ],
     "desc": "طقم علب بقوليات 3 قطع من سمبل لايف لحفظ الحبوب والمكونات الجافة بشكل منظم.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-multi-purpose-organizer-135",
@@ -1536,7 +1614,8 @@
     ],
     "desc": "منظم متعدد الاستخدامات لترتيب الأغراض المنزلية أو أدوات المطبخ والمكتب.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-sarty-deer-bonbonniere-1tier-145",
@@ -1554,7 +1633,8 @@
     ],
     "desc": "بونبونيرة دور واحد من سارتي بتصميم غزال أنيق لتقديم الحلويات والضيافة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-electric-coffee-pot-160",
@@ -1572,7 +1652,8 @@
     ],
     "desc": "كنكة قهوة كهربائية عملية وسريعة لتحضير القهوة والمشروبات الساخنة بسهولة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-dish-rack-2tier-blue-170",
@@ -1589,7 +1670,8 @@
     ],
     "desc": "مطبقية أطباق وأكواب من دورين باللون الأزرق لتصفية وتنظيم الأطباق اليومية.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-turkish-dish-rack-170",
@@ -1606,7 +1688,8 @@
     ],
     "desc": "مطبقية أطباق بتصميم تركي عملي مع صينية تجميع وحامل للملاعق.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-toyota-silver-corner-rack-175",
@@ -1623,7 +1706,8 @@
     ],
     "desc": "ركنة أرفف معدنية فضية لترتيب المستلزمات واستغلال الزوايا بشكل أنيق.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-laptop-desk-table-220",
@@ -1641,7 +1725,8 @@
     ],
     "desc": "ترابيزة محمولة للابتوب أو القراءة والعمل المريح على السرير أو الكنبة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-jooty-storage-basket-60l-250",
@@ -1658,7 +1743,8 @@
     ],
     "desc": "سبت تخزين كبير سعة 60 لتر لترتيب الملابس أو الأغراض المنزلية.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-marv-kettle-1-5l-250",
@@ -1676,7 +1762,8 @@
     ],
     "desc": "غلاية مياه كهربائية مارف سعة 1.5 لتر لغلي المياه بسرعة وأمان للاستخدام اليومي.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-metal-market-trolley-250",
@@ -1693,7 +1780,8 @@
     ],
     "desc": "عربة تسوق معدنية بعجلات لتسهيل نقل المشتريات وحقائب السوق براحة.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-galaxy-laundry-basket-large-270",
@@ -1710,7 +1798,8 @@
     ],
     "desc": "سبت غسيل جلاكسي مقاس كبير بسعة واسعة وتصميم عملي للغسيل والملابس.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-probox-storage-42l-290",
@@ -1727,7 +1816,8 @@
     ],
     "desc": "علبة تخزين بروبكس سعة 42 لتر بغطاء وقفل جانبي لحفظ الأغراض المنزلية والملابس.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-sarty-touch-bin-290",
@@ -1744,7 +1834,8 @@
     ],
     "desc": "باسكت قمامة بغطاء تاتش من سارتي بأرجل وتصميم عصري أنيق.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-probox-storage-72l-385",
@@ -1761,7 +1852,8 @@
     ],
     "desc": "علبة تخزين بروبكس كبيرة سعة 72 لتر بغطاء محكم لحفظ البطاطين والملابس والمستلزمات.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-sarty-dish-rack-2tier-470",
@@ -1778,7 +1870,8 @@
     ],
     "desc": "مطبقية أطباق من دورين ماركة سارتي مع صينية تجميع وحامل معالق عملي.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   },
   {
     "id": "om-waleed-round-4tier-metal-trolley-750",
@@ -1795,6 +1888,7 @@
     ],
     "desc": "ترولي معدني دائري من 4 أدوار بعجلات لسهولة الحركة وتنظيم المستلزمات في المنزل.",
     "outOfStock": false,
-    "stock": 1
+    "stock": 1,
+    "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
   }
 ]
