@@ -1,3 +1,7 @@
+/* ============================================================================
+   CARAMEL STORE - STYLESHEET (UPDATED: 2026-11-30)
+   ============================================================================ */
+
 html.boot-dark-root {
     background-color: #12100e;
     color-scheme: dark;
@@ -2950,5 +2954,17 @@ html.boot-dark-root .merchant-inner-cat-btn.active {
         justify-content: center;
         padding: 8px 10px;
         font-size: 0.78rem;
+    }
+}
+
+/* ============================================================================
+   ACCESSIBILITY & REDUCED MOTION SAFEGUARDS
+   ============================================================================ */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }
