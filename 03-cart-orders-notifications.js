@@ -39,7 +39,8 @@ let interestData = { categories: {}, keywords: {}, seenIds: [], sessionRoll: Mat
 
 function getSafeWhatsAppNumber() {
     if (typeof resolveDefaultWhatsAppNumber === "function") {
-        return resolveDefaultWhatsAppNumber();
+        const resolved = resolveDefaultWhatsAppNumber();
+        if (resolved) return resolved;
     }
     if (typeof WHATSAPP_NUMBER === "string" && WHATSAPP_NUMBER.trim()) {
         return WHATSAPP_NUMBER.replace(/\D/g, "");
@@ -1446,17 +1447,23 @@ function renderProducts(category = "all") {
 function filterByCategory(category, tabElement, shouldScroll = true) {
     currentCategory = category;
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => el.classList.remove("active"));
-    if (tabElement) tabElement.classList.add("active");
-    else {
+    if (tabElement) {
+        tabElement.classList.add("active");
+    } else {
         const matchedTab = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${category}"]`);
         if (matchedTab) matchedTab.classList.add("active");
     }
+
     renderProducts(category);
+
     if (shouldScroll) {
+        const triggerScroll = () => {
+            if (typeof isAnyOverlayOpen === "function" && isAnyOverlayOpen()) return;
+            scrollToProductsTop({ behavior: "smooth", minDelta: 0, forceAlign: true });
+        };
         requestAnimationFrame(() => {
-            if (typeof isAnyOverlayOpen === "function" && !isAnyOverlayOpen()) {
-                scrollToProductsTop({ behavior: "smooth" });
-            }
+            triggerScroll();
+            setTimeout(triggerScroll, 90);
         });
     }
 }
@@ -1497,7 +1504,8 @@ function scrollToProductsTop(options = {}) {
     const {
         behavior = "smooth",
         forceTop = false,
-        minDelta = 28
+        minDelta = 0,
+        forceAlign = true
     } = options;
 
     const anchorEl =
@@ -1505,34 +1513,48 @@ function scrollToProductsTop(options = {}) {
         document.getElementById("activeCategoryTitle") ||
         document.getElementById("productsGrid");
 
-    const computeAnchorTarget = () => {
-        if (forceTop || !anchorEl) return 0;
-        const headerHeight = document.querySelector(".top-app-bar")?.getBoundingClientRect().height || 50;
-        const quickTabs = document.querySelector(".quick-top-tabs");
-        const quickTabsHeight = (quickTabs && quickTabs.offsetParent !== null)
-            ? quickTabs.getBoundingClientRect().height
-            : 0;
-        const currentScroll = window.scrollY || (document.scrollingElement || document.documentElement).scrollTop || 0;
-        const rect = anchorEl.getBoundingClientRect();
-        const rawTarget = rect.top + currentScroll - (headerHeight + quickTabsHeight + 14);
-        const scrollRoot = document.scrollingElement || document.documentElement;
-        const maxScroll = Math.max(0, scrollRoot.scrollHeight - window.innerHeight);
-        return Math.max(0, Math.min(maxScroll, Math.round(rawTarget)));
-    };
+    if (forceTop || !anchorEl) {
+        window.scrollTo({ top: 0, left: 0, behavior });
+        return;
+    }
 
-    const currentScroll = window.scrollY || (document.scrollingElement || document.documentElement).scrollTop || 0;
-    const targetY = computeAnchorTarget();
+    const headerHeight = document.querySelector(".top-app-bar")?.getBoundingClientRect().height || 50;
+    const quickTabs = document.querySelector(".quick-top-tabs");
+    const quickTabsHeight = (quickTabs && quickTabs.offsetParent !== null)
+        ? quickTabs.getBoundingClientRect().height
+        : 0;
+    const offset = headerHeight + quickTabsHeight + 12;
 
-    if (Math.abs(currentScroll - targetY) < minDelta) return;
+    const scrollRoot = document.scrollingElement || document.documentElement || document.body;
+    const currentScroll = window.scrollY || (scrollRoot ? scrollRoot.scrollTop : 0) || 0;
+    const rect = anchorEl.getBoundingClientRect();
+    const maxScroll = scrollRoot ? Math.max(0, scrollRoot.scrollHeight - window.innerHeight) : 0;
+    const targetY = Math.max(0, Math.min(maxScroll, Math.round(rect.top + currentScroll - offset)));
+
+    if (!forceAlign && Math.abs(currentScroll - targetY) < minDelta) return;
 
     try {
         window.scrollTo({
             top: targetY,
             left: 0,
-            behavior: behavior
+            behavior
         });
     } catch (e) {
         window.scrollTo(0, targetY);
+    }
+
+    let parent = anchorEl.parentElement;
+    while (parent && parent !== document.body && parent !== document.documentElement) {
+        if (parent.scrollHeight > parent.clientHeight) {
+            const style = window.getComputedStyle(parent);
+            if (style.overflowY === "auto" || style.overflowY === "scroll" || style.overflowY === "overlay") {
+                const pRect = parent.getBoundingClientRect();
+                const aRect = anchorEl.getBoundingClientRect();
+                const innerTarget = Math.max(0, parent.scrollTop + (aRect.top - pRect.top) - offset);
+                parent.scrollTo({ top: innerTarget, behavior });
+            }
+        }
+        parent = parent.parentElement;
     }
 }
 
@@ -3249,7 +3271,7 @@ if (_origCloseImageModalForAutoRefresh) {
 
 const _origFilterByCategoryForAutoRefresh = typeof filterByCategory === "function" ? filterByCategory : null;
 if (_origFilterByCategoryForAutoRefresh) {
-    filterByCategory = function(category, tabElement, shouldScroll = false) {
+    filterByCategory = function(category, tabElement, shouldScroll = true) {
         const res = _origFilterByCategoryForAutoRefresh(category, tabElement, shouldScroll);
         setTimeout(flushDeferredCatalogRefreshIfSafe, 120);
         return res;
