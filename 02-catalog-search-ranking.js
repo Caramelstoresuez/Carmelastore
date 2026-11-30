@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING
+// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-11-30)
 // ============================================================================
 
 const MERCHANT_LOGOS_MAP = new Map();
@@ -155,14 +155,21 @@ let feedObserver = null;
 
 function createDebounced(fn, delay = 180) {
     let timer = null;
-    return function (...args) {
+    const debouncedFn = function (...args) {
         clearTimeout(timer);
         timer = setTimeout(() => fn.apply(this, args), delay);
     };
+    debouncedFn.cancel = function () {
+        if (timer !== null) {
+            clearTimeout(timer);
+            timer = null;
+        }
+    };
+    return debouncedFn;
 }
 
 function formatPriceNumber(priceOrLabel) {
-    if (typeof priceOrLabel === "string" && /[a-zA-Z؀-ۿ]/.test(priceOrLabel)) {
+    if (typeof priceOrLabel === "string" && /[a-zA-Z\u0600-\u06FF]/.test(priceOrLabel)) {
         return priceOrLabel.trim();
     }
     const num = Number(priceOrLabel) || 0;
@@ -336,7 +343,7 @@ function toggleProductFavorite(productId, btnEl, event) {
 
     const escapedId = typeof CSS !== "undefined" && typeof CSS.escape === "function"
         ? CSS.escape(idStr)
-        : idStr.replace(/([!"#$%&'()*+,./:;<=>?@[\\]^`{|}~])/g, "\\$1");
+        : idStr.replace(/([!"#$%&'()*+,./:;<=>?@[\\\]^`{|}~])/g, "\\$1");
     document.querySelectorAll(`.fav-toggle-btn[data-fav-id="${escapedId}"]`).forEach(el => {
         el.classList.toggle("active", added);
         el.setAttribute("aria-pressed", String(added));
@@ -941,7 +948,7 @@ function showCaramelToast(message) {
     toastTimer = setTimeout(() => { toastEl.classList.remove("show"); }, 3200);
 }
 
-const APP_BUILD_VERSION = "v20261130-03";
+const APP_BUILD_VERSION = "v20261130-04";
 const APPLIED_BUILD_KEY = "caramel_applied_build_version_v1";
 let pendingUpdateAvailable = false;
 
@@ -1397,7 +1404,7 @@ function normalizeRawJsonProduct(rawItem, index, slugPrefix, fileMerchant, fileS
     const extractedImgs = extractImagesFromRawProduct(rawItem);
     const rawPriceVal = rawItem.price ?? rawItem.cost ?? rawItem.amount ?? rawItem.salePrice ?? 0;
     const numericPrice = parseNumericPrice(rawPriceVal);
-    const priceLabel = rawItem.priceLabel || (typeof rawPriceVal === "string" && /[a-zA-Z؀-ۿ]/.test(rawPriceVal) ? rawPriceVal.trim() : "");
+    const priceLabel = rawItem.priceLabel || (typeof rawPriceVal === "string" && /[a-zA-Z\u0600-\u06FF]/.test(rawPriceVal) ? rawPriceVal.trim() : "");
     const rawCategory = rawItem.category || rawItem.section || rawItem.department || rawItem.type || "";
     const resolvedCategory = inferCategorySmartly(rawCategory, itemTitle, itemDesc);
     const extraSearchText = collectExtraSearchableTextFromRaw(rawItem);
@@ -1545,7 +1552,7 @@ async function loadMerchantProductsFromJson(forceRefresh = false) {
     fetchedPayloads.forEach(({ source, payload }) => {
         if (!payload) return;
         const { items, fileMerchant, fileStyle } = extractRawItemsFromJsonPayload(payload, source.defaultMerchant);
-        const slugPrefix = source.slug.replace(/[^a-z0-9؀-ۿ]/gi, "-");
+        const slugPrefix = source.slug.replace(/[^a-z0-9\u0600-\u06FF]/gi, "-");
         const payloadLogo = payload.logo || payload.merchantLogo || payload.brandLogo || "";
         if (payloadLogo && fileMerchant) {
             registerMerchantLogo(fileMerchant, payloadLogo);
