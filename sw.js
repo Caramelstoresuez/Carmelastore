@@ -1,4 +1,4 @@
-const CACHE_NAME = "caramel-store-v20261129-01";
+const CACHE_NAME = "caramel-store-v20261130-01";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -11,20 +11,35 @@ const CORE_ASSETS = [
   "./compressed_1795766509611.jpeg"
 ];
 
+async function cachePutSafe(cacheName, request, response) {
+  if (!response || response.status !== 200 || response.type === "opaque") return;
+  try {
+    const cache = await caches.open(cacheName);
+    await cache.put(request, response.clone());
+  } catch (_) {}
+}
+
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(CORE_ASSETS)).catch(() => {})
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(CORE_ASSETS))
+      .catch(() => {})
   );
   self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    )
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter(k => k !== CACHE_NAME && k.startsWith("caramel-store-"))
+          .map(k => caches.delete(k))
+      );
+      await self.clients.claim();
+    })()
   );
-  self.clients.claim();
 });
 
 self.addEventListener("message", event => {
@@ -35,53 +50,69 @@ self.addEventListener("message", event => {
 
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
+
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
   // Always prefer fresh JSON catalog data with offline cache fallback
   if (url.pathname.endsWith(".json")) {
     event.respondWith(
-      fetch(event.request)
-        .then(response => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)).catch(() => {});
-          }
-          return response;
-        })
-        .catch(() => caches.match(event.request))
+      (async () => {
+        try {
+          const networkResponse = await fetch(event.request);
+          await cachePutSafe(CACHE_NAME, event.request, networkResponse);
+          return networkResponse;
+        } catch (_) {
+          const cached = await caches.match(event.request);
+          return cached || Response.error();
+        }
+      })()
     );
     return;
   }
 
-  // Cache First for images and icons
+  // Cache First for images and icons, with background refresh
   if (/\.(jpe?g|png|webp|gif|svg|ico)$/i.test(url.pathname)) {
     event.respondWith(
-      caches.match(event.request).then(cached => {
-        const networkFetch = fetch(event.request).then(response => {
-          if (response && response.status === 200) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)).catch(() => {});
-          }
-          return response;
-        }).catch(() => cached);
-        return cached || networkFetch;
-      })
+      (async () => {
+        const cached = await caches.match(event.request);
+        const networkPromise = fetch(event.request)
+          .then(async response => {
+            await cachePutSafe(CACHE_NAME, event.request, response);
+            return response;
+          })
+          .catch(() => null);
+
+        if (cached) {
+          event.waitUntil(networkPromise);
+          return cached;
+        }
+
+        const fresh = await networkPromise;
+        return fresh || Response.error();
+      })()
     );
     return;
   }
 
   // Stale-While-Revalidate for HTML/CSS/JS/manifest
   event.respondWith(
-    caches.match(event.request).then(cached => {
-      const networkFetch = fetch(event.request).then(response => {
-        if (response && response.status === 200) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)).catch(() => {});
-        }
-        return response;
-      }).catch(() => cached);
-      return cached || networkFetch;
-    })
+    (async () => {
+      const cached = await caches.match(event.request);
+      const networkPromise = fetch(event.request)
+        .then(async response => {
+          await cachePutSafe(CACHE_NAME, event.request, response);
+          return response;
+        })
+        .catch(() => null);
+
+      if (cached) {
+        event.waitUntil(networkPromise);
+        return cached;
+      }
+
+      const fresh = await networkPromise;
+      return fresh || Response.error();
+    })()
   );
 });
