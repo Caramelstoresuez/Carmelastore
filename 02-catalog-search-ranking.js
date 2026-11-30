@@ -470,8 +470,8 @@ function escapeHtml(str) {
         .replace(/'/g, "&#39;");
 }
 
-// Note: popstate handling is centralized in Module 3 when available; fallback bound safely if standalone
 if (!window.__caramelOverlayPopstateBound && typeof closeTopOverlay !== "function") {
+    window.__caramelOverlayPopstateBound = true;
     window.addEventListener("popstate", () => {
         if (typeof pushedHistoryDepth === "number" && pushedHistoryDepth > 0) {
             pushedHistoryDepth -= 1;
@@ -941,7 +941,7 @@ function showCaramelToast(message) {
     toastTimer = setTimeout(() => { toastEl.classList.remove("show"); }, 3200);
 }
 
-const APP_BUILD_VERSION = "v20261129-02";
+const APP_BUILD_VERSION = "v20261130-03";
 const APPLIED_BUILD_KEY = "caramel_applied_build_version_v1";
 let pendingUpdateAvailable = false;
 
