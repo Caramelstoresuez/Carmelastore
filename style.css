@@ -2620,6 +2620,8 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
 
 #activeMerchantBanner {
     --merchant-accent: #c89666;
+    position: relative;
+    overflow: hidden;
     display: none;
     margin: 10px 0 14px;
     padding: 16px;
@@ -2634,6 +2636,25 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
 
 #activeMerchantBanner.visible {
     display: block;
+}
+
+/* Transparent merchant logo watermark inside description box */
+#activeMerchantBanner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: var(--merchant-logo, none);
+    background-position: left center;
+    background-repeat: no-repeat;
+    background-size: 165px auto;
+    opacity: 0.08;
+    pointer-events: none;
+    z-index: 0;
+}
+
+#activeMerchantBanner > * {
+    position: relative;
+    z-index: 1;
 }
 
 .merchant-hero-row {
@@ -2874,6 +2895,11 @@ html.boot-dark-root #activeMerchantBanner {
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
 }
 
+body.dark-theme #activeMerchantBanner::after,
+html.boot-dark-root #activeMerchantBanner::after {
+    opacity: 0.11;
+}
+
 body.dark-theme #merchantBannerName,
 html.boot-dark-root #merchantBannerName {
     color: #f8f3ed;
@@ -2931,6 +2957,12 @@ html.boot-dark-root .merchant-inner-cat-btn.active {
     #activeMerchantBanner {
         padding: 13px;
         border-radius: 16px;
+    }
+
+    #activeMerchantBanner::after {
+        background-position: center bottom;
+        background-size: 125px auto;
+        opacity: 0.07;
     }
 
     #merchantAvatarInitial,
