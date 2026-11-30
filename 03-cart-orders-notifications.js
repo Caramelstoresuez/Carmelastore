@@ -81,7 +81,7 @@ function safeEscapeCssId(val) {
     if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
         return CSS.escape(str);
     }
-    return str.replace(/([!"#$%&'()*+,./:;<=>?@[\\\]^`{|}~])/g, "\\$1");
+    return str.replace(/([!"#$%&'()*+,./:;<=>?@[\\]^`{|}~])/g, "\\$1");
 }
 
 function safeIsProductImageSoldOut(product, imgSrc) {
@@ -3327,148 +3327,141 @@ async function enableCaramelPush() {
 }
 
 // ============================================================================
-// NON-INTRUSIVE AUTO-REFRESH FOR NEW PRODUCTS & CATALOG UPDATES
+// FAST LIVE CATALOG SYNC FOR ACTIVE VISITORS (NO MANUAL REFRESH NEEDED)
 // ============================================================================
 
-const AUTO_REFRESH_INTERVAL_MS = 90000;
-let pendingCatalogRefreshTrigger = false;
-let lastCatalogSnapshotSignature = "";
-let autoRefreshTimerId = null;
-let autoRefreshInFlight = false;
+const LIVE_SYNC_INTERVAL_MS = 20000;
+let liveSyncInFlight = false;
+let liveSyncQueued = false;
+let lastKnownCatalogSig = "";
 
-function computeCatalogSignature(list) {
+function getCatalogChangeSignature(list) {
     if (!Array.isArray(list) || !list.length) return "empty";
-    return list
-        .map(p => {
-            const imgs = Array.isArray(p.images) ? p.images.join(",") : (Array.isArray(p.imgs) ? p.imgs.join(",") : (p.img || ""));
-            const sold = Array.isArray(p.soldOutImages) ? p.soldOutImages.join(",") : "";
-            return `${p.id}|${p.title}|${p.price}|${p.category}|${p.merchant}|${imgs}|${sold}`;
-        })
-        .join("||");
+    return list.map(p => {
+        const imgs = Array.isArray(p.images)
+            ? p.images.join(",")
+            : (Array.isArray(p.imgs) ? p.imgs.join(",") : (p.img || ""));
+        const sold = Array.isArray(p.soldOutImages) ? p.soldOutImages.join(",") : "";
+        const cats = Array.isArray(p.categories) ? p.categories.join(",") : (p.category || "");
+        return `${p.id}|${p.title}|${p.price}|${p.priceLabel || ""}|${cats}|${p.merchant || ""}|${imgs}|${sold}`;
+    }).join("||");
 }
 
-function isUserActivelyEngagedWithFeed() {
-    if (typeof isAnyOverlayOpen === "function" && isAnyOverlayOpen()) return true;
-    const activeEl = document.activeElement;
-    if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.tagName === "SELECT")) {
-        return true;
-    }
-    const searchVal = document.getElementById("homeSearchInput")?.value.trim() || "";
-    if (searchVal.length > 0) return true;
-    return false;
+function isModalOrDrawerBlockingRender() {
+    return Boolean(
+        document.getElementById("cartDrawer")?.classList.contains("open") ||
+        document.getElementById("catsDrawer")?.classList.contains("open") ||
+        document.getElementById("imageModal")?.classList.contains("open") ||
+        document.getElementById("productOptionModal")?.classList.contains("open") ||
+        document.getElementById("confirmActionModal")?.classList.contains("open")
+    );
 }
 
-async function applyCatalogRefreshNow() {
-    if (autoRefreshInFlight) return;
+async function runLiveCatalogSync(forceNow = false) {
     if (typeof loadMerchantProductsFromJson !== "function") return;
 
-    autoRefreshInFlight = true;
-    try {
-        const prods = readGlobalState("PRODUCTS", []);
-        const prevIds = new Set(prods.map(p => String(p.id)));
-        const prevSig = lastCatalogSnapshotSignature || computeCatalogSignature(prods);
-
-        await loadMerchantProductsFromJson(true);
-
-        const nextProds = readGlobalState("PRODUCTS", []);
-        const nextSig = computeCatalogSignature(nextProds);
-        lastCatalogSnapshotSignature = nextSig;
-        pendingCatalogRefreshTrigger = false;
-
-        if (prevSig !== "empty" && nextSig !== prevSig) {
-            const addedCount = nextProds.filter(p => !prevIds.has(String(p.id))).length;
-            if (typeof showCaramelToast === "function") {
-                if (addedCount > 0) {
-                    showCaramelToast(`تمت إضافة ${addedCount} ${addedCount === 1 ? "منتج جديد" : "منتجات جديدة"} تلقائياً`);
-                } else {
-                    showCaramelToast("تم تحديث قائمة المنتجات تلقائياً");
-                }
-            }
-        }
-    } catch (e) {
-        // Silent failure during background polling
-    } finally {
-        autoRefreshInFlight = false;
-    }
-}
-
-function flushDeferredCatalogRefreshIfSafe() {
-    if (!pendingCatalogRefreshTrigger) return;
-    if (isUserActivelyEngagedWithFeed()) return;
-    applyCatalogRefreshNow();
-}
-
-async function checkForNewCatalogUpdates() {
-    if (autoRefreshInFlight) return;
-    if (typeof GITHUB_MERCHANTS_CONFIG === "undefined" || !GITHUB_MERCHANTS_CONFIG) return;
-
-    const prods = readGlobalState("PRODUCTS", []);
-    if (!lastCatalogSnapshotSignature && Array.isArray(prods) && prods.length > 0) {
-        lastCatalogSnapshotSignature = computeCatalogSignature(prods);
-    }
-
-    if (isUserActivelyEngagedWithFeed()) {
-        pendingCatalogRefreshTrigger = true;
+    if (liveSyncInFlight) {
+        liveSyncQueued = true;
         return;
     }
 
-    await applyCatalogRefreshNow();
-}
-
-function startNonIntrusiveAutoRefresh() {
-    const prods = readGlobalState("PRODUCTS", []);
-    if (!lastCatalogSnapshotSignature && Array.isArray(prods) && prods.length > 0) {
-        lastCatalogSnapshotSignature = computeCatalogSignature(prods);
+    if (!forceNow && isModalOrDrawerBlockingRender()) {
+        liveSyncQueued = true;
+        return;
     }
 
-    if (autoRefreshTimerId) clearInterval(autoRefreshTimerId);
-    autoRefreshTimerId = setInterval(() => {
-        if (document.visibilityState === "visible") {
-            checkForNewCatalogUpdates();
+    liveSyncInFlight = true;
+    try {
+        const beforeProds = readGlobalState("PRODUCTS", []);
+        const beforeIds = new Set(beforeProds.map(p => String(p.id)));
+        const prevSig = lastKnownCatalogSig || getCatalogChangeSignature(beforeProds);
+
+        await loadMerchantProductsFromJson(true);
+
+        if (typeof rebuildSearchIndex === "function") {
+            rebuildSearchIndex();
         }
-    }, AUTO_REFRESH_INTERVAL_MS);
+        if (typeof bumpCatalogStateVersion === "function") {
+            bumpCatalogStateVersion();
+        }
+
+        const afterProds = readGlobalState("PRODUCTS", []);
+        const nextSig = getCatalogChangeSignature(afterProds);
+        lastKnownCatalogSig = nextSig;
+        liveSyncQueued = false;
+
+        if (prevSig !== "empty" && nextSig !== prevSig) {
+            const addedItems = afterProds.filter(p => !beforeIds.has(String(p.id)));
+            const curCat = readGlobalState("currentCategory", "all");
+
+            if (typeof renderSpotlightBoxes === "function") {
+                renderSpotlightBoxes();
+            }
+            if (typeof renderProducts === "function" && !isModalOrDrawerBlockingRender()) {
+                renderProducts(curCat);
+            }
+
+            if (typeof showCaramelToast === "function") {
+                if (addedItems.length > 0) {
+                    showCaramelToast(
+                        addedItems.length === 1
+                            ? `تمت إضافة منتج جديد: ${addedItems[0].title}`
+                            : `تمت إضافة ${addedItems.length} منتجات جديدة للمتجر`
+                    );
+                } else {
+                    showCaramelToast("تم تحديث المنتجات تلقائياً");
+                }
+            }
+        }
+    } catch (err) {
+        // Silent failure during background polling
+    } finally {
+        liveSyncInFlight = false;
+        if (liveSyncQueued && !isModalOrDrawerBlockingRender()) {
+            liveSyncQueued = false;
+            setTimeout(() => runLiveCatalogSync(true), 250);
+        }
+    }
+}
+
+function initLiveCatalogSync() {
+    const initialProds = readGlobalState("PRODUCTS", []);
+    if (Array.isArray(initialProds) && initialProds.length > 0) {
+        lastKnownCatalogSig = getCatalogChangeSignature(initialProds);
+    }
+
+    setInterval(() => {
+        if (document.visibilityState === "visible") {
+            runLiveCatalogSync(false);
+        }
+    }, LIVE_SYNC_INTERVAL_MS);
 
     document.addEventListener("visibilitychange", () => {
         if (document.visibilityState === "visible") {
-            flushDeferredCatalogRefreshIfSafe();
+            runLiveCatalogSync(false);
         }
     });
 
     window.addEventListener("focus", () => {
-        flushDeferredCatalogRefreshIfSafe();
+        runLiveCatalogSync(false);
     });
-}
 
-const _origCloseImageModalForAutoRefresh = typeof closeImageModal === "function" ? closeImageModal : null;
-if (_origCloseImageModalForAutoRefresh) {
-    closeImageModal = function(fromPopState = false) {
-        const res = _origCloseImageModalForAutoRefresh(fromPopState);
-        setTimeout(flushDeferredCatalogRefreshIfSafe, 120);
-        return res;
-    };
-}
+    window.addEventListener("online", () => {
+        runLiveCatalogSync(true);
+    });
 
-const _origFilterByCategoryForAutoRefresh = typeof filterByCategory === "function" ? filterByCategory : null;
-if (_origFilterByCategoryForAutoRefresh) {
-    filterByCategory = function(category, tabElement, shouldScroll = true) {
-        const res = _origFilterByCategoryForAutoRefresh(category, tabElement, shouldScroll);
-        setTimeout(flushDeferredCatalogRefreshIfSafe, 120);
-        return res;
-    };
+    setTimeout(() => {
+        if (document.visibilityState === "visible") {
+            runLiveCatalogSync(false);
+        }
+    }, 4000);
 }
 
 if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-        setTimeout(() => {
-            startNonIntrusiveAutoRefresh();
-        }, 2500);
-    }, { once: true });
+    document.addEventListener("DOMContentLoaded", initLiveCatalogSync, { once: true });
 } else {
-    setTimeout(() => {
-        startNonIntrusiveAutoRefresh();
-    }, 2500);
+    initLiveCatalogSync();
 }
-
 
 function buildProductShareUrl(productOrId) {
     const prodId = typeof productOrId === "object" && productOrId !== null
