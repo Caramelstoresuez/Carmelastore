@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 1: CONFIG, BRANDING, THEME & WHATSAPP DEEP-LINKS
+// MODULE 1: CONFIG, BRANDING, THEME & WHATSAPP DEEP-LINKS (UPDATED: 2026-11-30)
 // ============================================================================
 
 const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201000000000";
@@ -12,6 +12,7 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultCurrency: "جنيه",
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
+    versionTag: "v20261130-01",
     defaultDeepLinkTimeoutMs: 1350,
     maxMessageLength: 3800
 });
@@ -25,12 +26,32 @@ const CARAMEL_THEME_TOKENS = Object.freeze({
     "--caramel-surface-radius": "14px"
 });
 
+function isValidThemeTokenKey(key) {
+    return typeof key === "string" && /^--[a-zA-Z0-9_-]{1,80}$/.test(key);
+}
+
+function isSafeThemeTokenValue(val) {
+    if (typeof val === "number") return Number.isFinite(val);
+    if (typeof val !== "string") return false;
+    const trimmed = val.trim();
+    if (!trimmed || trimmed.length > 160) return false;
+    return !/[;{}]|expression\s*\(|javascript:|@import/i.test(trimmed);
+}
+
 function applyCaramelThemeTokens(customTokens = {}) {
     if (typeof document === "undefined" || !document.documentElement) return;
     const rootStyle = document.documentElement.style;
-    const merged = { ...CARAMEL_THEME_TOKENS, ...(customTokens && typeof customTokens === "object" ? customTokens : {}) };
+    const safeCustom = {};
+    if (customTokens && typeof customTokens === "object" && !Array.isArray(customTokens)) {
+        Object.entries(customTokens).forEach(([prop, val]) => {
+            if (isValidThemeTokenKey(prop) && isSafeThemeTokenValue(val)) {
+                safeCustom[prop] = String(val).trim();
+            }
+        });
+    }
+    const merged = { ...CARAMEL_THEME_TOKENS, ...safeCustom };
     Object.entries(merged).forEach(([prop, val]) => {
-        if (typeof prop === "string" && prop.startsWith("--") && (typeof val === "string" || typeof val === "number")) {
+        if (isValidThemeTokenKey(prop) && isSafeThemeTokenValue(val)) {
             rootStyle.setProperty(prop, String(val));
         }
     });
@@ -47,14 +68,17 @@ function getCaramelBrandInfo() {
 
 function resolveDefaultWhatsAppNumber() {
     if (typeof WHATSAPP_NUMBER === "string" && WHATSAPP_NUMBER.trim()) {
-        return WHATSAPP_NUMBER.replace(/\D/g, "");
+        const cleaned = WHATSAPP_NUMBER.replace(/\D/g, "");
+        if (cleaned) return cleaned;
     }
     if (typeof window !== "undefined") {
         if (typeof window.WHATSAPP_NUMBER === "string" && window.WHATSAPP_NUMBER.trim()) {
-            return window.WHATSAPP_NUMBER.replace(/\D/g, "");
+            const cleaned = window.WHATSAPP_NUMBER.replace(/\D/g, "");
+            if (cleaned) return cleaned;
         }
         if (window.CARAMEL_CONFIG && typeof window.CARAMEL_CONFIG.whatsappNumber === "string" && window.CARAMEL_CONFIG.whatsappNumber.trim()) {
-            return window.CARAMEL_CONFIG.whatsappNumber.replace(/\D/g, "");
+            const cleaned = window.CARAMEL_CONFIG.whatsappNumber.replace(/\D/g, "");
+            if (cleaned) return cleaned;
         }
     }
     return DEFAULT_WHATSAPP_FALLBACK_NUMBER;
@@ -110,7 +134,6 @@ function parseWhatsAppInput(input) {
     }
 
     try {
-        // Support custom schemes like whatsapp://send?... or intent://send?... by normalizing scheme for URL parsing
         let parsableUrl = rawStr;
         if (/^whatsapp:\/\//i.test(parsableUrl)) {
             parsableUrl = parsableUrl.replace(/^whatsapp:\/\//i, "https://whatsapp.com/");
@@ -253,7 +276,6 @@ function launchWhatsAppTarget(urlOrConfig, options = {}) {
     };
 
     const onWindowBlur = () => {
-        // Slight delay to avoid false positives from inline popups/alerts
         setTimeout(() => {
             if (document.hidden || document.hasFocus === false) {
                 markSwitchedAway();
@@ -315,6 +337,16 @@ function launchWhatsAppTarget(urlOrConfig, options = {}) {
     }, timeoutMs);
 
     return { launched: true, schemeUrl, intentUrl, apiUrl };
+}
+
+if (typeof window !== "undefined") {
+    window.CARAMEL_BRAND_CONFIG = CARAMEL_BRAND_CONFIG;
+    window.CARAMEL_THEME_TOKENS = CARAMEL_THEME_TOKENS;
+    window.applyCaramelThemeTokens = applyCaramelThemeTokens;
+    window.getCaramelBrandInfo = getCaramelBrandInfo;
+    window.sanitizePhoneNumber = sanitizePhoneNumber;
+    window.buildWhatsAppDeepLink = buildWhatsAppDeepLink;
+    window.launchWhatsAppTarget = launchWhatsAppTarget;
 }
 
 if (typeof document !== "undefined") {
