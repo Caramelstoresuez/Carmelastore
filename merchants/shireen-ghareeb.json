@@ -12,8 +12,7 @@
       "price": 50,
       "category": "home",
       "categories": [
-        "home",
-        "food"
+        "home"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795933555994.webp",
@@ -247,8 +246,7 @@
       "price": 1600,
       "category": "home",
       "categories": [
-        "home",
-        "gifts"
+        "home"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795518358072.webp",
@@ -318,8 +316,7 @@
       "category": "tafse",
       "categories": [
         "tafse",
-        "home",
-        "gifts"
+        "home"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795519710564.webp",
@@ -358,8 +355,7 @@
       "category": "tafse",
       "categories": [
         "tafse",
-        "home",
-        "gifts"
+        "home"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795519558642.webp",
@@ -378,8 +374,7 @@
       "price": 140,
       "category": "perfume",
       "categories": [
-        "perfume",
-        "women"
+        "perfume"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795523068619.webp",
@@ -471,8 +466,7 @@
       "price": 1300,
       "category": "home",
       "categories": [
-        "home",
-        "gifts"
+        "home"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795523069610.webp",
@@ -488,8 +482,7 @@
       "price": 1250,
       "category": "home",
       "categories": [
-        "home",
-        "gifts"
+        "home"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795523069912.webp",
@@ -522,8 +515,7 @@
       "category": "tafse",
       "categories": [
         "tafse",
-        "home",
-        "gifts"
+        "home"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525683537.webp",
@@ -571,8 +563,7 @@
       "price": 225,
       "category": "home",
       "categories": [
-        "home",
-        "gifts"
+        "home"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525683211.webp",
@@ -687,8 +678,7 @@
       "price": 240,
       "category": "home",
       "categories": [
-        "home",
-        "gifts"
+        "home"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525682338.webp",
@@ -881,8 +871,6 @@
       "category": "perfume",
       "categories": [
         "perfume",
-        "men",
-        "women",
         "gifts"
       ],
       "merchant": "شيرين غريب",
@@ -944,8 +932,7 @@
       "price": 850,
       "category": "home",
       "categories": [
-        "home",
-        "gifts"
+        "home"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525681283.webp",
@@ -1040,11 +1027,10 @@
       "title": "زمزمية ومج حراري برسومات بنات SHEIN استانلس 304",
       "desc": "زجاجة ومج ترمس حراري من شي إن SHEIN ديزاين جديد مزود بمقبض يد، استانلس مختوم درجة 304/18 مانع للتسريب ويحتفظ بالحرارة والبرودة لأكثر من 6 ساعات، متاح بأشكال رسومات بنات بسعر 230 جنيه.",
       "price": 230,
-      "category": "kids",
+      "category": "home",
       "categories": [
-        "kids",
         "home",
-        "gifts"
+        "kids"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525680554.webp",
@@ -1092,8 +1078,7 @@
       "price": 135,
       "category": "perfume",
       "categories": [
-        "perfume",
-        "women"
+        "perfume"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525680221.webp",
@@ -1158,8 +1143,7 @@
       "price": 30,
       "category": "perfume",
       "categories": [
-        "perfume",
-        "women"
+        "perfume"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525679672.webp",
@@ -1176,7 +1160,6 @@
       "category": "perfume",
       "categories": [
         "perfume",
-        "men",
         "gifts"
       ],
       "merchant": "شيرين غريب",
@@ -1245,9 +1228,7 @@
       "price": 45,
       "category": "perfume",
       "categories": [
-        "perfume",
-        "women",
-        "men"
+        "perfume"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525679330.webp",
@@ -1316,8 +1297,7 @@
       "price": 275,
       "category": "home",
       "categories": [
-        "home",
-        "gifts"
+        "home"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525678854.webp",
@@ -1367,8 +1347,7 @@
       "price": 1500,
       "category": "home",
       "categories": [
-        "home",
-        "gifts"
+        "home"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525678541.webp",
@@ -1400,8 +1379,7 @@
       "price": 400,
       "category": "home",
       "categories": [
-        "home",
-        "gifts"
+        "home"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525678042.webp",
@@ -1500,7 +1478,6 @@
       "category": "perfume",
       "categories": [
         "perfume",
-        "men",
         "gifts"
       ],
       "merchant": "شيرين غريب",
@@ -1567,8 +1544,7 @@
       "price": 70,
       "category": "perfume",
       "categories": [
-        "perfume",
-        "women"
+        "perfume"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525676748.webp",
