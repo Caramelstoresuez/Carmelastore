@@ -13,6 +13,7 @@
       "categories": [
         "jewelry",
         "women",
+        "men",
         "gifts"
       ],
       "price": 250,
@@ -55,6 +56,7 @@
       "categories": [
         "jewelry",
         "women",
+        "men",
         "gifts"
       ],
       "price": 200,
@@ -136,7 +138,8 @@
       "category": "home",
       "categories": [
         "home",
-        "kids"
+        "kids",
+        "school"
       ],
       "price": 200,
       "img": "Omwaled/compressed_1795608069571.webp",
@@ -432,8 +435,7 @@
       "categories": [
         "gifts",
         "men",
-        "women",
-        "jewelry"
+        "women"
       ],
       "price": 200,
       "img": "Omwaled/compressed_1795608066061.webp",
@@ -559,8 +561,8 @@
       "category": "gifts",
       "categories": [
         "gifts",
-        "jewelry",
         "men",
+        "women",
         "kids"
       ],
       "price": 35,
@@ -629,7 +631,6 @@
       "category": "gifts",
       "categories": [
         "gifts",
-        "jewelry",
         "men",
         "women"
       ],
@@ -1243,8 +1244,7 @@
       "merchant": "أم وليد",
       "category": "home",
       "categories": [
-        "home",
-        "beauty"
+        "home"
       ],
       "price": 35,
       "img": "Omwaled/compressed_1795856040075.webp",
