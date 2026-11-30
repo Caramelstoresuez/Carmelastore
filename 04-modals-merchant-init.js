@@ -2,16 +2,33 @@
 // MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP
 // ============================================================================
 
+function readGlobalStateSafe(name, fallback) {
+    try {
+        if (typeof window !== "undefined" && name in window && window[name] !== undefined) {
+            return window[name];
+        }
+        return typeof eval(name) !== "undefined" ? eval(name) : fallback;
+    } catch (_) {
+        return fallback;
+    }
+}
+
+function writeGlobalStateSafe(name, value) {
+    try {
+        if (typeof window !== "undefined") {
+            window[name] = value;
+        }
+    } catch (_) {}
+}
+
 function resolveWhatsAppNumberSafe() {
     if (typeof resolveDefaultWhatsAppNumber === "function") {
         const resolved = resolveDefaultWhatsAppNumber();
-        if (resolved) return resolved;
+        if (resolved) return String(resolved).replace(/\D/g, "");
     }
-    if (typeof WHATSAPP_NUMBER === "string" && WHATSAPP_NUMBER.trim()) {
-        return WHATSAPP_NUMBER.replace(/\D/g, "");
-    }
-    if (typeof window !== "undefined" && typeof window.WHATSAPP_NUMBER === "string" && window.WHATSAPP_NUMBER.trim()) {
-        return window.WHATSAPP_NUMBER.replace(/\D/g, "");
+    const directNum = readGlobalStateSafe("WHATSAPP_NUMBER", "");
+    if (typeof directNum === "string" && directNum.trim()) {
+        return directNum.replace(/\D/g, "");
     }
     return "201000000000";
 }
@@ -25,6 +42,17 @@ function callSafe(fnName, ...args) {
         if (typeof fn === "function") return fn(...args);
     } catch (_) {}
     return undefined;
+}
+
+function launchWhatsAppSafe(url) {
+    if (!url) return;
+    if (typeof launchWhatsAppTarget === "function") {
+        launchWhatsAppTarget(url);
+        return;
+    }
+    if (typeof window !== "undefined") {
+        window.open(url, "_blank", "noopener,noreferrer");
+    }
 }
 
 function initCaramelSplashScreen() {
@@ -275,11 +303,7 @@ function submitBecomeMerchantForm(event) {
 
     callSafe("showCaramelToast", "جاري تحويلك إلى واتساب لإرسال طلب الانضمام...");
     const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
-    if (typeof launchWhatsAppTarget === "function") {
-        launchWhatsAppTarget(waUrl);
-    } else if (typeof window !== "undefined") {
-        window.open(waUrl, "_blank", "noopener,noreferrer");
-    }
+    launchWhatsAppSafe(waUrl);
 }
 
 function isProductImageSoldOut(product, imgSrc) {
@@ -433,9 +457,10 @@ function computeMerchantStatsSummary(merchantProducts = []) {
 function buildMerchantWhatsAppInquiryUrl(merchantName, stats = null) {
     const profile = getMerchantProfile(merchantName);
     const targetPhone = (profile && profile.whatsappNumber) || resolveWhatsAppNumberSafe();
-    const activeCat = typeof currentCategory !== "undefined" ? currentCategory : "all";
-    const activeCatLabel = (activeCat && activeCat !== "all" && typeof CATEGORY_NAMES !== "undefined")
-        ? ` — قسم ${CATEGORY_NAMES[activeCat] || activeCat}`
+    const activeCat = readGlobalStateSafe("currentCategory", "all");
+    const catNames = readGlobalStateSafe("CATEGORY_NAMES", {});
+    const activeCatLabel = (activeCat && activeCat !== "all")
+        ? ` — قسم ${catNames[activeCat] || activeCat}`
         : "";
     const countPart = stats && stats.totalCount ? ` (${stats.totalCount} منتج معروض)` : "";
     const text = encodeURIComponent(
@@ -523,8 +548,8 @@ function ensureMerchantStorefrontExtras(bannerEl) {
         waBtn.innerHTML = `<span class="merchant-btn-icon" aria-hidden="true">💬</span><span>استفسار</span>`;
         waBtn.addEventListener("click", (ev) => {
             ev.preventDefault();
-            if (typeof launchWhatsAppTarget === "function" && waBtn.href) {
-                launchWhatsAppTarget(waBtn.href);
+            if (waBtn.href) {
+                launchWhatsAppSafe(waBtn.href);
             }
         });
         actionsEl.prepend(waBtn);
@@ -541,9 +566,11 @@ function updateActiveMerchantBanner() {
     if (!banner || !nameEl || !countEl) return;
 
     const extras = ensureMerchantStorefrontExtras(banner);
-    const activeMerchant = typeof currentMerchant !== "undefined" ? currentMerchant : "";
-    const catalogList = typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS) ? PRODUCTS : [];
-    const feedItems = typeof currentFeedItems !== "undefined" && Array.isArray(currentFeedItems) ? currentFeedItems : null;
+    const activeMerchant = readGlobalStateSafe("currentMerchant", "");
+    const rawCatalog = readGlobalStateSafe("PRODUCTS", []);
+    const catalogList = Array.isArray(rawCatalog) ? rawCatalog : [];
+    const rawFeed = readGlobalStateSafe("currentFeedItems", null);
+    const feedItems = Array.isArray(rawFeed) ? rawFeed : null;
 
     if (activeMerchant) {
         document.body.classList.add("merchant-storefront-mode");
@@ -649,7 +676,8 @@ function renderMerchantInnerCategories(merchantName) {
         return;
     }
 
-    const catalogList = typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS) ? PRODUCTS : [];
+    const rawCatalog = readGlobalStateSafe("PRODUCTS", []);
+    const catalogList = Array.isArray(rawCatalog) ? rawCatalog : [];
     const merchantProducts = catalogList.filter(p => p.merchant === merchantName);
     if (!merchantProducts.length) {
         wrap.innerHTML = "";
@@ -670,7 +698,8 @@ function renderMerchantInnerCategories(merchantName) {
     }
 
     wrap.classList.remove("is-hidden");
-    const activeCat = typeof currentCategory !== "undefined" ? currentCategory : "all";
+    const activeCat = readGlobalStateSafe("currentCategory", "all");
+    const catNames = readGlobalStateSafe("CATEGORY_NAMES", {});
     const isAllSelected = !activeCat || activeCat === "all";
     const sortedEntries = Array.from(catCounts.entries()).sort((a, b) => b[1] - a[1]);
     const escAttr = typeof escapeHtmlAttr === "function" ? escapeHtmlAttr : (s => String(s || ""));
@@ -678,7 +707,7 @@ function renderMerchantInnerCategories(merchantName) {
     let html = `<button type="button" class="merchant-inner-cat-btn ${isAllSelected ? "active" : ""}" onclick="selectMerchantInnerCategory('all')">كل أقسامه <span class="merchant-inner-cat-count">${merchantProducts.length}</span></button>`;
 
     sortedEntries.forEach(([catKey, cnt]) => {
-        const label = (typeof CATEGORY_NAMES !== "undefined" && CATEGORY_NAMES[catKey]) ? CATEGORY_NAMES[catKey] : catKey;
+        const label = catNames[catKey] || catKey;
         const activeCls = activeCat === catKey ? "active" : "";
         html += `<button type="button" class="merchant-inner-cat-btn ${activeCls}" onclick="selectMerchantInnerCategory('${escAttr(catKey)}')">${escAttr(label)} <span class="merchant-inner-cat-count">${cnt}</span></button>`;
     });
@@ -701,7 +730,7 @@ if (_origExtractRawItemsFromJsonPayload) {
     };
 }
 
-if (typeof window.syncSupportWhatsAppLinks !== "function") {
+if (typeof window !== "undefined" && typeof window.syncSupportWhatsAppLinks !== "function") {
     window.syncSupportWhatsAppLinks = function() {
         const phone = resolveWhatsAppNumberSafe();
         if (!phone) return;
