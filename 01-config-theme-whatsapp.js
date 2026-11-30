@@ -4,12 +4,58 @@
 
 const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201000000000";
 
+const CARAMEL_BRAND_CONFIG = Object.freeze({
+    brandName: "كارامل ستور",
+    brandEnName: "Caramel Store",
+    city: "السويس",
+    country: "مصر",
+    defaultCurrency: "جنيه",
+    defaultLocale: "ar-EG",
+    storagePrefix: "caramel_",
+    defaultDeepLinkTimeoutMs: 1350,
+    maxMessageLength: 3800
+});
+
+const CARAMEL_THEME_TOKENS = Object.freeze({
+    "--caramel-accent": "#d97706",
+    "--caramel-accent-soft": "rgba(217, 119, 6, 0.12)",
+    "--caramel-accent-strong": "#b45309",
+    "--caramel-whatsapp-green": "#25d366",
+    "--caramel-whatsapp-dark": "#128c7e",
+    "--caramel-surface-radius": "14px"
+});
+
+function applyCaramelThemeTokens(customTokens = {}) {
+    if (typeof document === "undefined" || !document.documentElement) return;
+    const rootStyle = document.documentElement.style;
+    const merged = { ...CARAMEL_THEME_TOKENS, ...(customTokens && typeof customTokens === "object" ? customTokens : {}) };
+    Object.entries(merged).forEach(([prop, val]) => {
+        if (typeof prop === "string" && prop.startsWith("--") && (typeof val === "string" || typeof val === "number")) {
+            rootStyle.setProperty(prop, String(val));
+        }
+    });
+}
+
+function getCaramelBrandInfo() {
+    const activeNumber = sanitizePhoneNumber(resolveDefaultWhatsAppNumber()) || DEFAULT_WHATSAPP_FALLBACK_NUMBER;
+    return {
+        ...CARAMEL_BRAND_CONFIG,
+        whatsappNumber: activeNumber,
+        whatsappDisplay: `+${activeNumber}`
+    };
+}
+
 function resolveDefaultWhatsAppNumber() {
     if (typeof WHATSAPP_NUMBER === "string" && WHATSAPP_NUMBER.trim()) {
         return WHATSAPP_NUMBER.replace(/\D/g, "");
     }
-    if (typeof window !== "undefined" && typeof window.WHATSAPP_NUMBER === "string" && window.WHATSAPP_NUMBER.trim()) {
-        return window.WHATSAPP_NUMBER.replace(/\D/g, "");
+    if (typeof window !== "undefined") {
+        if (typeof window.WHATSAPP_NUMBER === "string" && window.WHATSAPP_NUMBER.trim()) {
+            return window.WHATSAPP_NUMBER.replace(/\D/g, "");
+        }
+        if (window.CARAMEL_CONFIG && typeof window.CARAMEL_CONFIG.whatsappNumber === "string" && window.CARAMEL_CONFIG.whatsappNumber.trim()) {
+            return window.CARAMEL_CONFIG.whatsappNumber.replace(/\D/g, "");
+        }
     }
     return DEFAULT_WHATSAPP_FALLBACK_NUMBER;
 }
@@ -17,11 +63,20 @@ function resolveDefaultWhatsAppNumber() {
 function sanitizePhoneNumber(rawPhone) {
     const digits = String(rawPhone || "").replace(/\D/g, "");
     if (!digits) return "";
+    // Strip leading international 00 prefix (e.g., 00201xxxxxxxxx -> 201xxxxxxxxx)
+    const normalized = digits.startsWith("00") && digits.length > 10 ? digits.slice(2) : digits;
     // Normalize Egyptian local mobile format (01xxxxxxxxx -> 201xxxxxxxxx) if 11 digits starting with 01
-    if (digits.length === 11 && digits.startsWith("01")) {
-        return `2${digits}`;
+    if (normalized.length === 11 && normalized.startsWith("01")) {
+        return `2${normalized}`;
     }
-    return digits;
+    return normalized;
+}
+
+function clampWhatsAppTextLength(text, maxLen = CARAMEL_BRAND_CONFIG.maxMessageLength) {
+    const str = String(text || "");
+    if (!maxLen || str.length <= maxLen) return str;
+    const suffix = "\n...\n(تم اختصار النص لتوافق حدود الإرسال)";
+    return `${str.slice(0, Math.max(0, maxLen - suffix.length))}${suffix}`;
 }
 
 function parseWhatsAppInput(input) {
@@ -32,9 +87,15 @@ function parseWhatsAppInput(input) {
     }
 
     if (typeof input === "object") {
-        const phone = sanitizePhoneNumber(input.phone || input.number) || fallbackPhone;
-        const text = typeof input.text === "string" ? input.text : (typeof input.message === "string" ? input.message : "");
-        return { phone, text, rawUrl: typeof input.url === "string" ? input.url : "" };
+        const phone = sanitizePhoneNumber(input.phone || input.number || input.waNumber) || fallbackPhone;
+        const rawText = typeof input.text === "string"
+            ? input.text
+            : (typeof input.message === "string" ? input.message : (typeof input.body === "string" ? input.body : ""));
+        return {
+            phone,
+            text: clampWhatsAppTextLength(rawText),
+            rawUrl: typeof input.url === "string" ? input.url : ""
+        };
     }
 
     const rawStr = String(input).trim();
@@ -73,9 +134,9 @@ function parseWhatsAppInput(input) {
 
         const queryPhone = (parsed.searchParams.get("phone") || "").trim();
         const phone = sanitizePhoneNumber(queryPhone || candidatePhone) || fallbackPhone;
-        const text = parsed.searchParams.get("text") || parsed.searchParams.get("body") || "";
+        const rawText = parsed.searchParams.get("text") || parsed.searchParams.get("body") || "";
 
-        return { phone, text, rawUrl: rawStr };
+        return { phone, text: clampWhatsAppTextLength(rawText), rawUrl: rawStr };
     } catch (e) {
         const queryTextMatch = rawStr.match(/[?&](?:text|body)=([^&]+)/i);
         let recoveredText = "";
@@ -86,7 +147,7 @@ function parseWhatsAppInput(input) {
                 recoveredText = queryTextMatch[1];
             }
         }
-        return { phone: fallbackPhone, text: recoveredText, rawUrl: rawStr };
+        return { phone: fallbackPhone, text: clampWhatsAppTextLength(recoveredText), rawUrl: rawStr };
     }
 }
 
@@ -125,7 +186,9 @@ function buildWhatsAppDeepLink(urlOrConfig) {
 }
 
 function launchWhatsAppTarget(urlOrConfig, options = {}) {
-    const timeoutMs = typeof options.timeoutMs === "number" && options.timeoutMs > 0 ? options.timeoutMs : 1300;
+    const timeoutMs = typeof options.timeoutMs === "number" && options.timeoutMs > 0
+        ? options.timeoutMs
+        : CARAMEL_BRAND_CONFIG.defaultDeepLinkTimeoutMs;
     const { schemeUrl, intentUrl, apiUrl } = buildWhatsAppDeepLink(urlOrConfig);
 
     const nav = typeof navigator !== "undefined" ? navigator : null;
@@ -252,4 +315,12 @@ function launchWhatsAppTarget(urlOrConfig, options = {}) {
     }, timeoutMs);
 
     return { launched: true, schemeUrl, intentUrl, apiUrl };
+}
+
+if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => applyCaramelThemeTokens(), { once: true });
+    } else {
+        applyCaramelThemeTokens();
+    }
 }
