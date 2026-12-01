@@ -2,7 +2,7 @@
 // 03b-pricing-cart-orders.js — PRICING, CART, ORDERS & CHECKOUT
 // ============================================================================
 
-const ORDERS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyBcvFkOZWWeebWQJ9jCE9tZpycAVPa3LbwpK9grmLU5VY0OYi1zUseq9otMCdRtZ1j3g/exec";
+const ORDERS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzqaasBDtIE7ZmiZKn5dcllM25mol-9xhghQzFzjmk2ImxvY0KoEAB8SucGrAvGqhtQpA/exec";
 const ORDER_NOTIFICATION_EMAIL = "mo3az.3azoz@gmail.com";
 
 const CART_STORAGE_KEY_SAFE = typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim()
@@ -66,6 +66,118 @@ if (typeof safeLaunchWhatsApp !== "function") {
             return;
         }
         window.open(url, "_blank", "noopener,noreferrer");
+    }
+}
+
+if (typeof generateOrderNumber !== "function") {
+    function generateOrderNumber() {
+        const now = new Date();
+        const yy = String(now.getFullYear()).slice(-2);
+        const mm = String(now.getMonth() + 1).padStart(2, "0");
+        const dd = String(now.getDate()).padStart(2, "0");
+        const rnd = Math.floor(1000 + Math.random() * 9000);
+        return `CRM-${yy}${mm}${dd}-${rnd}`;
+    }
+}
+
+function extractImageFileName(rawSrc) {
+    if (!rawSrc) return "";
+    try {
+        const clean = String(rawSrc).split("?")[0].split("#")[0].trim();
+        if (!clean) return "";
+        const parts = clean.split("/");
+        return decodeURIComponent(parts[parts.length - 1] || "");
+    } catch (e) {
+        return String(rawSrc).split("/").pop() || "";
+    }
+}
+
+function collectItemImageNames(item) {
+    if (!item || typeof item !== "object") return [];
+    const prods = readGlobalState("PRODUCTS", []);
+    const matchedProd = Array.isArray(prods) ? prods.find(p => String(p.id) === String(item.id)) : null;
+
+    const candidates = [];
+    if (Array.isArray(item.images)) candidates.push(...item.images);
+    if (Array.isArray(item.imgs)) candidates.push(...item.imgs);
+    if (item.img) candidates.push(item.img);
+    if (item.image) candidates.push(item.image);
+
+    if (matchedProd) {
+        if (Array.isArray(matchedProd.images)) candidates.push(...matchedProd.images);
+        if (Array.isArray(matchedProd.imgs)) candidates.push(...matchedProd.imgs);
+        if (matchedProd.img) candidates.push(matchedProd.img);
+    }
+
+    const names = [];
+    candidates.forEach(src => {
+        const fn = extractImageFileName(src);
+        if (fn && !names.includes(fn)) names.push(fn);
+    });
+    return names;
+}
+
+function formatEnrichedOrderItems(items = []) {
+    return (Array.isArray(items) ? items : []).map(item => {
+        const qty = Math.max(1, Number(item.qty) || 1);
+        const price = Number(item.price) || 0;
+        const lineTotal = qty * price;
+        const imageNames = collectItemImageNames(item);
+        const primaryImageName = imageNames[0] || "";
+        return {
+            ...item,
+            qty,
+            price,
+            lineTotal,
+            imageName: primaryImageName,
+            imageNames
+        };
+    });
+}
+
+async function sendOrderToGoogleSheetsAndEmail(orderPayload = {}) {
+    const endpoint = typeof ORDERS_WEBAPP_URL === "string" ? ORDERS_WEBAPP_URL.trim() : "";
+    if (!endpoint) {
+        return { ok: false, reason: "missing_webapp_url" };
+    }
+
+    const enrichedItems = formatEnrichedOrderItems(orderPayload.items || []);
+    const totalPieces = enrichedItems.reduce((sum, it) => sum + it.qty, 0);
+    const totalAmount = enrichedItems.reduce((sum, it) => sum + it.lineTotal, 0);
+    const allImageNames = [];
+    enrichedItems.forEach(it => {
+        (it.imageNames || []).forEach(fn => {
+            if (fn && !allImageNames.includes(fn)) allImageNames.push(fn);
+        });
+    });
+
+    const payload = {
+        ...orderPayload,
+        notificationEmail: orderPayload.notificationEmail || ORDER_NOTIFICATION_EMAIL || "",
+        items: enrichedItems,
+        imageNames: allImageNames,
+        totalPieces,
+        totalAmount,
+        sentAtIso: new Date().toISOString()
+    };
+
+    try {
+        await fetch(endpoint, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload)
+        });
+        return { ok: true, transport: "no-cors" };
+    } catch (err) {
+        try {
+            if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+                const blob = new Blob([JSON.stringify(payload)], { type: "text/plain;charset=utf-8" });
+                const beaconOk = navigator.sendBeacon(endpoint, blob);
+                if (beaconOk) return { ok: true, transport: "beacon" };
+            }
+        } catch (beaconErr) {}
+        return { ok: false, error: err && err.message ? err.message : String(err) };
     }
 }
 
@@ -446,10 +558,12 @@ function copyOrderSummaryText() {
         const optionTag = typeof resolveCartOptionShortTag === "function"
             ? resolveCartOptionShortTag(prods.find(p => p.id === item.id))
             : "المقاس";
+        const imgNames = collectItemImageNames(item);
         const opts = [
             item.selectedSize ? `${optionTag}: ${item.selectedSize}` : "",
             item.selectedColor ? `لون: ${item.selectedColor}` : "",
-            item.note ? `ملاحظة: ${item.note}` : ""
+            item.note ? `ملاحظة: ${item.note}` : "",
+            imgNames.length ? `صور: ${imgNames.join(", ")}` : ""
         ].filter(Boolean).join(" | ");
         return `${i + 1}. ${item.title} (${item.qty} × ${fmtPrice(item.price)} ج)${opts ? ` — ${opts}` : ""}`;
     });
@@ -489,11 +603,11 @@ function checkoutOnWhatsApp() {
     }
 
     saveCustomerProfileInputs(customerName, customerPhone, customerAddress);
-    const orderId = typeof generateOrderNumber === "function" ? generateOrderNumber() : `ORD-${Date.now()}`;
+    const orderId = generateOrderNumber();
     const nowText = new Date().toLocaleString("ar-EG", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
     const coords = readGlobalState("customerLocationCoords", null);
     const locationUrl = coords ? `https://maps.google.com/?q=${coords.lat},${coords.lng}` : "";
-    const snapshotItems = cart.map(item => ({ ...item }));
+    const snapshotItems = formatEnrichedOrderItems(cart);
 
     const newActiveOrder = {
         orderId,
@@ -523,24 +637,24 @@ function checkoutOnWhatsApp() {
     switchCartOrdersTab("pending");
     if (typeof showCaramelToast === "function") showCaramelToast(`تم تسجيل الطلب ${orderId} بنجاح ✓`);
 
-    if (typeof sendOrderToGoogleSheetsAndEmail === "function") {
-        sendOrderToGoogleSheetsAndEmail({
-            orderId,
-            customerName,
-            customerPhone,
-            customerAddress,
-            locationUrl,
-            items: snapshotItems,
-            action: "new_order",
-            statusLabel: "طلب جديد مؤكد"
-        }).then(res => {
-            if (!res || !res.ok) {
-                if (typeof showCaramelToast === "function") {
-                    showCaramelToast(`تم حفظ الطلب ${orderId} محلياً، ويمكنك إرساله عبر واتساب للتأكيد`);
-                }
+    sendOrderToGoogleSheetsAndEmail({
+        orderId,
+        customerName,
+        customerPhone,
+        customerAddress,
+        locationUrl,
+        items: snapshotItems,
+        action: "new_order",
+        statusLabel: "طلب جديد مؤكد"
+    }).then(res => {
+        if (res && res.ok) {
+            if (typeof showCaramelToast === "function") {
+                showCaramelToast(`تم إرسال الطلب ${orderId} إلى Google Sheets وتنبيه البريد ✓`);
             }
-        });
-    }
+        } else if (typeof showCaramelToast === "function") {
+            showCaramelToast(`تم حفظ الطلب ${orderId} محلياً، ويمكنك إرساله عبر واتساب للتأكيد`);
+        }
+    });
 }
 
 function openWhatsAppChatDirect() {
