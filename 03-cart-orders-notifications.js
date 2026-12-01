@@ -2,7 +2,7 @@
 // MODULE 3: CART, ORDERS, CHECKOUT & NOTIFICATIONS (UPDATED: 2026-12-01 - PUSH & PWA FIX)
 // ============================================================================
 
-const ORDERS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbx1LpFauj4T0im1wx8ai1KIEXYpcrllABWi-b2etVlchq_dwmzkFvwrFRBrJwFP0qu6gA/exec";
+const ORDERS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyBcvFkOZWWeebWQJ9jCE9tZpycAVPa3LbwpK9grmLU5VY0OYi1zUseq9otMCdRtZ1j3g/exec";
 
 const CART_STORAGE_KEY_SAFE = typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim()
     ? CART_STORAGE_KEY
