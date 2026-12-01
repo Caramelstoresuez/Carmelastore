@@ -1194,9 +1194,13 @@ function buildProductCardHTML(product, isContinuation = false) {
     `;
 }
 
+let __lastBatchAppendTs = 0;
+
 function appendNextFeedBatch() {
     const appending = readGlobalState("isAppendingBatch", false);
     if (appending) return;
+    const nowTs = Date.now();
+    if (nowTs - __lastBatchAppendTs < 220) return;
     const grid = document.getElementById("productsGrid");
     const sentinel = document.getElementById("feedSentinel");
     if (!grid) return;
@@ -1214,6 +1218,7 @@ function appendNextFeedBatch() {
         return;
     }
 
+    __lastBatchAppendTs = Date.now();
     writeGlobalState("isAppendingBatch", true);
     const nextSlice = currentFeedItems.slice(renderedCount, renderedCount + BATCH_SIZE_SAFE);
     const tempDiv = document.createElement("div");
@@ -1379,7 +1384,7 @@ function setupInfiniteScrollObserver() {
     setTimeout(checkSentinelAndAppendFallback, 120);
 }
 
-function renderProducts(category = "all") {
+function renderProducts(category = "all", renderOptions = {}) {
     writeGlobalState("currentCategory", category);
     const prods = readGlobalState("PRODUCTS", []);
     const catNamesMap = readGlobalState("CATEGORY_NAMES", {});
@@ -1526,12 +1531,31 @@ function renderProducts(category = "all") {
         return;
     }
 
+    const shouldPreserveScroll = Boolean(renderOptions && renderOptions.preserveScroll);
+    const savedScrollY = shouldPreserveScroll
+        ? (window.scrollY || (document.scrollingElement ? document.scrollingElement.scrollTop : 0) || 0)
+        : 0;
+
     renderedCount = 0;
     const initialBatchSize = isFullSelectionMode() ? FULL_MODE_INITIAL_BATCH_SAFE : BATCH_SIZE_SAFE;
     const initialSlice = currentFeedItems.slice(0, initialBatchSize);
     grid.innerHTML = initialSlice.map(p => buildProductCardHTML(p, false)).join("");
     if (typeof hydrateCardsInteractivity === "function") hydrateCardsInteractivity(grid);
     renderedCount = initialSlice.length;
+
+    if (shouldPreserveScroll && savedScrollY > 0) {
+        const restorePos = () => {
+            try {
+                window.scrollTo({ top: savedScrollY, left: 0, behavior: "instant" });
+            } catch (e) {
+                window.scrollTo(0, savedScrollY);
+            }
+        };
+        requestAnimationFrame(() => {
+            restorePos();
+            setTimeout(restorePos, 60);
+        });
+    }
 
     if (sentinel) {
         if (renderedCount < currentFeedItems.length) {
@@ -3350,13 +3374,27 @@ async function enableCaramelPush() {
 }
 
 // ============================================================================
-// FAST LIVE CATALOG SYNC FOR ACTIVE VISITORS (NO MANUAL REFRESH NEEDED)
+// FAST LIVE CATALOG SYNC FOR ACTIVE VISITORS (SCROLL-SAFE, NO ABRUPT JUMP)
 // ============================================================================
 
-const LIVE_SYNC_INTERVAL_MS = 20000;
+const LIVE_SYNC_INTERVAL_MS = 60000;
 let liveSyncInFlight = false;
 let liveSyncQueued = false;
 let lastKnownCatalogSig = "";
+let __lastUserScrollActivityTs = 0;
+
+if (typeof window !== "undefined") {
+    const markScrollActivity = () => {
+        __lastUserScrollActivityTs = Date.now();
+    };
+    window.addEventListener("scroll", markScrollActivity, { passive: true });
+    window.addEventListener("touchmove", markScrollActivity, { passive: true });
+    window.addEventListener("wheel", markScrollActivity, { passive: true });
+}
+
+function isUserActivelyScrolling() {
+    return (Date.now() - __lastUserScrollActivityTs) < 2500;
+}
 
 function getCatalogChangeSignature(list) {
     if (!Array.isArray(list) || !list.length) return "empty";
@@ -3376,7 +3414,9 @@ function isModalOrDrawerBlockingRender() {
         document.getElementById("catsDrawer")?.classList.contains("open") ||
         document.getElementById("imageModal")?.classList.contains("open") ||
         document.getElementById("productOptionModal")?.classList.contains("open") ||
-        document.getElementById("confirmActionModal")?.classList.contains("open")
+        document.getElementById("confirmActionModal")?.classList.contains("open") ||
+        document.getElementById("serviceInfoModal")?.classList.contains("open") ||
+        document.getElementById("becomeMerchantModal")?.classList.contains("open")
     );
 }
 
@@ -3388,7 +3428,7 @@ async function runLiveCatalogSync(forceNow = false) {
         return;
     }
 
-    if (!forceNow && isModalOrDrawerBlockingRender()) {
+    if (!forceNow && (isModalOrDrawerBlockingRender() || isUserActivelyScrolling())) {
         liveSyncQueued = true;
         return;
     }
@@ -3399,7 +3439,7 @@ async function runLiveCatalogSync(forceNow = false) {
         const beforeIds = new Set(beforeProds.map(p => String(p.id)));
         const prevSig = lastKnownCatalogSig || getCatalogChangeSignature(beforeProds);
 
-        await loadMerchantProductsFromJson(true);
+        await loadMerchantProductsFromJson(false);
 
         if (typeof rebuildSearchIndex === "function") {
             rebuildSearchIndex();
@@ -3420,8 +3460,8 @@ async function runLiveCatalogSync(forceNow = false) {
             if (typeof renderSpotlightBoxes === "function") {
                 renderSpotlightBoxes();
             }
-            if (typeof renderProducts === "function" && !isModalOrDrawerBlockingRender()) {
-                renderProducts(curCat);
+            if (typeof renderProducts === "function" && !isModalOrDrawerBlockingRender() && !isUserActivelyScrolling()) {
+                renderProducts(curCat, { preserveScroll: true });
             }
 
             if (typeof showCaramelToast === "function") {
@@ -3440,9 +3480,9 @@ async function runLiveCatalogSync(forceNow = false) {
         // Silent failure during background polling
     } finally {
         liveSyncInFlight = false;
-        if (liveSyncQueued && !isModalOrDrawerBlockingRender()) {
+        if (liveSyncQueued && !isModalOrDrawerBlockingRender() && !isUserActivelyScrolling()) {
             liveSyncQueued = false;
-            setTimeout(() => runLiveCatalogSync(true), 250);
+            setTimeout(() => runLiveCatalogSync(true), 600);
         }
     }
 }
@@ -3454,7 +3494,7 @@ function initLiveCatalogSync() {
     }
 
     setInterval(() => {
-        if (document.visibilityState === "visible") {
+        if (document.visibilityState === "visible" && !isUserActivelyScrolling()) {
             runLiveCatalogSync(false);
         }
     }, LIVE_SYNC_INTERVAL_MS);
@@ -3465,19 +3505,15 @@ function initLiveCatalogSync() {
         }
     });
 
-    window.addEventListener("focus", () => {
-        runLiveCatalogSync(false);
-    });
-
     window.addEventListener("online", () => {
         runLiveCatalogSync(true);
     });
 
     setTimeout(() => {
-        if (document.visibilityState === "visible") {
+        if (document.visibilityState === "visible" && !isUserActivelyScrolling()) {
             runLiveCatalogSync(false);
         }
-    }, 4000);
+    }, 8000);
 }
 
 if (document.readyState === "loading") {
