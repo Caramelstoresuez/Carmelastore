@@ -126,19 +126,19 @@ const FALLBACK_MERCHANT_FILES = [
 const DEFAULT_APPAREL_SIZES = ["S", "M", "L", "XL", "XXL"];
 const PRODUCT_VARIANTS = {};
 
-let deferredInstallPrompt = null;
-let toastTimer = null;
-let isAppendingBatch = false;
-let currentFeedMode = "for-you";
-let currentSortMode = "smart";
-let onlyFavoritesMode = false;
-let isLoadingJsonProducts = true;
-let appendTargetOrderId = null;
-let activeCartOrdersTab = "cart";
-let expandedOrderIds = new Set();
-let pendingConfirmAction = null;
-let pendingConfirmCancelAction = null;
-let pendingOptionSelection = {
+window.deferredInstallPrompt = window.deferredInstallPrompt ?? null;
+window.toastTimer = window.toastTimer ?? null;
+window.isAppendingBatch = window.isAppendingBatch ?? false;
+window.currentFeedMode = window.currentFeedMode ?? "for-you";
+window.currentSortMode = window.currentSortMode ?? "smart";
+window.onlyFavoritesMode = window.onlyFavoritesMode ?? false;
+window.isLoadingJsonProducts = window.isLoadingJsonProducts ?? true;
+window.appendTargetOrderId = window.appendTargetOrderId ?? null;
+window.activeCartOrdersTab = window.activeCartOrdersTab ?? "cart";
+window.expandedOrderIds = window.expandedOrderIds ?? new Set();
+window.pendingConfirmAction = window.pendingConfirmAction ?? null;
+window.pendingConfirmCancelAction = window.pendingConfirmCancelAction ?? null;
+window.pendingOptionSelection = window.pendingOptionSelection ?? {
     productId: null,
     clickedBtnId: null,
     selectedSize: "",
@@ -148,11 +148,11 @@ let pendingOptionSelection = {
     qty: 1
 };
 
-let trendSlideList = [];
-let dealSlideList = [];
-let trendSlideIdx = 0;
-let dealSlideIdx = 0;
-let pausedMotionKind = { trends: false, deals: false };
+window.trendSlideList = window.trendSlideList ?? [];
+window.dealSlideList = window.dealSlideList ?? [];
+window.trendSlideIdx = window.trendSlideIdx ?? 0;
+window.dealSlideIdx = window.dealSlideIdx ?? 0;
+window.pausedMotionKind = window.pausedMotionKind ?? { trends: false, deals: false };
 let autoHoverSlideTimer = null;
 let activeHoveredCard = null;
 let previewModalState = { productId: null, imgs: [], idx: 0 };
@@ -307,8 +307,10 @@ function loadWishlistFromStorage() {
 }
 
 let wishlistIds = loadWishlistFromStorage();
+window.wishlistIds = wishlistIds;
 
 function saveWishlist() {
+    window.wishlistIds = wishlistIds;
     try {
         const storageKey = typeof WISHLIST_STORAGE_KEY === "string" ? WISHLIST_STORAGE_KEY : "caramel_wishlist_v1";
         localStorage.setItem(storageKey, JSON.stringify(wishlistIds));
@@ -366,6 +368,7 @@ function toggleFavoritesFilter() {
         return;
     }
     onlyFavoritesMode = !onlyFavoritesMode;
+    window.onlyFavoritesMode = onlyFavoritesMode;
     updateWishlistUI();
     renderProducts(currentCategory);
     if (onlyFavoritesMode && typeof scrollToProductsTop === "function") scrollToProductsTop();
@@ -1417,6 +1420,7 @@ function normalizeRawJsonProduct(rawItem, index, slugPrefix, fileMerchant, fileS
 }
 
 const PRODUCTS = [];
+window.PRODUCTS = PRODUCTS;
 
 function buildGitHubRawUrl(normalizedPath) {
     if (!hasGlobalConfig()) return "";
@@ -1518,6 +1522,7 @@ async function fetchJsonWithFallback(source, forceRefresh = false) {
 
 async function loadMerchantProductsFromJson(forceRefresh = false) {
     isLoadingJsonProducts = true;
+    window.isLoadingJsonProducts = true;
     renderProducts(currentCategory);
     await window.loadStoreConfigFromJson(forceRefresh);
 
@@ -1558,9 +1563,11 @@ async function loadMerchantProductsFromJson(forceRefresh = false) {
 
     const loadedList = Array.from(jsonProductsById.values());
     PRODUCTS.splice(0, PRODUCTS.length, ...loadedList);
+    window.PRODUCTS = PRODUCTS;
     if (typeof rebuildSearchIndex === "function") rebuildSearchIndex();
     if (typeof bumpCatalogStateVersion === "function") bumpCatalogStateVersion();
     isLoadingJsonProducts = false;
+    window.isLoadingJsonProducts = false;
 
     renderMerchantsQuickStrip();
     renderSmartSearchSuggestions();
@@ -1602,15 +1609,20 @@ function applyUrlDeepLinkParams() {
 let currentCategory = "all";
 let currentMerchant = "";
 let currentMaxPrice = 0;
+window.currentCategory = currentCategory;
+window.currentMerchant = currentMerchant;
+window.currentMaxPrice = currentMaxPrice;
 
 function setPriceFilter(maxPrice) {
     currentMaxPrice = Number(maxPrice) || 0;
+    window.currentMaxPrice = currentMaxPrice;
     renderProducts(currentCategory);
     if (typeof scrollToProductsTop === "function") scrollToProductsTop();
 }
 
 function setSortMode(mode) {
     currentSortMode = mode || "smart";
+    window.currentSortMode = currentSortMode;
     renderProducts(currentCategory);
 }
 
