@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-11-30)
+// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-12-01)
 // ============================================================================
 
 const MERCHANT_LOGOS_MAP = new Map();
@@ -97,6 +97,11 @@ if (typeof window.loadStoreConfigFromJson !== "function") {
                         const cfg = JSON.parse(text);
                         if (cfg && cfg.categories && typeof CATEGORY_NAMES === "object") {
                             Object.assign(CATEGORY_NAMES, cfg.categories);
+                        }
+                        if (cfg && cfg.merchantProfiles && typeof registerMerchantProfile === "function") {
+                            Object.entries(cfg.merchantProfiles).forEach(([mName, mProf]) => {
+                                registerMerchantProfile(mName, mProf);
+                            });
                         }
                         return cfg;
                     }
@@ -948,7 +953,7 @@ function showCaramelToast(message) {
     toastTimer = setTimeout(() => { toastEl.classList.remove("show"); }, 3200);
 }
 
-const APP_BUILD_VERSION = "v20261130-04";
+const APP_BUILD_VERSION = "v20261201-01";
 const APPLIED_BUILD_KEY = "caramel_applied_build_version_v1";
 let pendingUpdateAvailable = false;
 
@@ -1106,25 +1111,7 @@ async function shareStoreApp() {
     if (!("serviceWorker" in navigator)) return;
     window.addEventListener("load", async () => {
         try {
-            const swCandidates = [];
-            if (typeof SERVICE_WORKER_URL === "string" && SERVICE_WORKER_URL.trim()) {
-                swCandidates.push(SERVICE_WORKER_URL.trim());
-            }
-            swCandidates.push("./sw.js");
-            const uniqueSwCandidates = Array.from(new Set(swCandidates));
-
-            let reg = null;
-            for (const candidateUrl of uniqueSwCandidates) {
-                try {
-                    const probeResp = await fetch(candidateUrl, { cache: "no-store" });
-                    if (!probeResp || !probeResp.ok) continue;
-                    reg = await navigator.serviceWorker.register(candidateUrl, { scope: "./", updateViaCache: "none" });
-                    break;
-                } catch (e) {}
-            }
-            if (!reg) {
-                reg = await navigator.serviceWorker.register(uniqueSwCandidates[0], { scope: "./", updateViaCache: "none" });
-            }
+            const reg = await navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" });
             if (reg.waiting && navigator.serviceWorker.controller) {
                 pendingUpdateAvailable = true;
                 syncHeaderInstallOrUpdateButton();
@@ -1621,8 +1608,7 @@ function applyUrlDeepLinkParams() {
         }
 
         if (merchantParam && PRODUCTS.length && typeof filterByMerchant === "function") {
-            const cleanMerchantParam = normFn(merchantParam).replace(/\s+/g, " ").trim();
-            const matchedMerchant = PRODUCTS.find(p => normFn(p.merchant).replace(/\s+/g, " ").trim() === cleanMerchantParam)?.merchant || merchantParam;
+            const matchedMerchant = PRODUCTS.find(p => normFn(p.merchant) === normFn(merchantParam))?.merchant || merchantParam;
             filterByMerchant(matchedMerchant, true);
         }
 
