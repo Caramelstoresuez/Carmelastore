@@ -990,6 +990,34 @@ body.merchant-storefront-mode .product-card {
 body.dark-theme .product-merchant-link {
     color: var(--caramel-light);
 }
+.merchant-mini-avatar {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-gold);
+}
+.merchant-mini-avatar img,
+.merchant-avatar-badge img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.merchant-logo-fallback-char {
+    font-size: 0.65rem;
+    font-weight: 900;
+    line-height: 1;
+}
+.merchant-mini-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 .product-title {
     font-size: 0.82rem;
     font-weight: 800;
@@ -1941,6 +1969,12 @@ body.dark-theme .copy-order-summary-btn { color: var(--caramel-light); }
     gap: 6px;
     margin-bottom: 6px;
 }
+.preview-chips-left {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+}
 .preview-chip {
     font-size: 0.7rem;
     font-weight: 800;
@@ -2224,7 +2258,7 @@ body.dark-theme .option-modal-price { color: var(--caramel-light); }
     color: #ffffff;
 }
 
-/* Brand Logo & Utility Classes (Extracted from HTML) */
+/* Brand Logo & Utility Classes */
 .caramel-logo-mark {
     object-fit: cover;
     border-radius: 50%;
@@ -2234,12 +2268,6 @@ body.dark-theme .option-modal-price { color: var(--caramel-light); }
     width: 100%;
     height: 100%;
     display: block;
-}
-.preview-chips-left {
-    display: flex;
-    gap: 6px;
-    align-items: center;
-    flex-wrap: wrap;
 }
 .no-margin {
     margin: 0 !important;
@@ -2433,44 +2461,11 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     font-weight: 800;
 }
 
-/* Merchant Logo Circles */
-.merchant-mini-avatar {
-    width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    overflow: hidden;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    background: var(--surface-elevated);
-    border: 1px solid var(--border-gold);
-}
-
-.merchant-mini-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-}
-
-.merchant-logo-fallback-char {
-    font-size: 0.65rem;
-    font-weight: 900;
-    line-height: 1;
-}
-
-.merchant-mini-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 /* ============================================================================
-   CARAMEL STORE - UNIFIED MERCHANT STOREFRONT STYLES
+   CARAMEL STORE - UPGRADED MERCHANT STOREFRONT STYLES (CSS)
    ============================================================================ */
 
-#activeMerchantBanner,
-.merchant-storefront-banner {
+#activeMerchantBanner {
     --merchant-accent: #c89666;
     position: relative;
     overflow: hidden;
@@ -2486,8 +2481,7 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
-#activeMerchantBanner.visible,
-.merchant-storefront-banner.visible {
+#activeMerchantBanner.visible {
     display: block;
     animation: bannerReveal 0.25s ease;
 }
@@ -2516,8 +2510,7 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     z-index: 1;
 }
 
-.merchant-hero-row,
-.merchant-banner-top {
+.merchant-hero-row {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -2525,8 +2518,7 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     flex-wrap: wrap;
 }
 
-.merchant-identity-wrap,
-.merchant-banner-identity {
+.merchant-identity-wrap {
     display: flex;
     align-items: flex-start;
     gap: 12px;
@@ -2564,8 +2556,6 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     transition: opacity 0.2s ease;
 }
 
-#merchantAvatarInitial .merchant-logo-fallback-char,
-.merchant-avatar .merchant-logo-fallback-char,
 .merchant-avatar-badge .merchant-logo-fallback-char {
     font-size: 1.25rem;
 }
@@ -2576,12 +2566,6 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     min-width: 0;
 }
 
-.merchant-banner-eyebrow {
-    font-size: 0.68rem;
-    font-weight: 800;
-    color: var(--accent-deep);
-}
-
 .merchant-title-row {
     display: flex;
     align-items: center;
@@ -2589,8 +2573,7 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     flex-wrap: wrap;
 }
 
-#merchantBannerName,
-.merchant-banner-name {
+#merchantBannerName {
     margin: 0;
     font-size: 1.18rem;
     font-weight: 800;
@@ -2708,8 +2691,7 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     color: #17120e;
 }
 
-#merchantInnerCatsWrap,
-.merchant-inner-cats-wrap {
+#merchantInnerCatsWrap {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -2722,8 +2704,7 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     -webkit-overflow-scrolling: touch;
 }
 
-#merchantInnerCatsWrap::-webkit-scrollbar,
-.merchant-inner-cats-wrap::-webkit-scrollbar {
+#merchantInnerCatsWrap::-webkit-scrollbar {
     display: none;
 }
 
@@ -2757,7 +2738,6 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     padding: 1px 6px;
     border-radius: 999px;
     background: rgba(0, 0, 0, 0.08);
-    color: inherit;
 }
 
 .merchant-inner-cat-btn.active .merchant-inner-cat-count {
@@ -2786,7 +2766,6 @@ html.boot-dark-root #activeMerchantBanner::after {
 }
 
 body.dark-theme #merchantBannerName,
-body.dark-theme .merchant-banner-name,
 html.boot-dark-root #merchantBannerName {
     color: #f8f3ed;
 }
