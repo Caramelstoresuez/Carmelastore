@@ -1,4 +1,4 @@
-const CACHE_NAME = "caramel-store-v20261130-01";
+const CACHE_NAME = "caramel-store-v20261201-01";
 const CORE_ASSETS = [
   "./",
   "./index.html",
