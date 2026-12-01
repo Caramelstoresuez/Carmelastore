@@ -57,7 +57,7 @@ function handleMerchantLogoError(imgEl, fallbackChar = "ت") {
 
     if (step === 0 && src && !/^https?:\/\//i.test(src) && hasGlobalConfig()) {
         imgEl.setAttribute("data-logo-step", "1");
-        const cleanPath = src.replace(/^\.?\/+/, "");
+        const cleanPath = src.replace(/^\.?\/+/ , "");
         imgEl.src = `https://raw.githubusercontent.com/${GITHUB_MERCHANTS_CONFIG.owner}/${GITHUB_MERCHANTS_CONFIG.repo}/${GITHUB_MERCHANTS_CONFIG.branch}/${cleanPath}`;
         return;
     }
@@ -350,7 +350,7 @@ function toggleProductFavorite(productId, btnEl, event) {
 
     const escapedId = typeof CSS !== "undefined" && typeof CSS.escape === "function"
         ? CSS.escape(idStr)
-        : idStr.replace(/([!"#$%&'()*+,./:;<=>?@[\\\]^`{|}~])/g, "\\$1");
+        : idStr.replace(/([!"#$%&'()*+,./:;<=>?@[\\]^`{|}~])/g, "\\$1");
     document.querySelectorAll(`.fav-toggle-btn[data-fav-id="${escapedId}"]`).forEach(el => {
         el.classList.toggle("active", added);
         el.setAttribute("aria-pressed", String(added));
@@ -372,26 +372,6 @@ function toggleFavoritesFilter() {
     updateWishlistUI();
     renderProducts(currentCategory);
     if (onlyFavoritesMode && typeof scrollToProductsTop === "function") scrollToProductsTop();
-}
-
-function copyProductShareLink(productId, event) {
-    if (event) {
-        event.preventDefault();
-        event.stopPropagation();
-    }
-    if (!productId) return;
-    const base = getStorefrontBaseUrl();
-    const sep = base.includes("?") ? "&" : "?";
-    const shareUrl = `${base}${sep}product=${encodeURIComponent(productId)}`;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(shareUrl).then(() => {
-            showCaramelToast("تم نسخ رابط المنتج المباشر!");
-        }).catch(() => {
-            showCaramelToast(shareUrl);
-        });
-    } else {
-        showCaramelToast("رابط المنتج: " + shareUrl);
-    }
 }
 
 function renderMerchantsQuickStrip() {
@@ -485,8 +465,6 @@ function escapeHtml(str) {
         .replace(/'/g, "&#39;");
 }
 
-
-
 let scrollRafScheduled = false;
 window.addEventListener("scroll", () => {
     if (scrollRafScheduled) return;
@@ -508,7 +486,7 @@ window.addEventListener("scroll", () => {
 }, { passive: true });
 
 document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && Array.isArray(overlayStack) && overlayStack.length > 0 && typeof closeAllOverlays === "function") {
+    if (e.key === "Escape" && Array.isArray(window.overlayStack) && window.overlayStack.length > 0 && typeof closeAllOverlays === "function") {
         closeAllOverlays();
     }
 });
@@ -531,7 +509,7 @@ function normalizeProductImageUrl(rawImg) {
     if (/^https?:\/\//i.test(cleaned) || cleaned.startsWith("data:") || cleaned.startsWith("blob:")) {
         return cleaned;
     }
-    cleaned = cleaned.replace(/^\.?\/+/, "");
+    cleaned = cleaned.replace(/^\.?\/+/ , "");
     try {
         cleaned = decodeURI(cleaned);
     } catch (e) {}
@@ -1443,7 +1421,7 @@ async function discoverMerchantJsonSources(forceRefresh = false) {
     const folderName = getMerchantsFolderName();
 
     const registerJsonPath = (relPath, customDownloadUrl = "") => {
-        const normalizedPath = String(relPath || "").replace(/^\.?\/+/, "").trim();
+        const normalizedPath = String(relPath || "").replace(/^\.?\/+/ , "").trim();
         if (!normalizedPath || !/\.json$/i.test(normalizedPath)) return;
         const key = normalizedPath.toLowerCase();
         if (!sourcesMap.has(key)) {
