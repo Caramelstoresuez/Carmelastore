@@ -40,7 +40,6 @@ let receivedOrders = [];
 let overlayStack = [];
 let interestData = { categories: {}, keywords: {}, seenIds: [], sessionRoll: Math.random() };
 
-// Safe helper to read global state variables cleanly without ReferenceError
 function readGlobalState(name, fallback) {
     try {
         if (typeof window !== "undefined" && name in window && window[name] !== undefined) {
@@ -2228,7 +2227,6 @@ function buildWhatsAppOrderMessage({ headerTitle, orderId, customerName = "", cu
 function postPayloadWithFallback(url, payload) {
     const bodyStr = JSON.stringify(payload);
 
-    // 1. Try fetch with CORS first so we can verify real HTTP/Apps Script response if allowed
     if (typeof fetch === "function") {
         return fetch(url, {
             method: "POST",
@@ -2244,7 +2242,6 @@ function postPayloadWithFallback(url, payload) {
                 return { ok: res.ok, status: res.status, text, mode: "cors" };
             })
             .catch(() => {
-                // 2. Fallback to no-cors fetch (standard for Google Apps Script web apps when CORS headers are omitted)
                 return fetch(url, {
                     method: "POST",
                     mode: "no-cors",
@@ -2255,7 +2252,6 @@ function postPayloadWithFallback(url, payload) {
                 })
                     .then(() => ({ ok: true, status: 0, text: "", mode: "no-cors" }))
                     .catch(() => {
-                        // 3. Last-resort sendBeacon fallback
                         try {
                             if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
                                 const blob = new Blob([bodyStr], { type: "text/plain;charset=utf-8" });
@@ -2346,7 +2342,6 @@ function sendOrderToGoogleSheetsAndEmail({
         `الإجمالي الكلي: ${formatPriceNumber(totalAmt)} جنيه`
     ].filter(line => line !== null && line !== undefined).join("\n");
 
-    // Include multiple alias keys so any Google Apps Script field naming convention works seamlessly
     const payload = {
         action: safeAction,
         orderAction: safeAction,
@@ -3380,7 +3375,7 @@ function checkoutOnWhatsApp() {
     saveCart();
     updateCartUI();
     switchCartOrdersTab("pending");
-    showCaramelToast(`تم تسجيل الطلب ${orderId} وإرسال الإشعار إلى ${ORDER_NOTIFICATION_EMAIL} ✓`);
+    showCaramelToast(`تم تسجيل الطلب ${orderId} بنجاح ✓`);
 }
 
 function openWhatsAppChatDirect() {
@@ -3576,10 +3571,6 @@ async function enableCaramelPush() {
     }
 }
 
-// ============================================================================
-// FAST LIVE CATALOG SYNC FOR ACTIVE VISITORS (SCROLL-SAFE, NO ABRUPT JUMP)
-// ============================================================================
-
 const LIVE_SYNC_INTERVAL_MS = 60000;
 let liveSyncInFlight = false;
 let liveSyncQueued = false;
@@ -3680,7 +3671,6 @@ async function runLiveCatalogSync(forceNow = false) {
             }
         }
     } catch (err) {
-        // Silent failure during background polling
     } finally {
         liveSyncInFlight = false;
         if (liveSyncQueued && !isModalOrDrawerBlockingRender() && !isUserActivelyScrolling()) {
@@ -3828,7 +3818,6 @@ if (document.readyState === "loading") {
 } else {
     setTimeout(openSharedProductFromUrlIfPresent, 350);
 }
-
 
 (function ensureCardTopShareIconStyles() {
     if (typeof document === "undefined") return;
