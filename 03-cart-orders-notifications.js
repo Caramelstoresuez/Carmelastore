@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 3: CART, ORDERS, CHECKOUT & NOTIFICATIONS (UPDATED: 2026-12-01 - LOCKED ORDERS, CANCEL EMAIL, NO CARD WA BTN)
+// MODULE 3: CART, ORDERS, CHECKOUT & NOTIFICATIONS (UPDATED: 2026-12-01 - PUSH & PWA FIX)
 // ============================================================================
 
 const ORDERS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxZ1hdj1znRDndF886_dLdKS5CXOw3OFHlmtedRSz-EDanCHdESqsaB6BGy5NAZY-AE5A/exec";
@@ -3293,13 +3293,21 @@ function schedulePushPillAutoHide(delayMs = 1500) {
     }, delayMs);
 }
 
+function getNativeNotificationPermission() {
+    if (typeof Notification !== "undefined" && Notification.permission) {
+        return Notification.permission;
+    }
+    return "default";
+}
+
 function syncPushButtonState() {
     const btn = document.getElementById("caramelPushBtn");
     const txt = document.getElementById("caramelPushBtnText");
     const iconEl = document.getElementById("caramelPushIcon");
     if (!btn || !txt) return;
 
-    const hasPerm = ("Notification" in window) && Notification.permission === "granted";
+    const nativePerm = getNativeNotificationPermission();
+    const hasPerm = nativePerm === "granted";
     const subscribed = isUserPushSubscribed() || hasPerm;
 
     if (subscribed) {
@@ -3323,38 +3331,89 @@ function syncPushButtonState() {
     }
 }
 
+async function ensureOneSignalSubscription(OneSignal) {
+    if (!OneSignal) return false;
+    const permGranted = Boolean(
+        OneSignal.Notifications?.permission ||
+        OneSignal.Notifications?.permissionNative ||
+        getNativeNotificationPermission() === "granted"
+    );
+
+    if (!permGranted && OneSignal.Notifications?.requestPermission) {
+        await OneSignal.Notifications.requestPermission();
+    }
+
+    const afterPerm = Boolean(
+        OneSignal.Notifications?.permission ||
+        OneSignal.Notifications?.permissionNative ||
+        getNativeNotificationPermission() === "granted"
+    );
+
+    if (afterPerm && OneSignal.User?.PushSubscription) {
+        if (!OneSignal.User.PushSubscription.optedIn && typeof OneSignal.User.PushSubscription.optIn === "function") {
+            await OneSignal.User.PushSubscription.optIn();
+        }
+        return true;
+    }
+    return afterPerm;
+}
+
 async function enableCaramelPush() {
-    try {
-        if (window.OneSignalDeferred) {
-            window.OneSignalDeferred.push(async function(OneSignal) {
+    if (getNativeNotificationPermission() === "denied") {
+        showCaramelToast("الإشعارات محظورة من إعدادات المتصفح أو الجهاز — فعّلها من الإعدادات أولاً");
+        return;
+    }
+
+    if (Array.isArray(window.OneSignalDeferred) || (window.OneSignal && typeof window.OneSignal === "object")) {
+        let handledByOneSignal = false;
+        const oneSignalPromise = new Promise(resolve => {
+            const runWithOS = async (OneSignal) => {
+                handledByOneSignal = true;
                 try {
-                    const isOptedIn = OneSignal.User && OneSignal.User.PushSubscription && OneSignal.User.PushSubscription.optedIn;
-                    if (isOptedIn) {
+                    const isOptedIn = Boolean(OneSignal?.User?.PushSubscription?.optedIn);
+                    const hasPerm = Boolean(OneSignal?.Notifications?.permission || getNativeNotificationPermission() === "granted");
+                    if (isOptedIn && hasPerm) {
                         setUserPushSubscribed(true);
                         setPushPillCollapsed(false);
                         syncPushButtonState();
                         showCaramelToast("الإشعارات مفعّلة بالفعل ✓");
+                        resolve(true);
                         return;
                     }
-                    await OneSignal.Notifications.requestPermission();
-                    if (OneSignal.Notifications.permission) {
+                    const ok = await ensureOneSignalSubscription(OneSignal);
+                    if (ok) {
                         setUserPushSubscribed(true);
                         setPushPillCollapsed(false);
                         syncPushButtonState();
                         showCaramelToast("تم تفعيل إشعارات متجر كارامل بنجاح!");
+                        resolve(true);
+                    } else if (getNativeNotificationPermission() === "denied") {
+                        showCaramelToast("تم رفض الإشعارات من المتصفح");
+                        resolve(false);
                     } else {
-                        showCaramelToast("لم يتم السماح بالإشعارات من المتصفح");
+                        resolve(false);
                     }
                 } catch (osErr) {
-                    showCaramelToast("تعذر إتمام الاشتراك في OneSignal حالياً");
+                    resolve(false);
                 }
-            });
-            return;
-        }
-    } catch (e) {}
+            };
+
+            if (window.OneSignal && typeof window.OneSignal.Notifications !== "undefined") {
+                runWithOS(window.OneSignal);
+            } else if (window.OneSignalDeferred) {
+                window.OneSignalDeferred.push(runWithOS);
+            } else {
+                resolve(false);
+            }
+        });
+
+        const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(false), 3500));
+        const osResult = await Promise.race([oneSignalPromise, timeoutPromise]);
+        if (osResult || handledByOneSignal) return;
+    }
 
     if (!("Notification" in window)) {
-        showCaramelToast("المتصفح لا يدعم الإشعارات");
+        showCaramelToast("المتصفح لا يدعم الإشعارات — افتح الموقع في Safari أو Chrome أو أضفه للشاشة الرئيسية");
         return;
     }
 
@@ -3367,6 +3426,8 @@ async function enableCaramelPush() {
             showCaramelToast("تم تفعيل إشعارات متجر كارامل بنجاح!");
         } else if (permission === "denied") {
             showCaramelToast("تم رفض الإشعارات من إعدادات المتصفح");
+        } else {
+            showCaramelToast("لم يتم تأكيد إذن الإشعارات");
         }
     } catch (e) {
         showCaramelToast("تعذر طلب إذن الإشعارات حالياً");
