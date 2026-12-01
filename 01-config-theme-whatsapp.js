@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 1: CONFIG, BRANDING, THEME & WHATSAPP DEEP-LINKS (UPDATED: 2026-11-30)
+// MODULE 1: CONFIG, BRANDING, THEME & WHATSAPP DEEP-LINKS (UPDATED: 2026-12-01)
 // ============================================================================
 
 const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201000000000";
@@ -12,8 +12,8 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultCurrency: "جنيه",
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
-    versionTag: "v20261130-01",
-    defaultDeepLinkTimeoutMs: 1350,
+    versionTag: "v20261201-01",
+    defaultDeepLinkTimeoutMs: 1400,
     maxMessageLength: 3800
 });
 
@@ -57,15 +57,6 @@ function applyCaramelThemeTokens(customTokens = {}) {
     });
 }
 
-function getCaramelBrandInfo() {
-    const activeNumber = sanitizePhoneNumber(resolveDefaultWhatsAppNumber()) || DEFAULT_WHATSAPP_FALLBACK_NUMBER;
-    return {
-        ...CARAMEL_BRAND_CONFIG,
-        whatsappNumber: activeNumber,
-        whatsappDisplay: `+${activeNumber}`
-    };
-}
-
 function resolveDefaultWhatsAppNumber() {
     if (typeof WHATSAPP_NUMBER === "string" && WHATSAPP_NUMBER.trim()) {
         const cleaned = WHATSAPP_NUMBER.replace(/\D/g, "");
@@ -94,6 +85,15 @@ function sanitizePhoneNumber(rawPhone) {
         return `2${normalized}`;
     }
     return normalized;
+}
+
+function getCaramelBrandInfo() {
+    const activeNumber = sanitizePhoneNumber(resolveDefaultWhatsAppNumber()) || DEFAULT_WHATSAPP_FALLBACK_NUMBER;
+    return {
+        ...CARAMEL_BRAND_CONFIG,
+        whatsappNumber: activeNumber,
+        whatsappDisplay: `+${activeNumber}`
+    };
 }
 
 function clampWhatsAppTextLength(text, maxLen = CARAMEL_BRAND_CONFIG.maxMessageLength) {
