@@ -68,13 +68,12 @@
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
     await OneSignal.init({
-      appId: "YOUR-ONESIGNAL-APP-ID",
-      safari_web_id: "YOUR-SAFARI-WEB-ID-IF-ANY",
+      appId: "19f76037-4f5a-41b4-ada5-20e0abb2b1a7",
       notifyButton: {
         enable: false,
       },
       serviceWorkerParam: { scope: "/Carmelastore/" },
-      serviceWorkerPath: "Carmelastore/OneSignalSDKWorker.js"
+      serviceWorkerPath: "/Carmelastore/OneSignalSDKWorker.js"
     });
   });
 </script>
@@ -597,7 +596,7 @@
 
                 <div class="merchant-calc-actions">
                     <button type="button" class="merchant-preset-btn" onclick="applySampleProfitExample()">تجربة المثال العملي (500 ج)</button>
-                    <button type="button" class="merchant-preset-btn secondary" onclick="switchMerchantHubTab('join', document.querySelector('.merchant-hub-tab[data-m-tab="join"]'))">ابدأ بإضافة منتجاتك ←</button>
+                    <button type="button" class="merchant-preset-btn secondary" onclick="switchMerchantHubTab('join', document.querySelector('.merchant-hub-tab[data-m-tab=\'join\']'))">ابدأ بإضافة منتجاتك ←</button>
                 </div>
             </div>
 
@@ -686,6 +685,33 @@ function syncSupportWhatsAppLinks() {
         }
     });
 }
+</script>
+<script>
+(function() {
+    var origRecalc = window.recalculateMerchantProfit;
+    window.recalculateMerchantProfit = function() {
+        if (typeof origRecalc === "function") origRecalc();
+        var salePrice = Math.max(0, Number(document.getElementById("calcSalePrice")?.value) || 0);
+        var costPrice = Math.max(0, Number(document.getElementById("calcCostPrice")?.value) || 0);
+        var commRate = Math.max(0, Number(document.getElementById("calcCommissionRate")?.value) || 0);
+        var handlingFeeEl = document.getElementById("calcHandlingFee");
+        if (!handlingFeeEl) return;
+        var handlingFee = Math.max(0, Number(handlingFeeEl.value) || 0);
+        var commissionAmount = (salePrice * commRate) / 100;
+        var totalDeductions = costPrice + commissionAmount + handlingFee;
+        var netProfit = salePrice - totalDeductions;
+        var commEl = document.getElementById("calcCommissionVal");
+        var dedEl = document.getElementById("calcTotalDeductionsVal");
+        var netEl = document.getElementById("calcNetProfitVal");
+        if (commEl) commEl.textContent = (typeof formatCurrencyEg === "function") ? formatCurrencyEg(commissionAmount) : (commissionAmount.toFixed(2) + " جنيه");
+        if (dedEl) dedEl.textContent = (typeof formatCurrencyEg === "function") ? formatCurrencyEg(totalDeductions) : (totalDeductions.toFixed(2) + " جنيه");
+        if (netEl) {
+            netEl.textContent = (typeof formatCurrencyEg === "function") ? formatCurrencyEg(netProfit) : (netProfit.toFixed(2) + " جنيه");
+            netEl.classList.toggle("is-negative", netProfit < 0);
+            netEl.classList.toggle("is-positive", netProfit > 0);
+        }
+    };
+})();
 </script>
 <script src="./01-config-theme-whatsapp.js?v=v20261130-01"></script>
 <script src="./02-catalog-search-ranking.js?v=v20261130-01"></script>
