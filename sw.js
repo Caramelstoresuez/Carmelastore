@@ -19,12 +19,23 @@ async function cachePutSafe(cacheName, request, response) {
   } catch (_) {}
 }
 
-self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(CORE_ASSETS))
-      .catch(() => {})
+async function precacheCoreAssets(cacheName, assets) {
+  const cache = await caches.open(cacheName);
+  await Promise.allSettled(
+    assets.map(async asset => {
+      try {
+        const req = new Request(asset, { cache: "reload" });
+        const res = await fetch(req);
+        if (res && res.status === 200 && res.type !== "opaque") {
+          await cache.put(asset, res);
+        }
+      } catch (_) {}
+    })
   );
+}
+
+self.addEventListener("install", event => {
+  event.waitUntil(precacheCoreAssets(CACHE_NAME, CORE_ASSETS));
   self.skipWaiting();
 });
 
@@ -64,7 +75,10 @@ self.addEventListener("fetch", event => {
           return networkResponse;
         } catch (_) {
           const cached = await caches.match(event.request);
-          return cached || Response.error();
+          return cached || new Response(JSON.stringify({ offline: true }), {
+            status: 503,
+            headers: { "Content-Type": "application/json; charset=utf-8" }
+          });
         }
       })()
     );
