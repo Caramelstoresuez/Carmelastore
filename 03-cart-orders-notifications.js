@@ -2232,7 +2232,7 @@ function buildWhatsAppOrderMessage({ headerTitle, orderId, customerName = "", cu
     return msg;
 }
 
-function sendOrderToGoogleSheetsAndEmail({
+function buildOrderPayloadForSheets({
     orderId,
     customerName = "",
     customerPhone = "",
@@ -2242,11 +2242,6 @@ function sendOrderToGoogleSheetsAndEmail({
     action = "new_order",
     statusLabel = "طلب جديد مؤكد"
 }) {
-    if (!ORDERS_WEBAPP_URL) {
-        console.warn("ORDERS_WEBAPP_URL غير مضبوط");
-        return;
-    }
-
     const safeAction = String(action || "new_order");
     const safeStatus = String(statusLabel || (safeAction === "cancel_order" ? "ملغي من العميل" : "طلب جديد مؤكد"));
     const lines = (items || []).map((item, idx) => formatOrderItemLine(item, idx, true));
@@ -2285,7 +2280,7 @@ function sendOrderToGoogleSheetsAndEmail({
         };
     });
 
-    const payload = {
+    return {
         action: safeAction,
         orderAction: safeAction,
         status: safeStatus,
@@ -2300,39 +2295,187 @@ function sendOrderToGoogleSheetsAndEmail({
         imagesSummaryText,
         orderItems: structuredItems,
         totalAmount: Number(totalAmt) || 0,
-        totalPieces: Number(totalPcs) || 0
+        totalPieces: Number(totalPcs) || 0,
+        createdAtIso: new Date().toISOString()
     };
+}
 
-    const jsonBody = JSON.stringify(payload);
-    const postOpts = {
+function getTargetOrdersWebAppUrl(payload = null) {
+    const primaryUrl = typeof ORDERS_WEBAPP_URL === "string" ? ORDERS_WEBAPP_URL.trim() : "";
+    const overrideUrl = readGlobalState("CARAMEL_ORDERS_WEBAPP_URL", "");
+    const chosen = (typeof overrideUrl === "string" && overrideUrl.trim()) ? overrideUrl.trim() : primaryUrl;
+    if (!chosen) return "";
+    try {
+        const u = new URL(chosen);
+        if (payload && payload.orderId) u.searchParams.set("orderId", String(payload.orderId));
+        if (payload && payload.action) u.searchParams.set("action", String(payload.action));
+        if (payload && payload.customerPhone) u.searchParams.set("customerPhone", String(payload.customerPhone));
+        return u.toString();
+    } catch (e) {
+        return chosen;
+    }
+}
+
+function postPayloadViaFetch(url, jsonBodyStr, keepalive = false) {
+    return fetch(url, {
         method: "POST",
         mode: "no-cors",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: jsonBody
+        redirect: "follow",
+        keepalive: Boolean(keepalive),
+        headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: jsonBodyStr
+    });
+}
+
+function postPayloadViaIframeForm(targetUrl, jsonBodyStr) {
+    try {
+        if (typeof document === "undefined" || !document.body) return false;
+        const iframeName = `caramel_sheets_frame_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
+        const iframe = document.createElement("iframe");
+        iframe.name = iframeName;
+        iframe.style.display = "none";
+        iframe.setAttribute("aria-hidden", "true");
+
+        const form = document.createElement("form");
+        form.method = "POST";
+        form.action = targetUrl;
+        form.target = iframeName;
+        form.style.display = "none";
+
+        const payloadInput = document.createElement("input");
+        payloadInput.type = "hidden";
+        payloadInput.name = "payload";
+        payloadInput.value = jsonBodyStr;
+
+        const dataInput = document.createElement("input");
+        dataInput.type = "hidden";
+        dataInput.name = "data";
+        dataInput.value = jsonBodyStr;
+
+        form.appendChild(payloadInput);
+        form.appendChild(dataInput);
+        document.body.appendChild(iframe);
+        document.body.appendChild(form);
+        form.submit();
+
+        setTimeout(() => {
+            try { form.remove(); } catch (e) {}
+            try { iframe.remove(); } catch (e) {}
+        }, 8000);
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+function postPayloadViaBeacon(targetUrl, jsonBodyStr) {
+    try {
+        if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+            const blob = new Blob([jsonBodyStr], { type: "text/plain;charset=utf-8" });
+            return navigator.sendBeacon(targetUrl, blob);
+        }
+    } catch (e) {}
+    return false;
+}
+
+function postPayloadViaJsonpGet(baseUrl, payloadObj) {
+    try {
+        if (typeof document === "undefined" || !document.body) return;
+        const u = new URL(baseUrl);
+        u.searchParams.set("payload", JSON.stringify(payloadObj));
+        u.searchParams.set("_t", String(Date.now()));
+        const script = document.createElement("script");
+        script.src = u.toString();
+        script.async = true;
+        script.onload = () => { try { script.remove(); } catch (e) {} };
+        script.onerror = () => { try { script.remove(); } catch (e) {} };
+        document.body.appendChild(script);
+        setTimeout(() => { try { script.remove(); } catch (e) {} }, 10000);
+    } catch (e) {}
+}
+
+function sendOrderToGoogleSheetsAndEmail({
+    orderId,
+    customerName = "",
+    customerPhone = "",
+    customerAddress = "",
+    locationUrl = "",
+    items = [],
+    action = "new_order",
+    statusLabel = "طلب جديد مؤكد"
+}) {
+    const baseUrl = (typeof ORDERS_WEBAPP_URL === "string" ? ORDERS_WEBAPP_URL.trim() : "");
+    const overrideUrl = readGlobalState("CARAMEL_ORDERS_WEBAPP_URL", "");
+    const endpoint = (typeof overrideUrl === "string" && overrideUrl.trim()) ? overrideUrl.trim() : baseUrl;
+
+    if (!endpoint) {
+        console.warn("ORDERS_WEBAPP_URL غير مضبوط");
+        return Promise.resolve(false);
+    }
+
+    const payload = buildOrderPayloadForSheets({
+        orderId,
+        customerName,
+        customerPhone,
+        customerAddress,
+        locationUrl,
+        items,
+        action,
+        statusLabel
+    });
+
+    const jsonBodyStr = JSON.stringify(payload);
+    const urlWithParams = getTargetOrdersWebAppUrl(payload) || endpoint;
+
+    const sendWithRetry = (attempt = 1) => {
+        return postPayloadViaFetch(urlWithParams, jsonBodyStr, true)
+            .then(() => {
+                console.log("تم إرسال الأوردر إلى جوجل شيت بنجاح (محاولة " + attempt + "):", orderId, payload.action);
+                return true;
+            })
+            .catch(err => {
+                console.warn("فشل fetch في المحاولة " + attempt + "، جاري المحاولة البديلة:", err);
+                postPayloadViaIframeForm(urlWithParams, jsonBodyStr);
+                if (attempt < 2) {
+                    return new Promise(resolve => {
+                        setTimeout(() => {
+                            postPayloadViaFetch(endpoint, jsonBodyStr, true)
+                                .then(() => resolve(true))
+                                .catch(() => {
+                                    postPayloadViaJsonpGet(endpoint, payload);
+                                    resolve(false);
+                                });
+                        }, 900);
+                    });
+                }
+                postPayloadViaJsonpGet(endpoint, payload);
+                return false;
+            });
     };
 
     try {
-        fetch(ORDERS_WEBAPP_URL, postOpts)
-            .then(() => {
-                console.log("تم إرسال تحديث الأوردر إلى Web App:", orderId, safeAction);
-            })
-            .catch(err => {
-                console.error("فشل إرسال تحديث الأوردر عبر fetch، جارٍ المحاولة عبر sendBeacon:", err);
-                try {
-                    if (navigator && typeof navigator.sendBeacon === "function") {
-                        const blob = new Blob([jsonBody], { type: "text/plain;charset=utf-8" });
-                        navigator.sendBeacon(ORDERS_WEBAPP_URL, blob);
-                    }
-                } catch (_beErr) {}
-            });
+        const fetchPromise = sendWithRetry(1);
+        setTimeout(() => {
+            postPayloadViaIframeForm(urlWithParams, jsonBodyStr);
+        }, 350);
+
+        if (typeof window !== "undefined") {
+            const onPageHide = () => {
+                postPayloadViaBeacon(urlWithParams, jsonBodyStr);
+            };
+            window.addEventListener("pagehide", onPageHide, { once: true });
+            setTimeout(() => {
+                try { window.removeEventListener("pagehide", onPageHide); } catch (e) {}
+            }, 12000);
+        }
+
+        return fetchPromise;
     } catch (err) {
-        console.error("استثناء أثناء إرسال تحديث الأوردر إلى Web App:", err);
-        try {
-            if (navigator && typeof navigator.sendBeacon === "function") {
-                const blob = new Blob([jsonBody], { type: "text/plain;charset=utf-8" });
-                navigator.sendBeacon(ORDERS_WEBAPP_URL, blob);
-            }
-        } catch (_beErr2) {}
+        console.error("استثناء أثناء إرسال الأوردر إلى جوجل شيت:", err);
+        postPayloadViaIframeForm(urlWithParams, jsonBodyStr);
+        return Promise.resolve(false);
     }
 }
 
