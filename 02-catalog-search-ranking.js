@@ -482,30 +482,7 @@ function escapeHtml(str) {
         .replace(/'/g, "&#39;");
 }
 
-if (!window.__caramelOverlayPopstateBound && typeof closeTopOverlay !== "function") {
-    window.__caramelOverlayPopstateBound = true;
-    window.addEventListener("popstate", () => {
-        if (typeof pushedHistoryDepth === "number" && pushedHistoryDepth > 0) {
-            pushedHistoryDepth -= 1;
-        }
-        if (typeof suppressHistoryStep !== "undefined" && suppressHistoryStep) return;
-        if (document.getElementById("confirmActionModal")?.classList.contains("open")) {
-            closeConfirmModal(true, true);
-        } else if (document.getElementById("imageModal")?.classList.contains("open") && typeof closeImageModal === "function") {
-            closeImageModal(true);
-        } else if (document.getElementById("productOptionModal")?.classList.contains("open") && typeof closeProductOptionModal === "function") {
-            closeProductOptionModal(true);
-        } else if (document.getElementById("serviceInfoModal")?.classList.contains("open")) {
-            closeServiceInfoModal(true);
-        } else if (document.getElementById("becomeMerchantModal")?.classList.contains("open") && typeof closeBecomeMerchantModal === "function") {
-            closeBecomeMerchantModal(true);
-        } else if (document.getElementById("cartDrawer")?.classList.contains("open") && typeof closeCart === "function") {
-            closeCart(true);
-        } else if (document.getElementById("catsDrawer")?.classList.contains("open") && typeof closeCategoriesDrawer === "function") {
-            closeCategoriesDrawer(true);
-        }
-    });
-}
+
 
 let scrollRafScheduled = false;
 window.addEventListener("scroll", () => {
@@ -1589,6 +1566,7 @@ async function loadMerchantProductsFromJson(forceRefresh = false) {
     renderSmartSearchSuggestions();
     if (typeof renderSpotlightBoxes === "function") renderSpotlightBoxes();
     renderProducts(currentCategory);
+    if (typeof setupInfiniteScrollObserver === "function") setupInfiniteScrollObserver();
     if (typeof updateCartUI === "function") updateCartUI();
     updateWishlistUI();
     applyUrlDeepLinkParams();
