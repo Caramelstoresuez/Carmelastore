@@ -1,31 +1,6 @@
 // ============================================================================
-// MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP
+// MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP (UPDATED: 2026-12-01)
 // ============================================================================
-
-function escapeHtmlText(value) {
-    if (typeof escapeHtml === "function") {
-        return escapeHtml(value ?? "");
-    }
-    return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-}
-
-function normalizeMerchantMatchKey(name) {
-    if (typeof normalizeText === "function") {
-        return normalizeText(name || "").replace(/\s+/g, " ").trim();
-    }
-    return String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
-}
-
-function matchesMerchantName(productMerchant, targetMerchant) {
-    if (!productMerchant || !targetMerchant) return false;
-    if (productMerchant === targetMerchant) return true;
-    return normalizeMerchantMatchKey(productMerchant) === normalizeMerchantMatchKey(targetMerchant);
-}
 
 function readGlobalStateSafe(name, fallback) {
     try {
@@ -600,7 +575,7 @@ function updateActiveMerchantBanner() {
     if (activeMerchant) {
         document.body.classList.add("merchant-storefront-mode");
 
-        const allMerchantProds = catalogList.filter(p => matchesMerchantName(p.merchant, activeMerchant));
+        const allMerchantProds = catalogList.filter(p => p.merchant === activeMerchant);
         const visibleCount = feedItems ? feedItems.length : allMerchantProds.length;
         const stats = computeMerchantStatsSummary(allMerchantProds);
         const profile = getMerchantProfile(activeMerchant);
@@ -654,7 +629,7 @@ function updateActiveMerchantBanner() {
                     : `${fmtNum(stats.minPrice)} – ${fmtNum(stats.maxPrice)} ج`)
                 : "أسعار متنوعة";
 
-            const safePriceText = escapeHtmlText(priceText);
+            const safePriceText = typeof escapeHtmlAttr === "function" ? escapeHtmlAttr(priceText) : priceText;
             const chips = [
                 `<span class="merchant-stat-chip"><strong>${stats.totalCount}</strong> منتج</span>`,
                 `<span class="merchant-stat-chip"><strong>${Math.max(1, stats.categoriesCount)}</strong> ${stats.categoriesCount === 1 ? "قسم" : "أقسام"}</span>`,
@@ -703,7 +678,7 @@ function renderMerchantInnerCategories(merchantName) {
 
     const rawCatalog = readGlobalStateSafe("PRODUCTS", []);
     const catalogList = Array.isArray(rawCatalog) ? rawCatalog : [];
-    const merchantProducts = catalogList.filter(p => matchesMerchantName(p.merchant, merchantName));
+    const merchantProducts = catalogList.filter(p => p.merchant === merchantName);
     if (!merchantProducts.length) {
         wrap.innerHTML = "";
         wrap.classList.add("is-hidden");
@@ -734,7 +709,7 @@ function renderMerchantInnerCategories(merchantName) {
     sortedEntries.forEach(([catKey, cnt]) => {
         const label = catNames[catKey] || catKey;
         const activeCls = activeCat === catKey ? "active" : "";
-        html += `<button type="button" class="merchant-inner-cat-btn ${activeCls}" onclick="selectMerchantInnerCategory('${escAttr(catKey)}')">${escapeHtmlText(label)} <span class="merchant-inner-cat-count">${cnt}</span></button>`;
+        html += `<button type="button" class="merchant-inner-cat-btn ${activeCls}" onclick="selectMerchantInnerCategory('${escAttr(catKey)}')">${escAttr(label)} <span class="merchant-inner-cat-count">${cnt}</span></button>`;
     });
 
     wrap.innerHTML = html;
