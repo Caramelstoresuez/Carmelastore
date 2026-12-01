@@ -43,7 +43,7 @@ function readGlobalState(name, fallback) {
         if (typeof window !== "undefined" && name in window && window[name] !== undefined) {
             return window[name];
         }
-        return typeof eval(name) !== "undefined" ? eval(name) : fallback;
+        return fallback;
     } catch (e) {
         return fallback;
     }
@@ -1991,9 +1991,9 @@ function renderActiveOrdersSection() {
                         <div class="cart-item-title">${escapeHtml(item.title)}</div>
                         ${optsText ? `<div class="cart-item-sub">${escapeHtml(optsText)}</div>` : ""}
                         ${item.note ? `<div class="cart-item-note">ملاحظة: ${escapeHtml(item.note)}</div>` : ""}
-                        <div class="cart-item-sub">الكمية: ${safeQty} × ${escapeHtml(formatPriceNumber(item.price))} جنيه</div>
+                        <div class="cart-item-sub">الكمية: ${safeQty} × ${escapeHtml(formatPriceNumber(Number((getCartItemLineTotal(item) / safeQty).toFixed(2))))} جنيه</div>
                     </div>
-                    <div class="cart-item-price">${formatPriceNumber((Number(item.price) || 0) * (Number(item.qty) || 1))} جنيه</div>
+                    <div class="cart-item-price">${formatPriceNumber(getCartItemLineTotal(item))} جنيه</div>
                 </div>
             `;
         }).join("");
@@ -2076,7 +2076,7 @@ function renderReceivedOrdersSection() {
                     <div>
                         <div class="received-order-item-title">${escapeHtml(item.title)}</div>
                         ${optsText ? `<div class="received-order-item-sub">${escapeHtml(optsText)}</div>` : ""}
-                        <div class="received-order-item-sub">الكمية: ${safeQty} × ${escapeHtml(formatPriceNumber(item.price))} جنيه</div>
+                        <div class="received-order-item-sub">الكمية: ${safeQty} × ${escapeHtml(formatPriceNumber(Number((getCartItemLineTotal(item) / safeQty).toFixed(2))))} جنيه</div>
                     </div>
                     <button type="button" class="received-reorder-btn" onclick="reorderItemToCart('${escapeHtmlAttr(order.orderId)}', '${escapeHtmlAttr(item.cartKey || "")}')">+ إعادة طلب</button>
                 </div>
@@ -2182,7 +2182,11 @@ function appendProductDirectlyToActiveOrder(product, qty = 1, selectedSize = "",
     const chosenImg = normalizeProductImageUrl(customImg || product.img);
     const itemKey = `${product.id}__${selectedSize || ""}__${selectedColor || ""}__${chosenImg}`;
     const existingItem = (order.items || []).find(it => (it.cartKey || it.id) === itemKey && (it.note || "") === (note || ""));
-    if (existingItem) existingItem.qty = (Number(existingItem.qty) || 1) + (Number(qty) || 1);
+    if (existingItem) {
+        const nextQty = (Number(existingItem.qty) || 1) + (Number(qty) || 1);
+        existingItem.qty = nextQty;
+        existingItem.price = resolveEffectiveUnitPriceForQty(product, selectedSize, nextQty, existingItem.price);
+    }
     else {
         order.items = order.items || [];
         order.items.push({
@@ -2415,7 +2419,9 @@ function removeOverlayState(name) {
         } catch (e) {
             suppressHistoryStep = false;
         }
-        setTimeout(() => { suppressHistoryStep = false; }, 90);
+        queueMicrotask(() => {
+            setTimeout(() => { suppressHistoryStep = false; }, 40);
+        });
     }
 }
 
@@ -3337,14 +3343,21 @@ let lastKnownCatalogSig = "";
 
 function getCatalogChangeSignature(list) {
     if (!Array.isArray(list) || !list.length) return "empty";
-    return list.map(p => {
+    let hash = 2166136261;
+    for (let i = 0; i < list.length; i++) {
+        const p = list[i] || {};
         const imgs = Array.isArray(p.images)
             ? p.images.join(",")
             : (Array.isArray(p.imgs) ? p.imgs.join(",") : (p.img || ""));
         const sold = Array.isArray(p.soldOutImages) ? p.soldOutImages.join(",") : "";
         const cats = Array.isArray(p.categories) ? p.categories.join(",") : (p.category || "");
-        return `${p.id}|${p.title}|${p.price}|${p.priceLabel || ""}|${cats}|${p.merchant || ""}|${imgs}|${sold}`;
-    }).join("||");
+        const row = `${p.id}|${p.title}|${p.price}|${p.priceLabel || ""}|${cats}|${p.merchant || ""}|${imgs}|${sold}`;
+        for (let j = 0; j < row.length; j++) {
+            hash ^= row.charCodeAt(j);
+            hash = Math.imul(hash, 16777619);
+        }
+    }
+    return `${list.length}:${(hash >>> 0).toString(16)}`;
 }
 
 function isModalOrDrawerBlockingRender() {
