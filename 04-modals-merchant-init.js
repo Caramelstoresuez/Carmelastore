@@ -2,15 +2,29 @@
 // MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP (UPDATED: 2026-12-01)
 // ============================================================================
 
+function escapeHtmlText(value) {
+    return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function escapeHtmlAttributeValue(value) {
+    if (typeof escapeHtmlAttr === "function") {
+        return escapeHtmlAttr(value);
+    }
+    return escapeHtmlText(value);
+}
+
 function readGlobalStateSafe(name, fallback) {
     try {
         if (typeof window !== "undefined" && name in window && window[name] !== undefined) {
             return window[name];
         }
-        return typeof eval(name) !== "undefined" ? eval(name) : fallback;
-    } catch (_) {
-        return fallback;
-    }
+    } catch (_) {}
+    return fallback;
 }
 
 function writeGlobalStateSafe(name, value) {
@@ -24,23 +38,21 @@ function writeGlobalStateSafe(name, value) {
 function resolveWhatsAppNumberSafe() {
     if (typeof resolveDefaultWhatsAppNumber === "function") {
         const resolved = resolveDefaultWhatsAppNumber();
-        if (resolved) return String(resolved).replace(/\D/g, "");
+        const digits = String(resolved || "").replace(/\D/g, "");
+        if (digits.length >= 8) return digits;
     }
     const directNum = readGlobalStateSafe("WHATSAPP_NUMBER", "");
     if (typeof directNum === "string" && directNum.trim()) {
-        return directNum.replace(/\D/g, "");
+        const digits = directNum.replace(/\D/g, "");
+        if (digits.length >= 8) return digits;
     }
-    return "201000000000";
+    return "";
 }
 
 function callSafe(fnName, ...args) {
     if (typeof window !== "undefined" && typeof window[fnName] === "function") {
         return window[fnName](...args);
     }
-    try {
-        const fn = eval(`typeof ${fnName} === "function" ? ${fnName} : null`);
-        if (typeof fn === "function") return fn(...args);
-    } catch (_) {}
     return undefined;
 }
 
@@ -186,11 +198,11 @@ function renderMerchantPolicyContent(catKey = "appliances") {
     const safeKey = Object.prototype.hasOwnProperty.call(MERCHANT_POLICY_DATA, catKey) ? catKey : "appliances";
     const data = MERCHANT_POLICY_DATA[safeKey];
     box.innerHTML = `
-        <div class="merchant-policy-heading">${data.title}</div>
+        <div class="merchant-policy-heading">${escapeHtmlText(data.title)}</div>
         <ul class="merchant-policy-list">
             ${data.items.map(it => `<li>${it}</li>`).join("")}
         </ul>
-        <div class="merchant-policy-note">${data.note}</div>
+        <div class="merchant-policy-note">${escapeHtmlText(data.note)}</div>
     `;
 }
 
@@ -286,6 +298,11 @@ function submitBecomeMerchantForm(event) {
     }
 
     const waPhone = resolveWhatsAppNumberSafe();
+    if (!waPhone) {
+        callSafe("showCaramelToast", "رقم واتساب المتجر غير مضبوط حالياً");
+        return;
+    }
+
     const lines = [
         "طلب انضمام تاجر جديد — *متجر كارامل*",
         "",
@@ -457,6 +474,7 @@ function computeMerchantStatsSummary(merchantProducts = []) {
 function buildMerchantWhatsAppInquiryUrl(merchantName, stats = null) {
     const profile = getMerchantProfile(merchantName);
     const targetPhone = (profile && profile.whatsappNumber) || resolveWhatsAppNumberSafe();
+    if (!targetPhone) return "";
     const activeCat = readGlobalStateSafe("currentCategory", "all");
     const catNames = readGlobalStateSafe("CATEGORY_NAMES", {});
     const activeCatLabel = (activeCat && activeCat !== "all")
@@ -558,6 +576,39 @@ function ensureMerchantStorefrontExtras(bannerEl) {
     return { bannerEl, heroRow, metaEl, actionsEl, badgeEl, bioEl, statsRow, waBtn };
 }
 
+function renderMerchantAvatarContent(avatarEl, merchantName) {
+    if (!avatarEl) return;
+    const firstChar = Array.from(merchantName.trim())[0] || "ت";
+    const logoUrl = typeof getMerchantLogoUrl === "function" ? getMerchantLogoUrl(merchantName) : "";
+
+    const renderFallback = () => {
+        avatarEl.innerHTML = `<span class="merchant-logo-fallback-char">${escapeHtmlText(firstChar)}</span>`;
+    };
+
+    if (!logoUrl) {
+        renderFallback();
+        return;
+    }
+
+    avatarEl.innerHTML = "";
+    const img = document.createElement("img");
+    img.src = logoUrl;
+    img.alt = merchantName;
+    img.dataset.logoStep = "0";
+    img.style.opacity = "0";
+    img.addEventListener("load", () => {
+        img.style.opacity = "1";
+    }, { once: true });
+    img.addEventListener("error", () => {
+        if (typeof handleMerchantLogoError === "function") {
+            handleMerchantLogoError(img, firstChar);
+        } else {
+            renderFallback();
+        }
+    });
+    avatarEl.appendChild(img);
+}
+
 function updateActiveMerchantBanner() {
     const banner = document.getElementById("activeMerchantBanner");
     const nameEl = document.getElementById("merchantBannerName");
@@ -602,18 +653,7 @@ function updateActiveMerchantBanner() {
             extras.bioEl.classList.remove("is-hidden");
         }
 
-        if (avatarEl) {
-            const firstChar = Array.from(activeMerchant.trim())[0] || "ت";
-            const logoUrl = typeof getMerchantLogoUrl === "function" ? getMerchantLogoUrl(activeMerchant) : "";
-            const safeMerchant = typeof escapeHtmlAttr === "function" ? escapeHtmlAttr(activeMerchant) : activeMerchant;
-            const safeChar = typeof escapeHtmlAttr === "function" ? escapeHtmlAttr(firstChar) : firstChar;
-            if (logoUrl) {
-                const safeLogo = typeof escapeHtmlAttr === "function" ? escapeHtmlAttr(logoUrl) : logoUrl;
-                avatarEl.innerHTML = `<img src="${safeLogo}" alt="${safeMerchant}" data-logo-step="0" onload="this.style.opacity='1'" onerror="handleMerchantLogoError(this, '${safeChar}')">`;
-            } else {
-                avatarEl.innerHTML = `<span class="merchant-logo-fallback-char">${safeChar}</span>`;
-            }
-        }
+        renderMerchantAvatarContent(avatarEl, activeMerchant);
 
         countEl.textContent = visibleCount !== allMerchantProds.length
             ? `المعروض حالياً: ${visibleCount} من أصل ${allMerchantProds.length} منتج`
@@ -629,15 +669,14 @@ function updateActiveMerchantBanner() {
                     : `${fmtNum(stats.minPrice)} – ${fmtNum(stats.maxPrice)} ج`)
                 : "أسعار متنوعة";
 
-            const safePriceText = typeof escapeHtmlAttr === "function" ? escapeHtmlAttr(priceText) : priceText;
             const chips = [
-                `<span class="merchant-stat-chip"><strong>${stats.totalCount}</strong> منتج</span>`,
-                `<span class="merchant-stat-chip"><strong>${Math.max(1, stats.categoriesCount)}</strong> ${stats.categoriesCount === 1 ? "قسم" : "أقسام"}</span>`,
-                `<span class="merchant-stat-chip">الأسعار: <strong>${safePriceText}</strong></span>`
+                `<span class="merchant-stat-chip"><strong>${escapeHtmlText(stats.totalCount)}</strong> منتج</span>`,
+                `<span class="merchant-stat-chip"><strong>${escapeHtmlText(Math.max(1, stats.categoriesCount))}</strong> ${stats.categoriesCount === 1 ? "قسم" : "أقسام"}</span>`,
+                `<span class="merchant-stat-chip">الأسعار: <strong>${escapeHtmlText(priceText)}</strong></span>`
             ];
 
             if (stats.multiImgCount > 0) {
-                chips.push(`<span class="merchant-stat-chip"><strong>${stats.multiImgCount}</strong> منتج بصور متعددة</span>`);
+                chips.push(`<span class="merchant-stat-chip"><strong>${escapeHtmlText(stats.multiImgCount)}</strong> منتج بصور متعددة</span>`);
             }
 
             extras.statsRow.innerHTML = chips.join("");
@@ -645,7 +684,14 @@ function updateActiveMerchantBanner() {
         }
 
         if (extras.waBtn) {
-            extras.waBtn.href = buildMerchantWhatsAppInquiryUrl(activeMerchant, stats);
+            const inquiryUrl = buildMerchantWhatsAppInquiryUrl(activeMerchant, stats);
+            if (inquiryUrl) {
+                extras.waBtn.href = inquiryUrl;
+                extras.waBtn.classList.remove("is-hidden");
+            } else {
+                extras.waBtn.removeAttribute("href");
+                extras.waBtn.classList.add("is-hidden");
+            }
         }
 
         banner.classList.add("visible");
@@ -702,17 +748,41 @@ function renderMerchantInnerCategories(merchantName) {
     const catNames = readGlobalStateSafe("CATEGORY_NAMES", {});
     const isAllSelected = !activeCat || activeCat === "all";
     const sortedEntries = Array.from(catCounts.entries()).sort((a, b) => b[1] - a[1]);
-    const escAttr = typeof escapeHtmlAttr === "function" ? escapeHtmlAttr : (s => String(s || ""));
 
-    let html = `<button type="button" class="merchant-inner-cat-btn ${isAllSelected ? "active" : ""}" onclick="selectMerchantInnerCategory('all')">كل أقسامه <span class="merchant-inner-cat-count">${merchantProducts.length}</span></button>`;
+    wrap.innerHTML = "";
+
+    const createCategoryBtn = (catKey, labelText, countValue, isActive) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `merchant-inner-cat-btn ${isActive ? "active" : ""}`;
+        btn.dataset.catKey = catKey;
+
+        const labelSpan = document.createElement("span");
+        labelSpan.textContent = labelText;
+
+        const countSpan = document.createElement("span");
+        countSpan.className = "merchant-inner-cat-count";
+        countSpan.textContent = String(countValue);
+
+        btn.appendChild(labelSpan);
+        btn.appendChild(document.createTextNode(" "));
+        btn.appendChild(countSpan);
+
+        btn.addEventListener("click", () => {
+            if (typeof selectMerchantInnerCategory === "function") {
+                selectMerchantInnerCategory(catKey);
+            }
+            updateActiveMerchantBanner();
+        });
+        return btn;
+    };
+
+    wrap.appendChild(createCategoryBtn("all", "كل أقسامه", merchantProducts.length, isAllSelected));
 
     sortedEntries.forEach(([catKey, cnt]) => {
         const label = catNames[catKey] || catKey;
-        const activeCls = activeCat === catKey ? "active" : "";
-        html += `<button type="button" class="merchant-inner-cat-btn ${activeCls}" onclick="selectMerchantInnerCategory('${escAttr(catKey)}')">${escAttr(label)} <span class="merchant-inner-cat-count">${cnt}</span></button>`;
+        wrap.appendChild(createCategoryBtn(catKey, label, cnt, activeCat === catKey));
     });
-
-    wrap.innerHTML = html;
 }
 
 const _origExtractRawItemsFromJsonPayload = typeof extractRawItemsFromJsonPayload === "function"
