@@ -2241,13 +2241,41 @@ function sendOrderToGoogleSheetsAndEmail({
 
     const safeAction = String(action || "new_order");
     const safeStatus = String(statusLabel || (safeAction === "cancel_order" ? "ملغي من العميل" : "طلب جديد مؤكد"));
-    const lines = (items || []).map((item, idx) => formatOrderItemLine(item, idx, false));
+    const lines = (items || []).map((item, idx) => formatOrderItemLine(item, idx, true));
+    const imageCodes = (items || [])
+        .map((item, idx) => {
+            const imgRef = item && item.img ? String(item.img).trim() : "";
+            const prodRef = item && item.id ? String(item.id).trim() : "";
+            const combined = [prodRef ? `كود: ${prodRef}` : "", imgRef ? `صورة: ${imgRef}` : ""].filter(Boolean).join(" | ");
+            return combined ? `${idx + 1}. ${item.title || ""} (${combined})` : "";
+        })
+        .filter(Boolean);
     const totalPcs = (items || []).reduce((sum, it) => sum + (Math.max(1, Number(it.qty) || 1)), 0);
     const totalAmt = (items || []).reduce((sum, it) => sum + getCartItemLineTotal(it), 0);
     const prefixNote = safeAction === "cancel_order" ? "[إلغاء أوردر من العميل]\n" : "";
     const itemsText = items && items.length
         ? `${prefixNote}${lines.join("\n")}\nالحالة: ${safeStatus}\nعدد القطع: ${totalPcs}`
         : `${prefixNote}الحالة: ${safeStatus}\nتم إلغاء الأوردر ${orderId} بواسطة العميل.`;
+    const imagesSummaryText = imageCodes.length ? imageCodes.join("\n") : "لا توجد صور مرفقة";
+
+    const structuredItems = (items || []).map((item, idx) => {
+        const qty = Math.max(1, Number(item.qty) || 1);
+        const lineTotal = getCartItemLineTotal(item);
+        const unitPrice = Number((lineTotal / qty).toFixed(2));
+        return {
+            index: idx + 1,
+            productId: String(item.id || ""),
+            title: String(item.title || ""),
+            qty,
+            unitPrice,
+            lineTotal,
+            size: String(item.selectedSize || ""),
+            color: String(item.selectedColor || ""),
+            note: String(item.note || ""),
+            imageCodeOrPath: String(item.img || ""),
+            merchant: String(item.merchant || "متجر كارامل")
+        };
+    });
 
     const payload = {
         action: safeAction,
@@ -2261,6 +2289,8 @@ function sendOrderToGoogleSheetsAndEmail({
         customerAddress: String(customerAddress || ""),
         locationUrl: String(locationUrl || ""),
         itemsText,
+        imagesSummaryText,
+        orderItems: structuredItems,
         totalAmount: Number(totalAmt) || 0,
         totalPieces: Number(totalPcs) || 0
     };
