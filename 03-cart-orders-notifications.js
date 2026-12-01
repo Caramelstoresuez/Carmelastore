@@ -2,7 +2,7 @@
 // MODULE 3: CART, ORDERS, CHECKOUT & NOTIFICATIONS (UPDATED: 2026-12-01 - LOCKED ORDERS, CANCEL EMAIL, NO CARD WA BTN)
 // ============================================================================
 
-const ORDERS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwixkxa-1LPpzGSnhZNE-fNh3BVwA7qvDUFKpXWIRVBsQQmCqTtE67sIsrO6eersC5S/exec";
+const ORDERS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbxZ1hdj1znRDndF886_dLdKS5CXOw3OFHlmtedRSz-EDanCHdESqsaB6BGy5NAZY-AE5A/exec";
 
 const CART_STORAGE_KEY_SAFE = typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim()
     ? CART_STORAGE_KEY
