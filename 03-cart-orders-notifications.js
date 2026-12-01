@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 3: CART, ORDERS, CHECKOUT & NOTIFICATIONS (UPDATED: 2026-12-02 - SHEETS & EMAIL FIX)
+// MODULE 3: CART, ORDERS, CHECKOUT & NOTIFICATIONS (UPDATED: 2026-12-02 - HARDENED & UNIFIED)
 // ============================================================================
 
 const ORDERS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyBcvFkOZWWeebWQJ9jCE9tZpycAVPa3LbwpK9grmLU5VY0OYi1zUseq9otMCdRtZ1j3g/exec";
@@ -42,10 +42,11 @@ let interestData = { categories: {}, keywords: {}, seenIds: [], sessionRoll: Mat
 
 function readGlobalState(name, fallback) {
     try {
+        if (typeof name !== "string" || !name) return fallback;
         if (typeof window !== "undefined" && name in window && window[name] !== undefined) {
             return window[name];
         }
-        return typeof eval(name) !== "undefined" ? eval(name) : fallback;
+        return fallback;
     } catch (e) {
         return fallback;
     }
@@ -144,7 +145,7 @@ function handleProductImageError(imgEl, productId) {
 
     if (retryStep <= 1 && currentSrc && !/^https?:\/\//i.test(currentSrc) && typeof GITHUB_MERCHANTS_CONFIG === "object" && GITHUB_MERCHANTS_CONFIG) {
         imgEl.setAttribute("data-retry-step", "2");
-        const cleanPath = currentSrc.replace(/^\.\?\//, "");
+        const cleanPath = currentSrc.replace(/^\.?\/+/, "");
         const owner = GITHUB_MERCHANTS_CONFIG.owner || "Caramelstoresuez";
         const repo = GITHUB_MERCHANTS_CONFIG.repo || "Carmelastore";
         const branch = GITHUB_MERCHANTS_CONFIG.branch || "main";
@@ -2026,6 +2027,8 @@ function renderActiveOrdersSection() {
             ].filter(Boolean).join(" | ");
             const safeItemImg = normalizeProductImageUrl(item.img);
             const safeQty = Math.max(1, Number(item.qty) || 1);
+            const itemLineTotal = getCartItemLineTotal(item);
+            const effectiveUnitPrice = Number((itemLineTotal / safeQty).toFixed(2));
             return `
                 <div class="active-order-item-row">
                     ${safeItemImg ? `<img src="${escapeHtmlAttr(safeItemImg)}" alt="${escapeHtmlAttr(item.title)}" onerror="handleProductImageError(this, '${escapeHtmlAttr(item.id)}')">` : ""}
@@ -2033,9 +2036,9 @@ function renderActiveOrdersSection() {
                         <div class="cart-item-title">${escapeHtml(item.title)}</div>
                         ${optsText ? `<div class="cart-item-sub">${escapeHtml(optsText)}</div>` : ""}
                         ${item.note ? `<div class="cart-item-note">ملاحظة: ${escapeHtml(item.note)}</div>` : ""}
-                        <div class="cart-item-sub">الكمية: ${safeQty} × ${escapeHtml(formatPriceNumber(item.price))} جنيه</div>
+                        <div class="cart-item-sub">الكمية: ${safeQty} × ${escapeHtml(formatPriceNumber(effectiveUnitPrice))} جنيه</div>
                     </div>
-                    <div class="cart-item-price">${formatPriceNumber((Number(item.price) || 0) * (Number(item.qty) || 1))} جنيه</div>
+                    <div class="cart-item-price">${formatPriceNumber(itemLineTotal)} جنيه</div>
                 </div>
             `;
         }).join("");
@@ -2112,12 +2115,14 @@ function renderReceivedOrdersSection() {
                 item.selectedColor ? `لون: ${item.selectedColor}` : ""
             ].filter(Boolean).join(" | ");
             const safeQty = Math.max(1, Number(item.qty) || 1);
+            const itemLineTotal = getCartItemLineTotal(item);
+            const effectiveUnitPrice = Number((itemLineTotal / safeQty).toFixed(2));
             return `
                 <div class="received-order-item-row">
                     <div>
                         <div class="received-order-item-title">${escapeHtml(item.title)}</div>
                         ${optsText ? `<div class="received-order-item-sub">${escapeHtml(optsText)}</div>` : ""}
-                        <div class="received-order-item-sub">الكمية: ${safeQty} × ${escapeHtml(formatPriceNumber(item.price))} جنيه</div>
+                        <div class="received-order-item-sub">الكمية: ${safeQty} × ${escapeHtml(formatPriceNumber(effectiveUnitPrice))} جنيه (${formatPriceNumber(itemLineTotal)} جنيه)</div>
                     </div>
                     <button type="button" class="received-reorder-btn" onclick="reorderItemToCart('${escapeHtmlAttr(order.orderId)}', '${escapeHtmlAttr(item.cartKey || "")}')">+ إعادة طلب</button>
                 </div>
@@ -2250,7 +2255,7 @@ function postPayloadWithFallback(url, payload) {
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
                     body: bodyStr
                 })
-                    .then(() => ({ ok: true, status: 0, text: "", mode: "no-cors" }))
+                    .then(() => ({ ok: true, unverified: true, status: 0, text: "", mode: "no-cors" }))
                     .catch(() => {
                         try {
                             if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
@@ -3360,6 +3365,12 @@ function checkoutOnWhatsApp() {
     writeGlobalState("expandedOrderIds", expandedSet);
     saveActiveOrders();
 
+    cart = [];
+    saveCart();
+    updateCartUI();
+    switchCartOrdersTab("pending");
+    showCaramelToast(`تم تسجيل الطلب ${orderId} بنجاح ✓`);
+
     sendOrderToGoogleSheetsAndEmail({
         orderId,
         customerName,
@@ -3369,13 +3380,13 @@ function checkoutOnWhatsApp() {
         items: snapshotItems,
         action: "new_order",
         statusLabel: "طلب جديد مؤكد"
+    }).then(res => {
+        if (!res || !res.ok) {
+            if (typeof showCaramelToast === "function") {
+                showCaramelToast(`تم حفظ الطلب ${orderId} محلياً، ويمكنك إرساله عبر واتساب للتأكيد`);
+            }
+        }
     });
-
-    cart = [];
-    saveCart();
-    updateCartUI();
-    switchCartOrdersTab("pending");
-    showCaramelToast(`تم تسجيل الطلب ${orderId} بنجاح ✓`);
 }
 
 function openWhatsAppChatDirect() {
