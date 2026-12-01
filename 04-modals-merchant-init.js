@@ -835,7 +835,7 @@ function initApp() {
     callSafe("syncHeaderInstallOrUpdateButton");
     callSafe("syncSupportWhatsAppLinks");
     callSafe("setupInfiniteScrollObserver");
-    callSafe("loadStoreConfigFromJson", false);
+    // loadMerchantProductsFromJson already loads store config first, avoiding duplicate startup fetches
     callSafe("loadMerchantProductsFromJson", false);
 }
 
