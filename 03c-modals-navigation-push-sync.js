@@ -1,7 +1,20 @@
-
 // ============================================================================
 // 03c-modals-navigation-push-sync.js — MODALS, NAVIGATION, PUSH & LIVE SYNC
 // ============================================================================
+
+if (typeof window !== "undefined") {
+    window.overlayStack = Array.isArray(window.overlayStack) ? window.overlayStack : [];
+}
+
+function getOverlayStackRef() {
+    if (typeof window !== "undefined") {
+        if (!Array.isArray(window.overlayStack)) {
+            window.overlayStack = [];
+        }
+        return window.overlayStack;
+    }
+    return [];
+}
 
 function pulseBottomNavButton(btnId) {
     const btn = document.getElementById(btnId);
@@ -16,8 +29,11 @@ let suppressHistoryStep = false;
 let pushedHistoryDepth = 0;
 
 function pushOverlayState(name) {
-    overlayStack = overlayStack.filter(n => n !== name);
-    overlayStack.push(name);
+    const stack = getOverlayStackRef().filter(n => n !== name);
+    stack.push(name);
+    if (typeof window !== "undefined") {
+        window.overlayStack = stack;
+    }
     if (!suppressHistoryStep) {
         try {
             history.pushState({ caramelOverlay: name, ts: Date.now() }, "");
@@ -27,7 +43,10 @@ function pushOverlayState(name) {
 }
 
 function removeOverlayState(name) {
-    overlayStack = overlayStack.filter(n => n !== name);
+    const stack = getOverlayStackRef().filter(n => n !== name);
+    if (typeof window !== "undefined") {
+        window.overlayStack = stack;
+    }
     if (!suppressHistoryStep && pushedHistoryDepth > 0) {
         pushedHistoryDepth = Math.max(0, pushedHistoryDepth - 1);
         suppressHistoryStep = true;
@@ -58,8 +77,9 @@ function syncBodyScrollLock() {
 }
 
 function closeTopOverlay(fromPopState = false) {
-    if (!overlayStack.length) { syncBodyScrollLock(); return false; }
-    const topName = overlayStack.pop();
+    const stack = getOverlayStackRef();
+    if (!stack.length) { syncBodyScrollLock(); return false; }
+    const topName = stack.pop();
     const prevSuppress = suppressHistoryStep;
     suppressHistoryStep = true;
     try {
@@ -88,14 +108,16 @@ if (!window.__caramelOverlayPopstateBound) {
             pushedHistoryDepth = Math.max(0, pushedHistoryDepth - 1);
         }
         if (suppressHistoryStep) return;
-        if (overlayStack.length > 0 || isAnyOverlayOpen()) {
+        const stack = getOverlayStackRef();
+        if (stack.length > 0 || isAnyOverlayOpen()) {
             closeTopOverlay(true);
         }
     });
 }
 
 function closeAllOverlays() {
-    while (overlayStack.length > 0) closeTopOverlay(false);
+    const stack = getOverlayStackRef();
+    while (stack.length > 0) closeTopOverlay(false);
     closeCart(true);
     closeCategoriesDrawer(true);
     closeImageModal(true);
@@ -103,16 +125,18 @@ function closeAllOverlays() {
     if (typeof closeServiceInfoModal === "function") closeServiceInfoModal(true);
     if (typeof closeBecomeMerchantModal === "function") closeBecomeMerchantModal(true);
     if (typeof closeConfirmModal === "function") closeConfirmModal(true, true);
-    overlayStack = [];
+    if (typeof window !== "undefined") {
+        window.overlayStack = [];
+    }
     syncBodyScrollLock();
 }
 
 function openCart() {
     closeCategoriesDrawer(true);
-    loadCustomerProfileToInputs();
-    updateCartUI();
+    if (typeof loadCustomerProfileToInputs === "function") loadCustomerProfileToInputs();
+    if (typeof updateCartUI === "function") updateCartUI();
     const curTab = readGlobalState("activeCartOrdersTab", "cart");
-    switchCartOrdersTab(curTab);
+    if (typeof switchCartOrdersTab === "function") switchCartOrdersTab(curTab);
     document.getElementById("cartDrawer")?.classList.add("open");
     document.getElementById("cartBackdrop")?.classList.add("open");
     syncBodyScrollLock();
@@ -130,7 +154,7 @@ function closeCart(fromPopState = false) {
 
 function openCategoriesDrawer() {
     closeCart(true);
-    renderSideCategoriesList();
+    if (typeof renderSideCategoriesList === "function") renderSideCategoriesList();
     document.getElementById("catsDrawer")?.classList.add("open");
     document.getElementById("catsBackdrop")?.classList.add("open");
     syncBodyScrollLock();
@@ -270,7 +294,7 @@ function openImageModal(src, productId = "") {
     syncPreviewGalleryUI();
 
     if (product) {
-        trackProductInterest(product, 1.5, true);
+        if (typeof trackProductInterest === "function") trackProductInterest(product, 1.5, true);
         if (titleEl) titleEl.textContent = product.title;
         if (mainPriceEl) mainPriceEl.innerHTML = `${formatPriceNumber(product.priceLabel || product.price)} <span>جنيه</span>`;
         if (subPriceEl) {
@@ -278,7 +302,7 @@ function openImageModal(src, productId = "") {
             else subPriceEl.classList.add("is-hidden");
         }
         if (storyEl) storyEl.textContent = product.desc || "منتج مختار بعناية من متجر كارامل بجودة عملية وسعر مناسب.";
-        if (hookEl) hookEl.textContent = buildEngagingHookForProduct(product);
+        if (hookEl) hookEl.textContent = typeof buildEngagingHookForProduct === "function" ? buildEngagingHookForProduct(product) : "";
         if (catChipEl) catChipEl.textContent = catNamesMap[product.category] || "متجر كارامل";
         if (merchantChipEl) {
             const mName = product.merchant || "متجر كارامل";
@@ -414,7 +438,7 @@ function handleAddOrSelectOptions(productId, clickedBtnId, sourceBtnEl = null, p
     const prods = readGlobalState("PRODUCTS", []);
     const product = prods.find(p => p.id === productId);
     if (!product) return;
-    trackProductInterest(product, 2.5, true);
+    if (typeof trackProductInterest === "function") trackProductInterest(product, 2.5, true);
 
     const cardEl = sourceBtnEl ? sourceBtnEl.closest(".product-card") : document.getElementById(`prod-${productId}`);
     const activeCardImg = preferredImg || (typeof getActiveCardImageSrc === "function"
@@ -531,286 +555,6 @@ function closeProductOptionModal(fromPopState = false) {
     if (modal) modal.classList.remove("open");
     syncBodyScrollLock();
     if (!fromPopState) removeOverlayState("option");
-}
-
-function addToCart(product, clickedBtnId = null, sourceBtnEl = null, qtyToAdd = 1, selectedSize = "", selectedColor = "", note = "", customImg = "") {
-    if (!product) return;
-    trackProductInterest(product, 3, true);
-    const addQty = Math.max(1, Number(qtyToAdd) || 1);
-    const chosenImg = normalizeProductImageUrl(customImg || product.img);
-
-    const unitPrice = resolveEffectiveUnitPriceForQty(product, selectedSize, addQty);
-    const itemKey = `${product.id}__${selectedSize || ""}__${selectedColor || ""}__${chosenImg}`;
-    const existingItem = cart.find(item => (item.cartKey || item.id) === itemKey && (item.note || "") === (note || ""));
-    if (existingItem) {
-        existingItem.qty = (Number(existingItem.qty) || 1) + addQty;
-        existingItem.price = resolveEffectiveUnitPriceForQty(product, selectedSize, existingItem.qty, existingItem.price);
-        if (chosenImg) existingItem.img = chosenImg;
-    } else {
-        cart.push({
-            id: product.id,
-            cartKey: itemKey,
-            title: product.title,
-            price: unitPrice,
-            img: chosenImg,
-            merchant: product.merchant || "متجر كارامل",
-            qty: addQty,
-            selectedSize: selectedSize || "",
-            selectedColor: selectedColor || "",
-            note: note || ""
-        });
-    }
-
-    saveCart();
-    updateCartUI();
-
-    const btn = sourceBtnEl || (clickedBtnId ? document.getElementById(clickedBtnId) : null);
-    if (btn) {
-        const origText = btn.textContent;
-        btn.textContent = "✓ تمت الإضافة";
-        btn.classList.add("added");
-        setTimeout(() => { btn.textContent = origText; btn.classList.remove("added"); }, 1100);
-    }
-    showCaramelToast(`تمت إضافة "${product.title}" إلى السلة`);
-}
-
-function updateCartUI() {
-    const prods = readGlobalState("PRODUCTS", []);
-    const cartItemsContainer = document.getElementById("cartItemsContainer");
-    const cartTotalAmount = document.getElementById("cartTotalAmount");
-    const bottomCartCount = document.getElementById("bottomCartCount");
-    const distinctCountEl = document.getElementById("cartDistinctCount");
-    const totalPiecesEl = document.getElementById("cartTotalPieces");
-    const currentCartBadge = document.getElementById("currentCartCountBadge");
-    const currentCartChip = document.getElementById("currentCartPageChip");
-
-    const { distinctCount, totalPieces, totalAmount } = getCartTotals();
-
-    if (bottomCartCount) {
-        bottomCartCount.textContent = String(totalPieces);
-        bottomCartCount.classList.toggle("visible", totalPieces > 0);
-    }
-    if (currentCartBadge) currentCartBadge.textContent = String(totalPieces);
-    if (currentCartChip) currentCartChip.textContent = `${totalPieces} قطعة`;
-    if (distinctCountEl) distinctCountEl.textContent = String(distinctCount);
-    if (totalPiecesEl) totalPiecesEl.textContent = String(totalPieces);
-    if (cartTotalAmount) cartTotalAmount.textContent = `${formatPriceNumber(totalAmount)} جنيه`;
-
-    if (cartItemsContainer) {
-        if (cart.length === 0) {
-            cartItemsContainer.innerHTML = `<div class="cart-empty">سلتك فارغة حالياً — أضف منتجات لبدء طلبك.</div>`;
-        } else {
-            cartItemsContainer.innerHTML = cart.map((item, index) => {
-                const product = prods.find(p => p.id === item.id);
-                const variantCfg = typeof getProductVariantConfig === "function" ? getProductVariantConfig(product) : null;
-                const safeQty = Math.max(1, Number(item.qty) || 1);
-                const itemTotal = getCartItemLineTotal(item);
-                const displayUnitPrice = Number((itemTotal / safeQty).toFixed(2));
-                const safeImg = normalizeProductImageUrl(item.img);
-
-                let sizeSelectHtml = "";
-                if (variantCfg?.sizes?.length) {
-                    const shortTag = variantCfg.shortTag || (typeof resolveCartOptionShortTag === "function" ? resolveCartOptionShortTag(product) : "المقاس");
-                    const opts = variantCfg.sizes.map(sz => {
-                        const lbl = resolveSizeOptionLabel(sz);
-                        return `<option value="${escapeHtmlAttr(lbl)}" ${item.selectedSize === lbl ? "selected" : ""}>${escapeHtmlAttr(lbl)}</option>`;
-                    }).join("");
-                    sizeSelectHtml = `<select class="cart-option-select" onchange="updateCartItemOption(${index}, 'size', this.value)" aria-label="${escapeHtmlAttr(shortTag)}"><option value="">${escapeHtmlAttr(shortTag)}</option>${opts}</select>`;
-                }
-
-                let colorSelectHtml = "";
-                if (variantCfg?.colors?.length) {
-                    const opts = variantCfg.colors.map(col => `<option value="${escapeHtmlAttr(col)}" ${item.selectedColor === col ? "selected" : ""}>${escapeHtmlAttr(col)}</option>`).join("");
-                    colorSelectHtml = `<select class="cart-option-select" onchange="updateCartItemOption(${index}, 'color', this.value)" aria-label="اللون"><option value="">اللون</option>${opts}</select>`;
-                }
-
-                const optionsRowHtml = (sizeSelectHtml || colorSelectHtml) ? `<div class="cart-item-options">${sizeSelectHtml}${colorSelectHtml}</div>` : "";
-                const noteInputHtml = `<input type="text" class="cart-item-note-input" value="${escapeHtmlAttr(item.note || "")}" placeholder="ملاحظة لهذا المنتج (اختياري)..." onchange="updateCartItemOption(${index}, 'note', this.value)">`;
-
-                return `
-                    <div class="cart-item">
-                        <div class="cart-item-top">
-                            ${safeImg ? `<img src="${escapeHtmlAttr(safeImg)}" alt="${escapeHtmlAttr(item.title)}" onerror="handleProductImageError(this, '${escapeHtmlAttr(item.id)}')">` : ""}
-                            <div class="cart-item-info">
-                                <div class="cart-item-title">${escapeHtmlAttr(item.title)}</div>
-                                <div class="cart-item-price">${formatPriceNumber(itemTotal)} جنيه</div>
-                                <div class="cart-item-sub">${safeQty} × ${formatPriceNumber(displayUnitPrice)} جنيه</div>
-                            </div>
-                            <div class="qty-controls">
-                                <button type="button" class="qty-btn" onclick="changeQty(${index}, 1)">+</button>
-                                <span class="qty-val">${item.qty}</span>
-                                <button type="button" class="qty-btn" onclick="changeQty(${index}, -1)">-</button>
-                                <button type="button" class="remove-item-btn" onclick="removeItem(${index})" aria-label="حذف">✕</button>
-                            </div>
-                        </div>
-                        ${optionsRowHtml}
-                        ${noteInputHtml}
-                    </div>
-                `;
-            }).join("");
-        }
-    }
-
-    renderActiveOrdersSection();
-    renderReceivedOrdersSection();
-    updateAppendModeBanner();
-    syncCartTabFooterVisibility();
-}
-
-function syncCartItemWholesaleOrUnitPrice(item) {
-    if (!item) return;
-    const prods = readGlobalState("PRODUCTS", []);
-    const qty = Math.max(1, Number(item.qty) || 1);
-    const product = Array.isArray(prods) ? prods.find(p => p.id === item.id) : null;
-    if (product) {
-        item.price = resolveEffectiveUnitPriceForQty(product, item.selectedSize, qty, item.price);
-    }
-}
-
-function updateCartItemOption(index, field, value) {
-    const item = cart[index];
-    if (!item) return;
-    if (field === "size") {
-        item.selectedSize = value;
-        syncCartItemWholesaleOrUnitPrice(item);
-    } else if (field === "color") item.selectedColor = value;
-    else if (field === "note") item.note = value;
-    saveCart();
-    updateCartUI();
-}
-
-function changeQty(index, delta) {
-    if (!cart[index]) return;
-    const newQty = (Number(cart[index].qty) || 1) + delta;
-    if (newQty <= 0) cart.splice(index, 1);
-    else {
-        cart[index].qty = newQty;
-        syncCartItemWholesaleOrUnitPrice(cart[index]);
-    }
-    saveCart();
-    updateCartUI();
-}
-
-function removeItem(index) {
-    if (!cart[index]) return;
-    cart.splice(index, 1);
-    saveCart();
-    updateCartUI();
-}
-
-function clearCart() {
-    if (!cart.length) return;
-    openConfirmModal("تفريغ السلة", "هل تريد تفريغ جميع المنتجات من السلة الحالية؟", () => {
-        cart = [];
-        saveCart();
-        updateCartUI();
-        showCaramelToast("تم تفريغ السلة");
-    }, "تفريغ");
-}
-
-function copyOrderSummaryText() {
-    if (!cart.length) {
-        showCaramelToast("السلة فارغة — أضف منتجات أولاً");
-        return;
-    }
-    const prods = readGlobalState("PRODUCTS", []);
-    const name = (document.getElementById("checkoutCustomerName")?.value || "").trim();
-    const phone = (document.getElementById("checkoutCustomerPhone")?.value || "").trim();
-    const addr = (document.getElementById("checkoutCustomerAddress")?.value || "").trim();
-    const { totalPieces, totalAmount } = getCartTotals();
-    const lines = cart.map((item, i) => {
-        const optionTag = typeof resolveCartOptionShortTag === "function"
-            ? resolveCartOptionShortTag(prods.find(p => p.id === item.id))
-            : "المقاس";
-        const opts = [
-            item.selectedSize ? `${optionTag}: ${item.selectedSize}` : "",
-            item.selectedColor ? `لون: ${item.selectedColor}` : "",
-            item.note ? `ملاحظة: ${item.note}` : ""
-        ].filter(Boolean).join(" | ");
-        return `${i + 1}. ${item.title} (${item.qty} × ${formatPriceNumber(item.price)} ج)${opts ? ` — ${opts}` : ""}`;
-    });
-    let summary = `ملخص طلب متجر كارامل:\n${lines.join("\n")}\nعدد القطع: ${totalPieces}\nالإجمالي: ${formatPriceNumber(totalAmount)} جنيه`;
-    if (name) summary += `\nالاسم: ${name}`;
-    if (phone) summary += `\nالهاتف: ${phone}`;
-    if (addr) summary += `\nالعنوان: ${addr}`;
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(summary).then(() => showCaramelToast("تم نسخ ملخص الطلب ✓")).catch(() => showCaramelToast("تعذر النسخ التلقائي"));
-    } else {
-        showCaramelToast("تم تجهيز ملخص الطلب");
-    }
-}
-
-function checkoutOnWhatsApp() {
-    if (!cart.length) { showCaramelToast("سلتك فارغة! أضف منتجات أولاً."); return; }
-
-    const nameInput = document.getElementById("checkoutCustomerName");
-    const phoneInput = document.getElementById("checkoutCustomerPhone");
-    const addrInput = document.getElementById("checkoutCustomerAddress");
-    const customerName = nameInput?.value.trim() || "";
-    const customerPhone = phoneInput?.value.trim() || "";
-    const customerAddress = addrInput?.value.trim() || "";
-
-    if (!customerName || !customerPhone) {
-        toggleProfileEditorPanel(true);
-        showCaramelToast("برجاء إدخال الاسم ورقم التواصل أولاً");
-        if (!customerName && nameInput) nameInput.focus();
-        else if (!customerPhone && phoneInput) phoneInput.focus();
-        return;
-    }
-
-    saveCustomerProfileInputs(customerName, customerPhone, customerAddress);
-    const orderId = generateOrderNumber();
-    const nowText = new Date().toLocaleString("ar-EG", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
-    const locationUrl = customerLocationCoords ? `https://maps.google.com/?q=${customerLocationCoords.lat},${customerLocationCoords.lng}` : "";
-    const snapshotItems = cart.map(item => ({ ...item }));
-
-    const newActiveOrder = {
-        orderId,
-        createdAtText: nowText,
-        updatedAtText: nowText,
-        stage: "confirmed",
-        sentAt: Date.now(),
-        customerName,
-        customerPhone,
-        customerAddress,
-        locationUrl,
-        items: snapshotItems
-    };
-
-    activeOrders.unshift(newActiveOrder);
-    const expandedSet = readGlobalState("expandedOrderIds", new Set());
-    expandedSet.add(orderId);
-    writeGlobalState("expandedOrderIds", expandedSet);
-    saveActiveOrders();
-
-    cart = [];
-    saveCart();
-    updateCartUI();
-    switchCartOrdersTab("pending");
-    showCaramelToast(`تم تسجيل الطلب ${orderId} بنجاح ✓`);
-
-    sendOrderToGoogleSheetsAndEmail({
-        orderId,
-        customerName,
-        customerPhone,
-        customerAddress,
-        locationUrl,
-        items: snapshotItems,
-        action: "new_order",
-        statusLabel: "طلب جديد مؤكد"
-    }).then(res => {
-        if (!res || !res.ok) {
-            if (typeof showCaramelToast === "function") {
-                showCaramelToast(`تم حفظ الطلب ${orderId} محلياً، ويمكنك إرساله عبر واتساب للتأكيد`);
-            }
-        }
-    });
-}
-
-function openWhatsAppChatDirect() {
-    const msg = encodeURIComponent("مرحباً متجر كارامل، أريد الاستفسار عن المنتجات والطلبات.");
-    safeLaunchWhatsApp(`https://wa.me/${getSafeWhatsAppNumber()}?text=${msg}`);
 }
 
 const PUSH_SUBSCRIBED_KEY = "caramel_push_subscribed_v1";
@@ -1149,7 +893,10 @@ function buildProductShareUrl(productOrId) {
     const prodId = typeof productOrId === "object" && productOrId !== null
         ? productOrId.id
         : productOrId;
-    const url = new URL(window.location.href);
+    const base = typeof getStorefrontBaseUrl === "function"
+        ? getStorefrontBaseUrl()
+        : window.location.href;
+    const url = new URL(base, window.location.origin);
     url.searchParams.delete("product");
     url.searchParams.delete("item");
     if (prodId) {
