@@ -39,13 +39,16 @@ let receivedOrders = [];
 let overlayStack = [];
 let interestData = { categories: {}, keywords: {}, seenIds: [], sessionRoll: Math.random() };
 
-// Safe helper to read global state variables cleanly without ReferenceError
+// Safe helper to read global state variables cleanly without eval or ReferenceError
 function readGlobalState(name, fallback) {
     try {
-        if (typeof window !== "undefined" && name in window && window[name] !== undefined) {
+        if (typeof window !== "undefined" && Object.prototype.hasOwnProperty.call(window, name) && window[name] !== undefined) {
             return window[name];
         }
-        return typeof eval(name) !== "undefined" ? eval(name) : fallback;
+        if (typeof globalThis !== "undefined" && Object.prototype.hasOwnProperty.call(globalThis, name) && globalThis[name] !== undefined) {
+            return globalThis[name];
+        }
+        return fallback;
     } catch (e) {
         return fallback;
     }
@@ -1930,11 +1933,11 @@ function getCartItemLineTotal(item) {
     const qty = Math.max(1, Number(item.qty) || 1);
     const prods = readGlobalState("PRODUCTS", []);
     const prod = Array.isArray(prods) ? prods.find(p => p.id === item.id) : null;
-    const unit = prod
-        ? resolveUnitPriceWithVariant(prod, item.selectedSize, qty)
-        : (Number(item.price) || 0);
-    const effectiveUnit = unit > 0 ? unit : (Number(item.price) || 0);
-    return computeLineTotalForItem(prod, item.selectedSize, qty, effectiveUnit);
+    const fallbackUnit = item.unitPrice !== undefined ? Number(item.unitPrice) : (Number(item.price) || 0);
+    if (prod) {
+        return computeLineTotalForItem(prod, item.selectedSize, qty, fallbackUnit);
+    }
+    return Number((fallbackUnit * qty).toFixed(2));
 }
 
 function getCartTotals() {
@@ -1946,17 +1949,18 @@ function getCartTotals() {
         totalPieces += qty;
         totalAmount += getCartItemLineTotal(item);
     });
-    return { distinctCount, totalPieces, totalAmount };
+    return { distinctCount, totalPieces, totalAmount: Number(totalAmount.toFixed(2)) };
 }
 
 function getOrderTotalAmount(order) {
     if (!order || !Array.isArray(order.items)) return 0;
-    return order.items.reduce((sum, item) => sum + getCartItemLineTotal(item), 0);
+    const total = order.items.reduce((sum, item) => sum + getCartItemLineTotal(item), 0);
+    return Number(total.toFixed(2));
 }
 
 function getOrderTotalPieces(order) {
     if (!order || !Array.isArray(order.items)) return 0;
-    return order.items.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
+    return order.items.reduce((sum, item) => sum + (Math.max(1, Number(item.qty) || 1)), 0);
 }
 
 function generateOrderNumber() {
@@ -2026,6 +2030,8 @@ function renderActiveOrdersSection() {
             ].filter(Boolean).join(" | ");
             const safeItemImg = normalizeProductImageUrl(item.img);
             const safeQty = Math.max(1, Number(item.qty) || 1);
+            const lineTotal = getCartItemLineTotal(item);
+            const displayUnit = Number((lineTotal / safeQty).toFixed(2));
             return `
                 <div class="active-order-item-row">
                     ${safeItemImg ? `<img src="${escapeHtmlAttr(safeItemImg)}" alt="${escapeHtmlAttr(item.title)}" onerror="handleProductImageError(this, '${escapeHtmlAttr(item.id)}')">` : ""}
@@ -2033,9 +2039,9 @@ function renderActiveOrdersSection() {
                         <div class="cart-item-title">${escapeHtml(item.title)}</div>
                         ${optsText ? `<div class="cart-item-sub">${escapeHtml(optsText)}</div>` : ""}
                         ${item.note ? `<div class="cart-item-note">ملاحظة: ${escapeHtml(item.note)}</div>` : ""}
-                        <div class="cart-item-sub">الكمية: ${safeQty} × ${escapeHtml(formatPriceNumber(item.price))} جنيه</div>
+                        <div class="cart-item-sub">الكمية: ${safeQty} × ${escapeHtml(formatPriceNumber(displayUnit))} جنيه</div>
                     </div>
-                    <div class="cart-item-price">${formatPriceNumber((Number(item.price) || 0) * (Number(item.qty) || 1))} جنيه</div>
+                    <div class="cart-item-price">${formatPriceNumber(lineTotal)} جنيه</div>
                 </div>
             `;
         }).join("");
@@ -2112,12 +2118,14 @@ function renderReceivedOrdersSection() {
                 item.selectedColor ? `لون: ${item.selectedColor}` : ""
             ].filter(Boolean).join(" | ");
             const safeQty = Math.max(1, Number(item.qty) || 1);
+            const lineTotal = getCartItemLineTotal(item);
+            const displayUnit = Number((lineTotal / safeQty).toFixed(2));
             return `
                 <div class="received-order-item-row">
                     <div>
                         <div class="received-order-item-title">${escapeHtml(item.title)}</div>
                         ${optsText ? `<div class="received-order-item-sub">${escapeHtml(optsText)}</div>` : ""}
-                        <div class="received-order-item-sub">الكمية: ${safeQty} × ${escapeHtml(formatPriceNumber(item.price))} جنيه</div>
+                        <div class="received-order-item-sub">الكمية: ${safeQty} × ${escapeHtml(formatPriceNumber(displayUnit))} جنيه</div>
                     </div>
                     <button type="button" class="received-reorder-btn" onclick="reorderItemToCart('${escapeHtmlAttr(order.orderId)}', '${escapeHtmlAttr(item.cartKey || "")}')">+ إعادة طلب</button>
                 </div>
@@ -2213,7 +2221,7 @@ function formatOrderItemLine(item, idx, includeImage = true) {
 function buildWhatsAppOrderMessage({ headerTitle, orderId, customerName = "", customerPhone = "", customerAddress = "", locationUrl = "", items = [] }) {
     const lines = (items || []).map((item, idx) => formatOrderItemLine(item, idx, true));
     const totalPcs = (items || []).reduce((sum, it) => sum + (Math.max(1, Number(it.qty) || 1)), 0);
-    const totalAmt = (items || []).reduce((sum, it) => sum + getCartItemLineTotal(it), 0);
+    const totalAmt = Number((items || []).reduce((sum, it) => sum + getCartItemLineTotal(it), 0).toFixed(2));
 
     let msg = `${headerTitle} رقم *${orderId}* من *متجر كارامل*:\n\n`;
     if (customerName) msg += `الاسم: ${customerName}\n`;
@@ -2251,7 +2259,7 @@ function sendOrderToGoogleSheetsAndEmail({
         })
         .filter(Boolean);
     const totalPcs = (items || []).reduce((sum, it) => sum + (Math.max(1, Number(it.qty) || 1)), 0);
-    const totalAmt = (items || []).reduce((sum, it) => sum + getCartItemLineTotal(it), 0);
+    const totalAmt = Number((items || []).reduce((sum, it) => sum + getCartItemLineTotal(it), 0).toFixed(2));
     const prefixNote = safeAction === "cancel_order" ? "[إلغاء أوردر من العميل]\n" : "";
     const itemsText = items && items.length
         ? `${prefixNote}${lines.join("\n")}\nالحالة: ${safeStatus}\nعدد القطع: ${totalPcs}`
@@ -2405,7 +2413,7 @@ function reorderItemToCart(orderId, cartKey) {
     const item = (order.items || []).find(it => (it.cartKey || "") === cartKey);
     if (!item) return;
     const prod = prods.find(p => p.id === item.id) || { id: item.id, title: item.title, price: item.price, img: item.img, merchant: item.merchant };
-    addToCart(prod, null, null, 1, item.selectedSize || "", item.selectedColor || "", item.note || "", item.img || "");
+    addToCart(prod, null, null, item.qty || 1, item.selectedSize || "", item.selectedColor || "", item.note || "", item.img || "");
     switchCartOrdersTab("cart");
 }
 
@@ -3008,19 +3016,24 @@ function addToCart(product, clickedBtnId = null, sourceBtnEl = null, qtyToAdd = 
     const addQty = Math.max(1, Number(qtyToAdd) || 1);
     const chosenImg = normalizeProductImageUrl(customImg || product.img);
 
-    const unitPrice = resolveEffectiveUnitPriceForQty(product, selectedSize, addQty);
     const itemKey = `${product.id}__${selectedSize || ""}__${selectedColor || ""}__${chosenImg}`;
     const existingItem = cart.find(item => (item.cartKey || item.id) === itemKey && (item.note || "") === (note || ""));
     if (existingItem) {
-        existingItem.qty = (Number(existingItem.qty) || 1) + addQty;
-        existingItem.price = resolveEffectiveUnitPriceForQty(product, selectedSize, existingItem.qty, existingItem.price);
+        const nextQty = (Number(existingItem.qty) || 1) + addQty;
+        existingItem.qty = nextQty;
+        const lineTotal = computeLineTotalForItem(product, selectedSize, nextQty, existingItem.price);
+        existingItem.price = Number((lineTotal / nextQty).toFixed(2));
+        existingItem.unitPrice = existingItem.price;
         if (chosenImg) existingItem.img = chosenImg;
     } else {
+        const lineTotal = computeLineTotalForItem(product, selectedSize, addQty);
+        const unitPrice = Number((lineTotal / addQty).toFixed(2));
         cart.push({
             id: product.id,
             cartKey: itemKey,
             title: product.title,
             price: unitPrice,
+            unitPrice,
             img: chosenImg,
             merchant: product.merchant || "متجر كارامل",
             qty: addQty,
@@ -3131,9 +3144,11 @@ function syncCartItemWholesaleOrUnitPrice(item) {
     const prods = readGlobalState("PRODUCTS", []);
     const qty = Math.max(1, Number(item.qty) || 1);
     const product = Array.isArray(prods) ? prods.find(p => p.id === item.id) : null;
-    if (product) {
-        item.price = resolveEffectiveUnitPriceForQty(product, item.selectedSize, qty, item.price);
-    }
+    const fallbackUnit = item.unitPrice !== undefined ? Number(item.unitPrice) : (Number(item.price) || 0);
+    const lineTotal = computeLineTotalForItem(product, item.selectedSize, qty, fallbackUnit);
+    const unit = Number((lineTotal / qty).toFixed(2));
+    item.price = unit;
+    item.unitPrice = unit;
 }
 
 function updateCartItemOption(index, field, value) {
@@ -3191,12 +3206,15 @@ function copyOrderSummaryText() {
         const optionTag = typeof resolveCartOptionShortTag === "function"
             ? resolveCartOptionShortTag(prods.find(p => p.id === item.id))
             : "المقاس";
+        const safeQty = Math.max(1, Number(item.qty) || 1);
+        const lineTotal = getCartItemLineTotal(item);
+        const unitPrice = Number((lineTotal / safeQty).toFixed(2));
         const opts = [
             item.selectedSize ? `${optionTag}: ${item.selectedSize}` : "",
             item.selectedColor ? `لون: ${item.selectedColor}` : "",
             item.note ? `ملاحظة: ${item.note}` : ""
         ].filter(Boolean).join(" | ");
-        return `${i + 1}. ${item.title} (${item.qty} × ${formatPriceNumber(item.price)} ج)${opts ? ` — ${opts}` : ""}`;
+        return `${i + 1}. ${item.title} (${safeQty} × ${formatPriceNumber(unitPrice)} ج = ${formatPriceNumber(lineTotal)} ج)${opts ? ` — ${opts}` : ""}`;
     });
     let summary = `ملخص طلب متجر كارامل:\n${lines.join("\n")}\nعدد القطع: ${totalPieces}\nالإجمالي: ${formatPriceNumber(totalAmount)} جنيه`;
     if (name) summary += `\nالاسم: ${name}`;
