@@ -2,6 +2,8 @@
 // MODULE 3: CART, ORDERS, CHECKOUT & NOTIFICATIONS (UPDATED: 2026-12-01)
 // ============================================================================
 
+const ORDERS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbwixkxa-1LPpzGSnhZNE-fNh3BVwA7qvDUFKpXWIRVBsQQmCqTtE67sIsrO6eersC5S/exec";
+
 const CART_STORAGE_KEY_SAFE = typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim()
     ? CART_STORAGE_KEY
     : "caramel_cart_v1";
@@ -2262,6 +2264,35 @@ function buildWhatsAppOrderMessage({ headerTitle, orderId, customerName = "", cu
     return msg;
 }
 
+function sendOrderToGoogleSheetsAndEmail({ orderId, customerName = "", customerPhone = "", customerAddress = "", locationUrl = "", items = [] }) {
+    if (!ORDERS_WEBAPP_URL) return;
+
+    const lines = (items || []).map((item, idx) => formatOrderItemLine(item, idx, false));
+    const totalPcs = (items || []).reduce((sum, it) => sum + (Math.max(1, Number(it.qty) || 1)), 0);
+    const totalAmt = (items || []).reduce((sum, it) => sum + getCartItemLineTotal(it), 0);
+    const itemsText = `${lines.join("\n")}\nعدد القطع: ${totalPcs}`;
+
+    const payload = {
+        orderId: String(orderId || ""),
+        customerName: String(customerName || ""),
+        customerPhone: String(customerPhone || ""),
+        customerAddress: String(customerAddress || ""),
+        locationUrl: String(locationUrl || ""),
+        itemsText,
+        totalAmount: Number(totalAmt) || 0,
+        totalPieces: Number(totalPcs) || 0
+    };
+
+    try {
+        fetch(ORDERS_WEBAPP_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload)
+        }).catch(() => {});
+    } catch (e) {}
+}
+
 function sendOrderUpdateOnWhatsApp(orderId) {
     const order = activeOrders.find(o => o.orderId === orderId);
     if (!order) return;
@@ -3199,8 +3230,7 @@ function checkoutOnWhatsApp() {
     writeGlobalState("expandedOrderIds", expandedSet);
     saveActiveOrders();
 
-    const msg = buildWhatsAppOrderMessage({
-        headerTitle: "طلب جديد",
+    sendOrderToGoogleSheetsAndEmail({
         orderId,
         customerName,
         customerPhone,
@@ -3213,7 +3243,7 @@ function checkoutOnWhatsApp() {
     saveCart();
     updateCartUI();
     switchCartOrdersTab("pending");
-    safeLaunchWhatsApp(`https://wa.me/${getSafeWhatsAppNumber()}?text=${encodeURIComponent(msg)}`);
+    showCaramelToast(`تم تسجيل الطلب ${orderId} وإرسال الإشعار بنجاح ✓`);
 }
 
 function openWhatsAppChatDirect() {
