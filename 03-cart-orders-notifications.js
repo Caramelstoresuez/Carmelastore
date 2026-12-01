@@ -2303,21 +2303,36 @@ function sendOrderToGoogleSheetsAndEmail({
         totalPieces: Number(totalPcs) || 0
     };
 
+    const jsonBody = JSON.stringify(payload);
+    const postOpts = {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: jsonBody
+    };
+
     try {
-        fetch(ORDERS_WEBAPP_URL, {
-            method: "POST",
-            mode: "no-cors",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(payload)
-        })
+        fetch(ORDERS_WEBAPP_URL, postOpts)
             .then(() => {
                 console.log("تم إرسال تحديث الأوردر إلى Web App:", orderId, safeAction);
             })
             .catch(err => {
-                console.error("فشل إرسال تحديث الأوردر إلى Web App:", err);
+                console.error("فشل إرسال تحديث الأوردر عبر fetch، جارٍ المحاولة عبر sendBeacon:", err);
+                try {
+                    if (navigator && typeof navigator.sendBeacon === "function") {
+                        const blob = new Blob([jsonBody], { type: "text/plain;charset=utf-8" });
+                        navigator.sendBeacon(ORDERS_WEBAPP_URL, blob);
+                    }
+                } catch (_beErr) {}
             });
     } catch (err) {
         console.error("استثناء أثناء إرسال تحديث الأوردر إلى Web App:", err);
+        try {
+            if (navigator && typeof navigator.sendBeacon === "function") {
+                const blob = new Blob([jsonBody], { type: "text/plain;charset=utf-8" });
+                navigator.sendBeacon(ORDERS_WEBAPP_URL, blob);
+            }
+        } catch (_beErr2) {}
     }
 }
 
