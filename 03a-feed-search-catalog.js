@@ -64,7 +64,7 @@ if (typeof safeEscapeCssId !== "function") {
         if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
             return CSS.escape(str);
         }
-        return str.replace(/([!"#$%&'()*+,./:;<=>?@[\\\]^`{|}~])/g, "\\$1");
+        return str.replace(/([!"#$%&'()*+,./:;<=>?@[\\]^`{|}~])/g, "\\$1");
     }
 }
 
@@ -518,7 +518,7 @@ function bumpCatalogStateVersion() {
 
 function getCartCategorySet() {
     const prods = readGlobalState("PRODUCTS", []);
-    const activeCart = Array.isArray(cart) ? cart : readGlobalState("cart", []);
+    const activeCart = Array.isArray(window.cart) ? window.cart : readGlobalState("cart", []);
     const set = new Set();
     activeCart.forEach(ci => {
         const match = prods.find(p => p.id === ci.id);
@@ -655,7 +655,7 @@ function jumpSpotlightSlide(kind, idx) {
 function renderSpotlightBoxes() {
     const prods = readGlobalState("PRODUCTS", []);
     const wlIds = readGlobalState("wishlistIds", []);
-    const activeCart = Array.isArray(cart) ? cart : readGlobalState("cart", []);
+    const activeCart = Array.isArray(window.cart) ? window.cart : readGlobalState("cart", []);
 
     if (!prods.length) {
         writeGlobalState("trendSlideList", []);
