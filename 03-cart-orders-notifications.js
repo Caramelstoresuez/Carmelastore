@@ -1346,19 +1346,40 @@ function shuffleContinuationItems() {
     try { section.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
 }
 
+let __fallbackScrollBound = false;
+
+function checkSentinelAndAppendFallback() {
+    if (renderedCount >= currentFeedItems.length) return;
+    if (readGlobalState("isAppendingBatch", false)) return;
+    const sentinel = document.getElementById("feedSentinel");
+    if (!sentinel) return;
+    const rect = sentinel.getBoundingClientRect();
+    if (rect.top <= window.innerHeight + 650) {
+        appendNextFeedBatch();
+    }
+}
+
 function setupInfiniteScrollObserver() {
     const sentinel = document.getElementById("feedSentinel");
     if (!sentinel) return;
     const obs = readGlobalState("feedObserver", null);
     if (obs && typeof obs.disconnect === "function") obs.disconnect();
-    if (!("IntersectionObserver" in window)) return;
-    const nextObserver = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting && renderedCount < currentFeedItems.length) appendNextFeedBatch();
-        });
-    }, { root: null, rootMargin: "420px 0px", threshold: 0.01 });
-    writeGlobalState("feedObserver", nextObserver);
-    nextObserver.observe(sentinel);
+    if ("IntersectionObserver" in window) {
+        const nextObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting && renderedCount < currentFeedItems.length) appendNextFeedBatch();
+            });
+        }, { root: null, rootMargin: "650px 0px", threshold: 0.01 });
+        writeGlobalState("feedObserver", nextObserver);
+        nextObserver.observe(sentinel);
+    }
+    if (!__fallbackScrollBound) {
+        __fallbackScrollBound = true;
+        window.addEventListener("scroll", checkSentinelAndAppendFallback, { passive: true });
+        window.addEventListener("resize", checkSentinelAndAppendFallback, { passive: true });
+        window.addEventListener("touchmove", checkSentinelAndAppendFallback, { passive: true });
+    }
+    setTimeout(checkSentinelAndAppendFallback, 120);
 }
 
 function renderProducts(category = "all") {
@@ -1532,6 +1553,7 @@ function renderProducts(category = "all") {
     if (document.getElementById("catsDrawer")?.classList.contains("open")) {
         renderSideCategoriesList();
     }
+    setupInfiniteScrollObserver();
 }
 
 function filterByCategory(category, tabElement, shouldScroll = true) {
