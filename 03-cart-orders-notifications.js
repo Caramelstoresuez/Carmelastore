@@ -1978,8 +1978,8 @@ function renderActiveOrdersSection() {
     const chip = document.getElementById("pendingOrdersPageChip");
     if (!container) return;
 
+    writeGlobalState("appendTargetOrderId", null);
     const prods = readGlobalState("PRODUCTS", []);
-    const appendTargetId = readGlobalState("appendTargetOrderId", null);
     const expandedSet = readGlobalState("expandedOrderIds", new Set());
 
     if (badge) badge.textContent = String(activeOrders.length);
@@ -1993,7 +1993,6 @@ function renderActiveOrdersSection() {
     container.innerHTML = activeOrders.map(order => {
         const totalAmt = getOrderTotalAmount(order);
         const totalPcs = getOrderTotalPieces(order);
-        const isAppendingHere = appendTargetId === order.orderId;
         const isExpanded = expandedSet.has(order.orderId);
         const stage = order.stage || (order.sentAt ? "confirmed" : "sent");
         const isConfirmedStage = stage === "confirmed";
@@ -2023,7 +2022,7 @@ function renderActiveOrdersSection() {
         }).join("");
 
         return `
-            <div class="order-accordion-card ${isAppendingHere ? "appending-target" : ""} ${isExpanded ? "is-expanded" : ""}" data-order-id="${escapeHtmlAttr(order.orderId)}">
+            <div class="order-accordion-card ${isExpanded ? "is-expanded" : ""}" data-order-id="${escapeHtmlAttr(order.orderId)}">
                 <button type="button" class="order-number-trigger" aria-expanded="${isExpanded}" onclick="toggleOrderAccordion('${escapeHtmlAttr(order.orderId)}')">
                     <div>
                         <div class="order-id-row">
@@ -2034,7 +2033,7 @@ function renderActiveOrdersSection() {
                         <div class="order-trigger-sub">${totalPcs} قطعة • ${escapeHtmlAttr(order.createdAtText || "")}</div>
                     </div>
                     <div class="order-trigger-right">
-                        <span class="active-order-status-pill">${isAppendingHere ? "جاري الإضافة" : "قيد التنفيذ"}</span>
+                        <span class="active-order-status-pill">قيد التنفيذ</span>
                         <span class="order-chevron-icon" aria-hidden="true">⌄</span>
                     </div>
                 </button>
@@ -2054,7 +2053,6 @@ function renderActiveOrdersSection() {
                         <strong>${formatPriceNumber(totalAmt)} جنيه</strong>
                     </div>
                     <div class="active-order-actions">
-                        <button type="button" class="order-add-more-btn" onclick="startAppendToOrder('${escapeHtmlAttr(order.orderId)}')">${isAppendingHere ? "جاري الإضافة..." : "+ إضافة منتجات"}</button>
                         <button type="button" class="order-send-update-btn" onclick="sendOrderUpdateOnWhatsApp('${escapeHtmlAttr(order.orderId)}')">تأكيد الطلب</button>
                         <button type="button" class="order-received-btn" onclick="markOrderAsReceived('${escapeHtmlAttr(order.orderId)}')">تم الاستلام</button>
                         <button type="button" class="order-cancel-btn" onclick="cancelActiveOrder('${escapeHtmlAttr(order.orderId)}')">إلغاء الأوردر</button>
@@ -2154,17 +2152,9 @@ function copyOrderIdToClipboard(orderId) {
 }
 
 function startAppendToOrder(orderId) {
-    const target = activeOrders.find(o => o.orderId === orderId);
-    if (!target) return;
-    writeGlobalState("appendTargetOrderId", orderId);
-    const expandedSet = readGlobalState("expandedOrderIds", new Set());
-    expandedSet.add(orderId);
-    writeGlobalState("expandedOrderIds", expandedSet);
-
+    writeGlobalState("appendTargetOrderId", null);
     updateAppendModeBanner();
-    renderActiveOrdersSection();
-    closeCart();
-    showCaramelToast(`أنت الآن تضيف منتجات جديدة على الأوردر ${orderId}`);
+    showCaramelToast("تم إيقاف إضافة المنتجات بعد تأكيد الطلب — يمكنك إنشاء طلب جديد من السلة");
 }
 
 function cancelAppendToOrderMode() {
@@ -2174,22 +2164,9 @@ function cancelAppendToOrderMode() {
 }
 
 function updateAppendModeBanner() {
+    writeGlobalState("appendTargetOrderId", null);
     const banner = document.getElementById("appendOrderBanner");
-    const textEl = document.getElementById("appendOrderBannerText");
-    if (!banner || !textEl) return;
-    const appendTargetId = readGlobalState("appendTargetOrderId", null);
-    if (!appendTargetId) {
-        banner.classList.add("is-hidden");
-        return;
-    }
-    const target = activeOrders.find(o => o.orderId === appendTargetId);
-    if (!target) {
-        writeGlobalState("appendTargetOrderId", null);
-        banner.classList.add("is-hidden");
-        return;
-    }
-    textEl.innerHTML = `<strong>وضع الإضافة على الأوردر ${escapeHtmlAttr(target.orderId)}:</strong> أي منتج تضيفه الآن يُضاف مباشرة على هذا الأوردر.`;
-    banner.classList.remove("is-hidden");
+    if (banner) banner.classList.add("is-hidden");
 }
 
 function formatOrderItemLine(item, idx, includeImage = true) {
@@ -2214,12 +2191,24 @@ function buildWhatsAppOrderMessage({ headerTitle, orderId, customerName = "", cu
     const totalPcs = (items || []).reduce((sum, it) => sum + (Math.max(1, Number(it.qty) || 1)), 0);
     const totalAmt = (items || []).reduce((sum, it) => sum + getCartItemLineTotal(it), 0);
 
-    let msg = `${headerTitle} رقم *${orderId}* من *متجر كارامل*:\n\n`;
-    if (customerName) msg += `الاسم: ${customerName}\n`;
-    if (customerPhone) msg += `رقم التواصل: ${customerPhone}\n`;
-    if (customerAddress) msg += `العنوان: ${customerAddress}\n`;
-    if (locationUrl) msg += `اللوكيشن: ${locationUrl}\n`;
-    msg += `\nالمنتجات:\n${lines.join("\n")}\n\nإجمالي القطع: ${totalPcs}\nالإجمالي الكلي: ${formatPriceNumber(totalAmt)} جنيه`;
+    let msg = `${headerTitle} رقم *${orderId}* من *متجر كارامل*:
+
+`;
+    if (customerName) msg += `الاسم: ${customerName}
+`;
+    if (customerPhone) msg += `رقم التواصل: ${customerPhone}
+`;
+    if (customerAddress) msg += `العنوان: ${customerAddress}
+`;
+    if (locationUrl) msg += `اللوكيشن: ${locationUrl}
+`;
+    msg += `
+المنتجات:
+${lines.join("
+")}
+
+إجمالي القطع: ${totalPcs}
+الإجمالي الكلي: ${formatPriceNumber(totalAmt)} جنيه`;
     return msg;
 }
 
@@ -2229,9 +2218,12 @@ function buildOrderSheetPayload({ orderId, actionType = "new_order", customerNam
     const totalAmt = (items || []).reduce((sum, it) => sum + getCartItemLineTotal(it), 0);
     const actionLabel = actionType === "cancel"
         ? "إلغاء أوردر"
-        : (actionType === "append" ? "إضافة على أوردر" : (actionType === "confirm" ? "تأكيد أوردر" : "طلب جديد"));
+        : (actionType === "confirm" ? "تأكيد أوردر" : "طلب جديد");
 
-    const itemsText = `${lines.join("\n")}\nنوع الإجراء: ${actionLabel}\nعدد القطع: ${totalPcs}`;
+    const itemsText = `${lines.join("
+")}
+نوع الإجراء: ${actionLabel}
+عدد القطع: ${totalPcs}`;
 
     return {
         orderId: String(orderId || ""),
@@ -2263,12 +2255,22 @@ function sendOrderToGoogleSheetsAndEmail({ orderId, actionType = "new_order", cu
         items
     });
 
+    const bodyStr = JSON.stringify(payload);
+
+    try {
+        if (navigator.sendBeacon) {
+            const beaconBlob = new Blob([bodyStr], { type: "text/plain;charset=utf-8" });
+            navigator.sendBeacon(ORDERS_WEBAPP_URL, beaconBlob);
+        }
+    } catch (beaconErr) {}
+
     try {
         fetch(ORDERS_WEBAPP_URL, {
             method: "POST",
             mode: "no-cors",
+            keepalive: true,
             headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify(payload)
+            body: bodyStr
         })
             .then(() => {
                 console.log("تم إرسال الطلب إلى Web App:", orderId, actionType);
@@ -2281,106 +2283,17 @@ function sendOrderToGoogleSheetsAndEmail({ orderId, actionType = "new_order", cu
     }
 }
 
-function appendProductDirectlyToActiveOrder(product, qty = 1, selectedSize = "", selectedColor = "", note = "", customImg = "") {
-    const appendTargetId = readGlobalState("appendTargetOrderId", null);
-    if (!appendTargetId || !product) return false;
-    const orderIdx = activeOrders.findIndex(o => o.orderId === appendTargetId);
-    if (orderIdx === -1) {
-        writeGlobalState("appendTargetOrderId", null);
-        updateAppendModeBanner();
-        return false;
-    }
-
-    const order = activeOrders[orderIdx];
-    const addQty = Math.max(1, Number(qty) || 1);
-    const unitPrice = resolveEffectiveUnitPriceForQty(product, selectedSize, addQty);
-    const chosenImg = normalizeProductImageUrl(customImg || product.img);
-    const itemKey = `${product.id}__${selectedSize || ""}__${selectedColor || ""}__${chosenImg}`;
-
-    order.items = order.items || [];
-    const existingItem = order.items.find(it => (it.cartKey || it.id) === itemKey && (it.note || "") === (note || ""));
-    if (existingItem) {
-        existingItem.qty = (Number(existingItem.qty) || 1) + addQty;
-        existingItem.price = resolveEffectiveUnitPriceForQty(product, selectedSize, existingItem.qty, existingItem.price);
-    } else {
-        order.items.push({
-            id: product.id,
-            cartKey: itemKey,
-            title: product.title,
-            price: unitPrice,
-            img: chosenImg,
-            merchant: product.merchant || "متجر كارامل",
-            qty: addQty,
-            selectedSize: selectedSize || "",
-            selectedColor: selectedColor || "",
-            note: note || ""
-        });
-    }
-
-    order.appendedItems = order.appendedItems || [];
-    const existingAdded = order.appendedItems.find(it => (it.cartKey || it.id) === itemKey && (it.note || "") === (note || ""));
-    if (existingAdded) {
-        existingAdded.qty = (Number(existingAdded.qty) || 1) + addQty;
-        existingAdded.price = resolveEffectiveUnitPriceForQty(product, selectedSize, existingAdded.qty, existingAdded.price);
-    } else {
-        order.appendedItems.push({
-            id: product.id,
-            cartKey: itemKey,
-            title: product.title,
-            price: unitPrice,
-            img: chosenImg,
-            merchant: product.merchant || "متجر كارامل",
-            qty: addQty,
-            selectedSize: selectedSize || "",
-            selectedColor: selectedColor || "",
-            note: note || ""
-        });
-    }
-
-    order.updatedAtText = new Date().toLocaleString("ar-EG", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
-    const expandedSet = readGlobalState("expandedOrderIds", new Set());
-    expandedSet.add(order.orderId);
-    writeGlobalState("expandedOrderIds", expandedSet);
-
-    saveActiveOrders();
-    updateCartUI();
-
-    const customerName = (document.getElementById("checkoutCustomerName")?.value || order.customerName || "").trim();
-    const customerPhone = (document.getElementById("checkoutCustomerPhone")?.value || order.customerPhone || "").trim();
-    const customerAddress = (document.getElementById("checkoutCustomerAddress")?.value || order.customerAddress || "").trim();
-    const locUrl = customerLocationCoords
-        ? `https://maps.google.com/?q=${customerLocationCoords.lat},${customerLocationCoords.lng}`
-        : (order.locationUrl || "");
-
-    sendOrderToGoogleSheetsAndEmail({
-        orderId: order.orderId,
-        actionType: "append",
-        customerName,
-        customerPhone,
-        customerAddress,
-        locationUrl: locUrl,
-        items: order.appendedItems
-    });
-
-    const msg = buildWhatsAppOrderMessage({
-        headerTitle: "إضافة منتجات جديدة على أوردر",
-        orderId: order.orderId,
-        customerName,
-        customerPhone,
-        customerAddress,
-        locationUrl: locUrl,
-        items: order.appendedItems
-    });
-    safeLaunchWhatsApp(`https://wa.me/${getSafeWhatsAppNumber()}?text=${encodeURIComponent(msg)}`);
-
-    showCaramelToast(`تمت إضافة "${product.title}" وإرسال الإضافة للأوردر ${order.orderId}`);
-    return true;
+function appendProductDirectlyToActiveOrder() {
+    writeGlobalState("appendTargetOrderId", null);
+    updateAppendModeBanner();
+    return false;
 }
 
 function sendOrderUpdateOnWhatsApp(orderId) {
     const order = activeOrders.find(o => o.orderId === orderId);
     if (!order) return;
     order.stage = "confirmed";
+    order.lockedAfterConfirm = true;
     order.sentAt = Date.now();
     order.updatedAtText = new Date().toLocaleString("ar-EG", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
     saveActiveOrders();
@@ -2393,17 +2306,16 @@ function sendOrderUpdateOnWhatsApp(orderId) {
         ? `https://maps.google.com/?q=${customerLocationCoords.lat},${customerLocationCoords.lng}`
         : (order.locationUrl || "");
 
-    const hasAppended = Array.isArray(order.appendedItems) && order.appendedItems.length > 0;
-    const headerTitle = hasAppended ? "إضافة على أوردر / تأكيد تحديث" : "متابعة / تأكيد أوردر";
+    const headerTitle = "تأكيد أوردر (غير قابل للتعديل)";
 
     sendOrderToGoogleSheetsAndEmail({
         orderId: order.orderId,
-        actionType: hasAppended ? "append" : "confirm",
+        actionType: "confirm",
         customerName,
         customerPhone,
         customerAddress,
         locationUrl: locUrl,
-        items: hasAppended ? order.appendedItems : (order.items || [])
+        items: order.items || []
     });
 
     const msg = buildWhatsAppOrderMessage({
@@ -2446,13 +2358,22 @@ function cancelActiveOrder(orderId) {
     if (idx === -1) return;
     const targetOrder = activeOrders[idx];
 
-    openConfirmModal("إلغاء الأوردر", `هل تريد إلغاء الأوردر ${orderId} وإرسال إشعار الإلغاء؟`, () => {
+    openConfirmModal("إلغاء الأوردر", `هل تريد إلغاء الأوردر ${orderId} وإرسال إشعار الإلغاء إلى الإيميل وواتساب؟`, () => {
         const customerName = (document.getElementById("checkoutCustomerName")?.value || targetOrder.customerName || "").trim();
         const customerPhone = (document.getElementById("checkoutCustomerPhone")?.value || targetOrder.customerPhone || "").trim();
         const customerAddress = (document.getElementById("checkoutCustomerAddress")?.value || targetOrder.customerAddress || "").trim();
         const locUrl = customerLocationCoords
             ? `https://maps.google.com/?q=${customerLocationCoords.lat},${customerLocationCoords.lng}`
             : (targetOrder.locationUrl || "");
+
+        const cancelledItems = Array.isArray(targetOrder.items) && targetOrder.items.length
+            ? targetOrder.items
+            : [{
+                id: targetOrder.orderId,
+                title: `إلغاء أوردر ${targetOrder.orderId}`,
+                price: 0,
+                qty: 1
+            }];
 
         sendOrderToGoogleSheetsAndEmail({
             orderId: targetOrder.orderId,
@@ -2461,7 +2382,7 @@ function cancelActiveOrder(orderId) {
             customerPhone,
             customerAddress,
             locationUrl: locUrl,
-            items: targetOrder.items || []
+            items: cancelledItems
         });
 
         const msg = buildWhatsAppOrderMessage({
@@ -2471,7 +2392,7 @@ function cancelActiveOrder(orderId) {
             customerPhone,
             customerAddress,
             locationUrl: locUrl,
-            items: targetOrder.items || []
+            items: cancelledItems
         });
 
         activeOrders.splice(idx, 1);
@@ -3110,19 +3031,7 @@ function addToCart(product, clickedBtnId = null, sourceBtnEl = null, qtyToAdd = 
     const addQty = Math.max(1, Number(qtyToAdd) || 1);
     const chosenImg = normalizeProductImageUrl(customImg || product.img);
 
-    if (readGlobalState("appendTargetOrderId", null)) {
-        const appended = appendProductDirectlyToActiveOrder(product, addQty, selectedSize, selectedColor, note, chosenImg);
-        if (appended) {
-            const btn = sourceBtnEl || (clickedBtnId ? document.getElementById(clickedBtnId) : null);
-            if (btn) {
-                const origText = btn.textContent;
-                btn.textContent = "✓ أُضيف للأوردر";
-                btn.classList.add("added");
-                setTimeout(() => { btn.textContent = origText; btn.classList.remove("added"); }, 1100);
-            }
-            return;
-        }
-    }
+    writeGlobalState("appendTargetOrderId", null);
 
     const unitPrice = resolveEffectiveUnitPriceForQty(product, selectedSize, addQty);
     const itemKey = `${product.id}__${selectedSize || ""}__${selectedColor || ""}__${chosenImg}`;
@@ -3355,6 +3264,7 @@ function checkoutOnWhatsApp() {
         createdAtText: nowText,
         updatedAtText: nowText,
         stage: "confirmed",
+        lockedAfterConfirm: true,
         sentAt: Date.now(),
         customerName,
         customerPhone,
