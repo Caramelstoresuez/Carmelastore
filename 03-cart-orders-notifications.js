@@ -2055,7 +2055,7 @@ function renderActiveOrdersSection() {
                     </div>
                     <div class="active-order-actions">
                         <button type="button" class="order-add-more-btn" onclick="startAppendToOrder('${escapeHtmlAttr(order.orderId)}')">${isAppendingHere ? "جاري الإضافة..." : "+ إضافة منتجات"}</button>
-                        <button type="button" class="order-send-update-btn" onclick="sendOrderUpdateOnWhatsApp('${escapeHtmlAttr(order.orderId)}')">إرسال / تحديث واتساب</button>
+                        <button type="button" class="order-send-update-btn" onclick="sendOrderUpdateOnWhatsApp('${escapeHtmlAttr(order.orderId)}')">تأكيد الطلب</button>
                         <button type="button" class="order-received-btn" onclick="markOrderAsReceived('${escapeHtmlAttr(order.orderId)}')">تم الاستلام</button>
                         <button type="button" class="order-cancel-btn" onclick="cancelActiveOrder('${escapeHtmlAttr(order.orderId)}')">إلغاء الأوردر</button>
                     </div>
@@ -2743,10 +2743,13 @@ function openImageModal(src, productId = "") {
                 handleAddOrSelectOptions(product.id, `btn-${product.id}`, null, chosenPreviewImg);
             };
         }
-        if (waBtn && typeof buildProductWhatsAppUrl === "function") {
-            const st = readGlobalState("previewModalState", nextPreviewState);
-            const activePreviewImg = (st.imgs && st.imgs[st.idx]) || product.img || "";
-            waBtn.href = buildProductWhatsAppUrl(product, activePreviewImg);
+        if (waBtn) {
+            waBtn.textContent = "تأكيد الطلب";
+            waBtn.onclick = ev => {
+                if (ev) ev.preventDefault();
+                closeImageModal();
+                openCart();
+            };
         }
 
         if (relatedSection && relatedList) {
@@ -2774,7 +2777,14 @@ function openImageModal(src, productId = "") {
         if (merchantChipEl) merchantChipEl.classList.add("is-hidden");
         if (relatedSection) relatedSection.classList.add("is-hidden");
         if (addBtn) addBtn.onclick = () => closeImageModal();
-        if (waBtn) waBtn.href = `https://wa.me/${getSafeWhatsAppNumber()}`;
+        if (waBtn) {
+            waBtn.textContent = "تأكيد الطلب";
+            waBtn.onclick = ev => {
+                if (ev) ev.preventDefault();
+                closeImageModal();
+                openCart();
+            };
+        }
     }
 
     modal.classList.add("open");
