@@ -806,38 +806,8 @@ function hydrateQuickTopTabsIcons() {
     });
 }
 
-function updateActiveMerchantBanner() {
-    const banner = document.getElementById("activeMerchantBanner");
-    const nameEl = document.getElementById("merchantBannerName");
-    const countEl = document.getElementById("merchantBannerCount");
-    const avatarEl = document.getElementById("merchantAvatarInitial");
-    if (!banner || !nameEl || !countEl) return;
-
-    const prods = readGlobalState("PRODUCTS", []);
-    const curMerchant = readGlobalState("currentMerchant", "");
-
-    if (curMerchant) {
-        document.body.classList.add("merchant-storefront-mode");
-        const allMerchantProds = prods.filter(p => p.merchant === curMerchant);
-        const visibleCount = currentFeedItems.length;
-        nameEl.textContent = curMerchant;
-        if (avatarEl) {
-            const firstChar = Array.from(curMerchant.trim())[0] || "ت";
-            const logoUrl = typeof getMerchantLogoUrl === "function" ? getMerchantLogoUrl(curMerchant) : "";
-            if (logoUrl) {
-                avatarEl.innerHTML = `<img src="${escapeHtmlAttr(logoUrl)}" alt="${escapeHtmlAttr(curMerchant)}" data-logo-step="0" onload="this.style.opacity='1'" onerror="handleMerchantLogoError(this, '${escapeHtmlAttr(firstChar)}')">`;
-            } else {
-                avatarEl.innerHTML = `<span class="merchant-logo-fallback-char">${escapeHtmlAttr(firstChar)}</span>`;
-            }
-        }
-        countEl.textContent = `إجمالي منتجات التاجر: ${allMerchantProds.length} منتج${visibleCount !== allMerchantProds.length ? ` (المعروض حالياً: ${visibleCount})` : ""}`;
-        banner.classList.add("visible");
-        if (typeof renderMerchantInnerCategories === "function") renderMerchantInnerCategories(curMerchant);
-    } else {
-        document.body.classList.remove("merchant-storefront-mode");
-        banner.classList.remove("visible");
-        if (typeof renderMerchantInnerCategories === "function") renderMerchantInnerCategories("");
-    }
+if (typeof updateActiveMerchantBanner !== "function") {
+    function updateActiveMerchantBanner() {}
 }
 
 function scrollToMerchantBannerNow(behavior = "smooth") {
@@ -1301,6 +1271,7 @@ function renderProducts(category = "all", renderOptions = {}) {
     }
 
     currentFeedItems = filtered;
+    writeGlobalState("currentFeedItems", currentFeedItems);
     updateActiveMerchantBanner();
 
     const catLabel = catNamesMap[category] || "الكل";
