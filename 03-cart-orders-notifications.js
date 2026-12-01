@@ -2265,7 +2265,10 @@ function buildWhatsAppOrderMessage({ headerTitle, orderId, customerName = "", cu
 }
 
 function sendOrderToGoogleSheetsAndEmail({ orderId, customerName = "", customerPhone = "", customerAddress = "", locationUrl = "", items = [] }) {
-    if (!ORDERS_WEBAPP_URL) return;
+    if (!ORDERS_WEBAPP_URL) {
+        console.warn("ORDERS_WEBAPP_URL غير مضبوط");
+        return;
+    }
 
     const lines = (items || []).map((item, idx) => formatOrderItemLine(item, idx, false));
     const totalPcs = (items || []).reduce((sum, it) => sum + (Math.max(1, Number(it.qty) || 1)), 0);
@@ -2289,8 +2292,16 @@ function sendOrderToGoogleSheetsAndEmail({ orderId, customerName = "", customerP
             mode: "no-cors",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify(payload)
-        }).catch(() => {});
-    } catch (e) {}
+        })
+            .then(() => {
+                console.log("تم إرسال الطلب إلى Web App:", orderId);
+            })
+            .catch(err => {
+                console.error("فشل إرسال الطلب إلى Web App:", err);
+            });
+    } catch (err) {
+        console.error("استثناء أثناء إرسال الطلب إلى Web App:", err);
+    }
 }
 
 function sendOrderUpdateOnWhatsApp(orderId) {
