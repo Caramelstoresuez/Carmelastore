@@ -21,7 +21,7 @@ const CUSTOMER_PROFILE_KEY_SAFE = (typeof CUSTOMER_PROFILE_KEY === "string" && C
 
 // حماية من الإرسال المتكرر السريع (Rate Limiting محلي)
 const ORDER_RATE_LIMIT_KEY = "caramel_last_order_ts_v1";
-const ORDER_COOLDOWN_MS = 10000; // 10 ثوانٍ كحد أدنى بين كل طلب وآخر
+const ORDER_COOLDOWN_MS = 8000;
 
 let cart = [];
 let activeOrders = [];
@@ -104,9 +104,16 @@ function setSyncedCart(nextCart) {
 
 function getSyncedActiveOrders() {
     const winOrders = readGlobalState("activeOrders", null);
-    if (Array.isArray(winOrders) && winOrders !== activeOrders) {
-        activeOrders = winOrders;
+    if (Array.isArray(winOrders)) {
+        if (winOrders !== activeOrders) {
+            activeOrders = winOrders;
+        }
+        return activeOrders;
     }
+    if (!Array.isArray(activeOrders)) {
+        activeOrders = [];
+    }
+    writeGlobalState("activeOrders", activeOrders);
     return activeOrders;
 }
 
@@ -118,9 +125,16 @@ function setSyncedActiveOrders(nextOrders) {
 
 function getSyncedReceivedOrders() {
     const winReceived = readGlobalState("receivedOrders", null);
-    if (Array.isArray(winReceived) && winReceived !== receivedOrders) {
-        receivedOrders = winReceived;
+    if (Array.isArray(winReceived)) {
+        if (winReceived !== receivedOrders) {
+            receivedOrders = winReceived;
+        }
+        return receivedOrders;
     }
+    if (!Array.isArray(receivedOrders)) {
+        receivedOrders = [];
+    }
+    writeGlobalState("receivedOrders", receivedOrders);
     return receivedOrders;
 }
 
@@ -840,23 +854,37 @@ function sendOrderToGoogleSheets(orderData) {
     const payload = buildOrderSheetPayload(orderData);
     const jsonBody = JSON.stringify(payload);
 
-    // 1. إرسال عبر fetch بـ no-cors و text/plain لضمان التوافق مع Google Apps Script
+    const formParams = new URLSearchParams();
+    formParams.set("payload", jsonBody);
+    formParams.set("orderId", String(payload.orderId || ""));
+    formParams.set("status", String(payload.status || "confirmed"));
+    formParams.set("createdAtText", String(payload.createdAtText || ""));
+    formParams.set("customerName", String(payload.customerName || ""));
+    formParams.set("customerPhone", String(payload.customerPhone || ""));
+    formParams.set("customerAddress", String(payload.customerAddress || ""));
+    formParams.set("locationUrl", String(payload.locationUrl || ""));
+    formParams.set("totalPieces", String(payload.totalPieces || 0));
+    formParams.set("totalAmount", String(payload.totalAmount || 0));
+    formParams.set("merchants", String(payload.merchants || ""));
+    formParams.set("itemsSummary", String(payload.itemsSummary || ""));
+
     const fetchPromise = fetch(webhookUrl, {
         method: "POST",
         mode: "no-cors",
         cache: "no-cache",
         keepalive: true,
         headers: {
-            "Content-Type": "text/plain;charset=utf-8"
+            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
         },
-        body: jsonBody
-    }).then(() => ({ ok: true, method: "fetch_no_cors" }));
+        body: formParams.toString()
+    }).then(() => ({ ok: true, method: "fetch_form_no_cors" }));
 
-    // 2. إرسال موازٍ عبر sendBeacon كطبقة أمان إضافية
     try {
         if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-            const blob = new Blob([jsonBody], { type: "text/plain;charset=utf-8" });
-            navigator.sendBeacon(webhookUrl, blob);
+            const beaconBlob = new Blob([formParams.toString()], {
+                type: "application/x-www-form-urlencoded;charset=UTF-8"
+            });
+            navigator.sendBeacon(webhookUrl, beaconBlob);
         }
     } catch (_) {}
 
@@ -959,7 +987,7 @@ function checkoutOnWhatsApp() {
             items: snapshotItems
         };
 
-        // 1. إضافة الطلب فوراً لقائمة قيد التنفيذ وحفظه قبل أي عملية أخرى
+        // 1. إضافة الطلب لقائمة قيد التنفيذ وحفظه فوراً
         const curActive = getSyncedActiveOrders();
         curActive.unshift(newActiveOrder);
         setSyncedActiveOrders(curActive);
@@ -971,14 +999,14 @@ function checkoutOnWhatsApp() {
             writeGlobalState("expandedOrderIds", expandedSet);
         }
 
-        // 2. تفريغ السلة وتحديث الواجهة والانتقال لتبويب قيد التنفيذ مباشرة
+        // 2. تفريغ السلة والانتقال لتبويب قيد التنفيذ وتحديث الواجهة
         clearCartStateCompletely();
         switchCartOrdersTab("pending");
         updateCartUI();
 
         showSafeToast(`تم تسجيل الطلب ${orderId} في قيد التنفيذ — جاري الإرسال للجدول...`);
 
-        // 3. إرسال البيانات إلى Google Sheets في الخلفية بدون حجب أو إخفاء الطلب
+        // 3. إرسال البيانات تلقائياً إلى Google Sheets
         sendOrderToGoogleSheets(newActiveOrder).then((sheetResult) => {
             if (sheetResult && sheetResult.ok) {
                 newActiveOrder.syncedToSheet = true;
