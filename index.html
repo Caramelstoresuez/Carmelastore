@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>متجر كارامل - Caramel Store | كل قطعة وليها دور</title>
 <meta name="description" content="متجر كارامل - تسوق منتجات متنوعة وعروض مميزة بسهولة عبر واتساب">
-<meta name="theme-color" content="#14110f">
+<meta name="theme-color" content="#110f0d">
 
 <!-- Open Graph / WhatsApp / Facebook -->
 <meta property="og:type" content="website">
@@ -24,13 +24,13 @@
 <meta name="twitter:description" content="متجر كارامل - تسوق منتجات متنوعة وعروض مميزة بسهولة عبر واتساب">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/Caramelstoresuez/Carmelastore/main/compressed_1795766509611.jpeg">
 
-<link rel="icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261202-06">
-<link rel="shortcut icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261202-06">
-<link rel="apple-touch-icon" href="./compressed_1795766509611.jpeg?v=v20261202-06">
-<link rel="manifest" href="./manifest.json?v=v20261202-06">
+<link rel="icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261202-07">
+<link rel="shortcut icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261202-07">
+<link rel="apple-touch-icon" href="./compressed_1795766509611.jpeg?v=v20261202-07">
+<link rel="manifest" href="./manifest.json?v=v20261202-07">
 <script>
 (function() {
-    var v = Date.now();
+    var v = "v20261202-07";
     document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach(function(el) {
         var base = el.getAttribute("href").split("?")[0];
         el.setAttribute("href", base + "?v=" + v);
@@ -43,19 +43,20 @@
 <script>
 (function() {
     try {
-        if (localStorage.getItem("caramel_store_theme_mode_v1") === "dark") {
+        var saved = localStorage.getItem("caramel_store_theme_mode_v1") || localStorage.getItem("caramel_color_mode");
+        if (saved === "dark") {
             document.documentElement.classList.add("boot-dark-root");
-            document.documentElement.style.backgroundColor = "#12100e";
+            document.documentElement.style.backgroundColor = "#110f0d";
         }
     } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="./style.css?v=v20261202-06">
+<link rel="stylesheet" href="./style.css?v=v20261202-07">
 <style>
 .caramel-logo-mark {
     object-fit: cover;
     border-radius: 50%;
-    filter: contrast(1.04) saturate(1.06);
+    filter: contrast(1.03) saturate(1.05);
 }
 .splash-logo-ring .caramel-logo-mark {
     width: 100%;
@@ -100,7 +101,7 @@
 <div class="caramel-splash-screen" id="caramelSplashScreen" aria-label="جاري تحميل متجر كارامل">
     <div class="splash-logo-stage">
         <div class="splash-logo-ring">
-            <img src="./compressed_1795766509611.jpeg?v=v20261202-06" data-brand-logo="1" class="caramel-logo-mark" alt="لوجو متجر كارامل" width="96" height="96" decoding="async">
+            <img src="./compressed_1795766509611.jpeg?v=v20261202-07" data-brand-logo="1" class="caramel-logo-mark" alt="لوجو متجر كارامل" width="92" height="92" decoding="async">
         </div>
     </div>
     <div class="splash-brand-name">CARAMEL STORE</div>
@@ -125,7 +126,7 @@
         </div>
 
         <button type="button" class="logo-pill" onclick="resetHomeFresh()" aria-label="متجر كارامل - الرئيسية">
-            <img src="./compressed_1795766509611.jpeg?v=v20261202-06" data-brand-logo="1" alt="لوجو متجر كارامل" class="header-brand-img caramel-logo-mark" width="34" height="34" decoding="async">
+            <img src="./compressed_1795766509611.jpeg?v=v20261202-07" data-brand-logo="1" alt="لوجو متجر كارامل" class="header-brand-img caramel-logo-mark" width="36" height="36" decoding="async">
             <div class="logo-text-group">
                 <div class="logo">CARAMEL STORE</div>
                 <div class="logo-sub">كل قطعة وليها دور</div>
@@ -359,7 +360,6 @@
     </div>
 
     <div class="cart-drawer-body" id="cartDrawerPagesContainer">
-        <!-- Customer Profile Panel -->
         <div class="my-data-editor-panel is-hidden" id="myDataEditorPanel">
             <div class="my-data-panel-title">بيانات التوصيل والعميل</div>
             <div class="checkout-customer-fields">
@@ -377,7 +377,6 @@
             <button type="button" class="save-profile-panel-btn" onclick="saveCustomerProfileFromPanel()">حفظ بياناتي</button>
         </div>
 
-        <!-- Current Cart Section -->
         <div id="currentCartSection">
             <div class="cart-page-header-row">
                 <span class="cart-page-title">منتجات السلة الجارية</span>
@@ -386,7 +385,6 @@
             <div id="cartItemsContainer"></div>
         </div>
 
-        <!-- Active Pending Orders Section -->
         <div class="is-hidden" id="activeOrdersSection">
             <div class="cart-page-header-row">
                 <span class="cart-page-title">طلبات قيد التنفيذ</span>
@@ -395,7 +393,6 @@
             <div id="activeOrdersContainer"></div>
         </div>
 
-        <!-- Received Orders Section -->
         <div class="is-hidden" id="receivedOrdersSection">
             <div class="cart-page-header-row">
                 <span class="cart-page-title">الأوردرات المستلمة</span>
@@ -556,7 +553,6 @@
         </div>
 
         <div class="merchant-hub-body">
-            <!-- Tab 1: Policies -->
             <div class="merchant-hub-panel" id="merchantTabPolicies">
                 <div class="merchant-cat-filter-row" id="merchantCategoryPills">
                     <button type="button" class="merchant-cat-pill active" data-mcat="appliances" onclick="selectMerchantPolicyCategory('appliances', this)">1. الأجهزة والإلكترونيات</button>
@@ -569,7 +565,6 @@
                 <div class="merchant-policy-box" id="merchantPolicyContent"></div>
             </div>
 
-            <!-- Tab 2: Profit Calculator -->
             <div class="merchant-hub-panel is-hidden" id="merchantTabCalculator">
                 <div class="merchant-calc-grid">
                     <div class="option-group no-margin">
@@ -611,7 +606,6 @@
                 </div>
             </div>
 
-            <!-- Tab 3: Required Data & Join Form -->
             <div class="merchant-hub-panel is-hidden" id="merchantTabJoin">
                 <div class="merchant-steps-card">
                     <div class="merchant-steps-title">البيانات المطلوبة للبدء وعرض منتجاتك:</div>
@@ -699,7 +693,7 @@ function syncSupportWhatsAppLinks() {
 
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", function() {
-        navigator.serviceWorker.register("./sw.js?v=v20261202-06", { scope: "./" })
+        navigator.serviceWorker.register("./sw.js?v=v20261202-07", { scope: "./" })
             .then(function(reg) {
                 if (reg.waiting) {
                     reg.waiting.postMessage({ type: "SKIP_WAITING" });
@@ -719,13 +713,13 @@ if ("serviceWorker" in navigator) {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js" defer></script>
-<script src="./01-config-theme-whatsapp.js?v=v20261202-06" defer></script>
-<script src="./02-catalog-search-ranking.js?v=v20261202-06" defer></script>
-<script src="./03a-feed-search-catalog.js?v=v20261202-06" defer></script>
-<script src="./03b-pricing-cart-orders.js?v=v20261202-06" defer></script>
-<script src="./03c-modals-navigation-push-sync.js?v=v20261202-06" defer></script>
-<script src="./04-modals-merchant-init.js?v=v20261202-06" defer></script>
-<script src="./05-smart-rotation-recommendations.js?v=v20261202-06" defer></script>
-<script src="./store-enhancements.js?v=v20261202-06" defer></script>
+<script src="./01-config-theme-whatsapp.js?v=v20261202-07" defer></script>
+<script src="./02-catalog-search-ranking.js?v=v20261202-07" defer></script>
+<script src="./03a-feed-search-catalog.js?v=v20261202-07" defer></script>
+<script src="./03b-pricing-cart-orders.js?v=v20261202-07" defer></script>
+<script src="./03c-modals-navigation-push-sync.js?v=v20261202-07" defer></script>
+<script src="./04-modals-merchant-init.js?v=v20261202-07" defer></script>
+<script src="./05-smart-rotation-recommendations.js?v=v20261202-07" defer></script>
+<script src="./store-enhancements.js?v=v20261202-07" defer></script>
 </body>
 </html>
