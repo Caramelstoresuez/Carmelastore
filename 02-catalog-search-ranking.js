@@ -1120,6 +1120,7 @@ async function shareStoreApp() {
 
 const CATEGORY_NAMES = {
     all: "الكل",
+    trends: "ترندات",
     home: "المنزل",
     appliances: "الأدوات الكهربائية",
     phones: "الهواتف والإكسسوارات",
@@ -1135,6 +1136,7 @@ const CATEGORY_NAMES = {
 
 const CATEGORY_SUBTITLES = {
     all: "تشكيلة المتجر بالكامل",
+    trends: "أحدث الترندات والمنتجات الرائجة",
     home: "تنظيم، مطبخ، ومفروشات",
     appliances: "أجهزة وأدوات كهربائية منزلية",
     phones: "هواتف، شواحن، وسماعات",
@@ -1150,6 +1152,7 @@ const CATEGORY_SUBTITLES = {
 
 const CATEGORY_THEME_META = {
     all:        { bar: "#e5be96", bg: "rgba(200, 150, 102, 0.18)", stroke: "#c89666" },
+    trends:     { bar: "#f97316", bg: "#ffedd5", stroke: "#ea580c" },
     home:       { bar: "#d4a373", bg: "#faefe3", stroke: "#996738" },
     appliances: { bar: "#38bdf8", bg: "#e0f2fe", stroke: "#0284c7" },
     phones:     { bar: "#818cf8", bg: "#e0e7ff", stroke: "#4338ca" },
@@ -1166,6 +1169,8 @@ const CATEGORY_THEME_META = {
 function buildCategoryGraphicSvg(catKey, customStroke = "") {
     const s = customStroke || (CATEGORY_THEME_META[catKey]?.stroke || "#996738");
     switch (catKey) {
+        case "trends":
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4c1.5 4.2 5.5 6.5 5.5 11.5a5.5 5.5 0 1 1-11 0c0-2.1.9-3.9 2.2-5.4.3 2.1 1.6 3.2 2.8 3.2-.6-3.1-.4-6.1.5-9.3z"></path></svg>`;
         case "appliances":
             return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 4L8 18h8l-2 10 10-14h-8l2-10z"></path></svg>`;
         case "phones":
@@ -1194,7 +1199,7 @@ function buildCategoryGraphicSvg(catKey, customStroke = "") {
 }
 
 function applyCategoryPageMood(category) {
-    const validModes = ["all", "home", "appliances", "phones", "jewelry", "school", "tafse", "kids", "women", "men", "gifts", "perfume"];
+    const validModes = ["all", "trends", "home", "appliances", "phones", "jewelry", "school", "tafse", "kids", "women", "men", "gifts", "perfume"];
     const mode = validModes.includes(category) ? category : "all";
     document.body.className = document.body.className
         .split(/\s+/)
@@ -1252,6 +1257,7 @@ function inferCategorySmartly(rawCat, title = "", desc = "") {
     if (validKeys.includes(normCat)) return normCat;
 
     const catAliases = {
+        "ترندات": "trends", "ترند": "trends", "الترندات": "trends", "الترند": "trends", "trends": "trends", "trend": "trends",
         "المنزل": "home", "منزل": "home", "مطبخ": "home", "ادوات منزليه": "home", "ديكور": "home",
         "الادوات الكهربائيه": "appliances", "ادوات كهربائيه": "appliances", "كهربائيات": "appliances", "اجهزه كهربائيه": "appliances", "كهرباء": "appliances",
         "الهواتف والاكسسوارات": "phones", "هواتف": "phones", "موبايل": "phones", "موبايلات": "phones", "اكسسوارات موبايل": "phones", "شواحن": "phones", "سماعات": "phones",
@@ -1282,11 +1288,12 @@ function inferCategorySmartly(rawCat, title = "", desc = "") {
     return "home";
 }
 
-function inferAdditionalCategoriesSmartly(primaryCat, title = "", desc = "") {
+function inferAdditionalCategoriesSmartly(primaryCat, title = "", desc = "", badge = "", rawCategory = "") {
     const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").toLowerCase());
-    const combined = normFn(`${title} ${desc}`);
+    const combined = normFn(`${rawCategory} ${title} ${desc} ${badge}`);
     const extras = new Set();
     if (primaryCat) extras.add(primaryCat);
+    if (/(ترندات|ترند|trends|trend)/i.test(combined)) extras.add("trends");
     if (/(هديه|هدية|هدايا|بوكس|تغليف)/.test(combined)) extras.add("gifts");
     if (/(شاحن|سماعه|كفر|موبايل|هاتف)/.test(combined)) extras.add("phones");
     if (/(خلاط|مكواه|مكواة|كاتل|غلايه|مروحه|كهربائيه)/.test(combined)) extras.add("appliances");
@@ -1422,7 +1429,10 @@ function normalizeRawJsonProduct(rawItem, index, slugPrefix, fileMerchant, fileS
     normalized.soldOutImages = Array.isArray(rawItem.soldOutImages)
         ? rawItem.soldOutImages.map(u => normalizeProductImageUrl(u)).filter(Boolean)
         : [];
-    normalized.categories = Array.from(new Set([...existingExtraCats, ...inferAdditionalCategoriesSmartly(resolvedCategory, itemTitle, itemDesc)]));
+    if (rawItem.trend === true || rawItem.isTrend === true || String(rawItem.spotlight || "").trim().toLowerCase() === "trends" || String(rawItem.spotlight || "").trim().toLowerCase() === "both") {
+        existingExtraCats.push("trends");
+    }
+    normalized.categories = Array.from(new Set([...existingExtraCats, ...inferAdditionalCategoriesSmartly(resolvedCategory, itemTitle, itemDesc, normalized.badge, rawCategory)]));
     return normalized;
 }
 
