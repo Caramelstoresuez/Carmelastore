@@ -29,7 +29,7 @@ let suppressHistoryStep = false;
 let pushedHistoryDepth = 0;
 let historyTimerId = null;
 
-function scheduleReleaseHistorySuppression(delayMs = 120) {
+function scheduleReleaseHistorySuppression(delayMs = 150) {
     if (historyTimerId) {
         clearTimeout(historyTimerId);
     }
@@ -67,7 +67,7 @@ function removeOverlayState(name) {
         } catch (e) {
             suppressHistoryStep = false;
         }
-        scheduleReleaseHistorySuppression(120);
+        scheduleReleaseHistorySuppression(150);
     }
 }
 
@@ -108,7 +108,7 @@ function closeTopOverlay(fromPopState = false) {
             if (typeof closeConfirmModal === "function") closeConfirmModal(true, true);
         }
     } finally {
-        scheduleReleaseHistorySuppression(120);
+        scheduleReleaseHistorySuppression(150);
     }
     syncBodyScrollLock();
     return true;
@@ -145,8 +145,19 @@ function closeAllOverlays() {
     syncBodyScrollLock();
 }
 
+function syncDrawersBackdrop() {
+    const backdrop = document.getElementById("catsBackdrop");
+    if (!backdrop) return;
+    const anyDrawerOpen = Boolean(
+        document.getElementById("catsDrawer")?.classList.contains("open") ||
+        document.getElementById("merchantsDrawer")?.classList.contains("open")
+    );
+    backdrop.classList.toggle("open", anyDrawerOpen);
+}
+
 function openCart() {
     closeCategoriesDrawer(true);
+    closeMerchantsDrawer(true);
     if (typeof loadCustomerProfileToInputs === "function") loadCustomerProfileToInputs();
     if (typeof updateCartUI === "function") updateCartUI();
     const curTab = readGlobalState("activeCartOrdersTab", "cart");
@@ -159,27 +170,25 @@ function openCart() {
 
 function closeCart(fromPopState = false) {
     document.getElementById("cartDrawer")?.classList.remove("open");
-    if (!document.getElementById("catsDrawer")?.classList.contains("open")) {
-        document.getElementById("cartBackdrop")?.classList.remove("open");
-    }
+    document.getElementById("cartBackdrop")?.classList.remove("open");
+    syncDrawersBackdrop();
     syncBodyScrollLock();
     if (!fromPopState) removeOverlayState("cart");
 }
 
 function openCategoriesDrawer() {
     closeCart(true);
+    closeMerchantsDrawer(true);
     if (typeof renderSideCategoriesList === "function") renderSideCategoriesList();
     document.getElementById("catsDrawer")?.classList.add("open");
-    document.getElementById("catsBackdrop")?.classList.add("open");
+    syncDrawersBackdrop();
     syncBodyScrollLock();
     pushOverlayState("cats");
 }
 
 function closeCategoriesDrawer(fromPopState = false) {
     document.getElementById("catsDrawer")?.classList.remove("open");
-    if (!document.getElementById("cartDrawer")?.classList.contains("open")) {
-        document.getElementById("catsBackdrop")?.classList.remove("open");
-    }
+    syncDrawersBackdrop();
     syncBodyScrollLock();
     if (!fromPopState) removeOverlayState("cats");
 }
@@ -189,17 +198,14 @@ function openMerchantsDrawer() {
     closeCategoriesDrawer(true);
     if (typeof renderSideMerchantsList === "function") renderSideMerchantsList();
     document.getElementById("merchantsDrawer")?.classList.add("open");
-    document.getElementById("catsBackdrop")?.classList.add("open");
+    syncDrawersBackdrop();
     syncBodyScrollLock();
     pushOverlayState("merchants");
 }
 
 function closeMerchantsDrawer(fromPopState = false) {
     document.getElementById("merchantsDrawer")?.classList.remove("open");
-    if (!document.getElementById("cartDrawer")?.classList.contains("open") &&
-        !document.getElementById("catsDrawer")?.classList.contains("open")) {
-        document.getElementById("catsBackdrop")?.classList.remove("open");
-    }
+    syncDrawersBackdrop();
     syncBodyScrollLock();
     if (!fromPopState) removeOverlayState("merchants");
 }
@@ -226,14 +232,18 @@ function syncPreviewGalleryUI() {
     const currentSrc = imgs[idx] || "";
 
     const previewProduct = prods.find(p => p.id === pState.productId);
-    const isMainSoldOut = safeIsProductImageSoldOut(previewProduct, currentSrc);
+    const isMainSoldOut = typeof safeIsProductImageSoldOut === "function"
+        ? safeIsProductImageSoldOut(previewProduct, currentSrc)
+        : false;
 
     if (modalImg && currentSrc) {
         modalImg.style.opacity = "1";
         modalImg.removeAttribute("data-broken");
         modalImg.setAttribute("data-retry-step", "0");
         modalImg.src = currentSrc;
-        safeSyncSoldOutOverlay(modalImg, isMainSoldOut);
+        if (typeof safeSyncSoldOutOverlay === "function") {
+            safeSyncSoldOutOverlay(modalImg, isMainSoldOut);
+        }
     }
 
     const hasMany = imgs.length > 1;
@@ -247,7 +257,9 @@ function syncPreviewGalleryUI() {
         } else {
             thumbsRow.classList.remove("is-hidden");
             thumbsRow.innerHTML = imgs.map((u, i) => {
-                const thumbSoldOut = safeIsProductImageSoldOut(previewProduct, u);
+                const thumbSoldOut = typeof safeIsProductImageSoldOut === "function"
+                    ? safeIsProductImageSoldOut(previewProduct, u)
+                    : false;
                 return `
                 <button type="button" class="preview-thumb-btn ${i === idx ? "active" : ""} ${thumbSoldOut ? "is-soldout" : ""}" onclick="selectPreviewThumb(${i}, event)" aria-label="صورة ${i + 1}">
                     <span class="media-soldout-wrap ${thumbSoldOut ? "is-soldout" : ""}">
@@ -389,7 +401,8 @@ function openImageModal(src, productId = "") {
         if (merchantChipEl) merchantChipEl.classList.add("is-hidden");
         if (relatedSection) relatedSection.classList.add("is-hidden");
         if (addBtn) addBtn.onclick = () => closeImageModal();
-        if (waBtn) waBtn.href = `https://wa.me/${getSafeWhatsAppNumber()}`;
+        const fallbackWaNum = typeof getSafeWhatsAppNumber === "function" ? getSafeWhatsAppNumber() : "201055436305";
+        if (waBtn) waBtn.href = `https://wa.me/${fallbackWaNum}`;
     }
 
     modal.classList.add("open");
@@ -409,7 +422,9 @@ function syncOptionModalPriceDisplay(product) {
     if (!priceEl || !product) return;
     const pendingOpt = readGlobalState("pendingOptionSelection", {});
     const qty = Math.max(1, Number(pendingOpt.qty) || 1);
-    const totalLine = computeLineTotalForItem(product, pendingOpt.selectedSize, qty);
+    const totalLine = typeof computeLineTotalForItem === "function"
+        ? computeLineTotalForItem(product, pendingOpt.selectedSize, qty)
+        : (Number(product.price) || 0) * qty;
     const effectiveUnit = totalLine / qty;
     pendingOpt.currentPrice = Number(effectiveUnit.toFixed(2));
     writeGlobalState("pendingOptionSelection", pendingOpt);
@@ -425,13 +440,17 @@ function syncOptionModalGallery(product) {
     const thumbsRow = document.getElementById("optionModalThumbsRow");
     const pendingOpt = readGlobalState("pendingOptionSelection", {});
     const currentSrc = normalizeProductImageUrl(pendingOpt.selectedImg) || imgs[0] || "";
-    const isCurrentSoldOut = safeIsProductImageSoldOut(product, currentSrc);
+    const isCurrentSoldOut = typeof safeIsProductImageSoldOut === "function"
+        ? safeIsProductImageSoldOut(product, currentSrc)
+        : false;
 
     if (imgEl && currentSrc) {
         imgEl.style.opacity = "1";
         imgEl.removeAttribute("data-broken");
         imgEl.src = currentSrc;
-        safeSyncSoldOutOverlay(imgEl, isCurrentSoldOut);
+        if (typeof safeSyncSoldOutOverlay === "function") {
+            safeSyncSoldOutOverlay(imgEl, isCurrentSoldOut);
+        }
     }
 
     if (thumbsRow) {
@@ -441,7 +460,9 @@ function syncOptionModalGallery(product) {
         } else {
             thumbsRow.classList.remove("is-hidden");
             thumbsRow.innerHTML = imgs.map((u, idx) => {
-                const thumbSoldOut = safeIsProductImageSoldOut(product, u);
+                const thumbSoldOut = typeof safeIsProductImageSoldOut === "function"
+                    ? safeIsProductImageSoldOut(product, u)
+                    : false;
                 return `
                 <button type="button" class="preview-thumb-btn ${u === currentSrc ? "active" : ""} ${thumbSoldOut ? "is-soldout" : ""}" onclick="selectOptionModalThumb(${idx})" aria-label="صورة ${idx + 1}">
                     <span class="media-soldout-wrap ${thumbSoldOut ? "is-soldout" : ""}">
@@ -499,9 +520,13 @@ function handleAddOrSelectOptions(productId, clickedBtnId, sourceBtnEl = null, p
         return;
     }
 
-    const defaultSize = (variantCfg.sizes && variantCfg.sizes.length) ? resolveSizeOptionLabel(variantCfg.sizes[0]) : "";
+    const defaultSize = (variantCfg.sizes && variantCfg.sizes.length)
+        ? (typeof resolveSizeOptionLabel === "function" ? resolveSizeOptionLabel(variantCfg.sizes[0]) : String(variantCfg.sizes[0]))
+        : "";
     const defaultColor = (variantCfg.colors && variantCfg.colors.length) ? variantCfg.colors[0] : "";
-    const initialUnitPrice = resolveUnitPriceWithVariant(product, defaultSize);
+    const initialUnitPrice = typeof resolveUnitPriceWithVariant === "function"
+        ? resolveUnitPriceWithVariant(product, defaultSize)
+        : (Number(product.price) || 0);
     writeGlobalState("pendingOptionSelection", {
         productId: product.id,
         clickedBtnId,
@@ -526,7 +551,7 @@ function handleAddOrSelectOptions(productId, clickedBtnId, sourceBtnEl = null, p
         if (sizeLabelEl) sizeLabelEl.textContent = variantCfg.sizeHeading || (typeof resolveProductOptionHeading === "function" ? resolveProductOptionHeading(product) : "المقاس / النوع");
         sizeGroup.classList.remove("is-hidden");
         sizePills.innerHTML = variantCfg.sizes.map((sz, idx) => {
-            const label = resolveSizeOptionLabel(sz);
+            const label = typeof resolveSizeOptionLabel === "function" ? resolveSizeOptionLabel(sz) : String(sz);
             return `<button type="button" class="option-pill-btn ${idx === 0 ? "selected" : ""}" onclick="selectOptionPill('size', '${escapeHtmlAttr(label)}', this)">${escapeHtmlAttr(label)}</button>`;
         }).join("");
     } else sizeGroup.classList.add("is-hidden");
