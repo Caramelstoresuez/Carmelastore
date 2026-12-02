@@ -1921,3 +1921,36 @@ function getCartItemLineTotal(item) {
     }
     return Number(((Number(item.price) || 0) * safeQty).toFixed(2));
 }
+
+function scheduleCatalogBootLoad() {
+    const runBoot = () => {
+        if (typeof window.__caramelCatalogBootStarted === "boolean" && window.__caramelCatalogBootStarted) {
+            return;
+        }
+        if (Array.isArray(window.PRODUCTS) && window.PRODUCTS.length > 0 && window.isLoadingJsonProducts === false) {
+            return;
+        }
+        window.__caramelCatalogBootStarted = true;
+        Promise.resolve()
+            .then(() => loadMerchantProductsFromJson(false))
+            .catch(() => {
+                window.__caramelCatalogBootStarted = false;
+            });
+    };
+
+    if (typeof document !== "undefined") {
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", () => setTimeout(runBoot, 30), { once: true });
+        } else {
+            setTimeout(runBoot, 30);
+        }
+        window.addEventListener("load", () => {
+            if (!Array.isArray(window.PRODUCTS) || window.PRODUCTS.length === 0) {
+                window.__caramelCatalogBootStarted = false;
+                runBoot();
+            }
+        }, { once: true });
+    }
+}
+
+scheduleCatalogBootLoad();
