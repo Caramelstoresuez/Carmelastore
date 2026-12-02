@@ -4,7 +4,7 @@
 
 // إرسال الطلبات تلقائياً إلى Google Sheets عند تأكيد الأوردر بدون فتح واتساب تلقائياً
 const OWNER_WHATSAPP_NUMBER = "201055436305";
-const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzdRbUQoo2arDZswKlgaByznjFuP51WfOr5rrTz3fDs-Y7o8fnu93VgB1C7wBDyFHY/exec";
+const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbys300J0BuGA3pM3QiQMy-UKx8ut8pA4bwgYCmes-fcTai_x_Atz3QLwDgOULjabS6M/exec";
 
 const CART_STORAGE_KEY_SAFE = (typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim())
     ? CART_STORAGE_KEY.trim()
@@ -27,6 +27,8 @@ let cart = [];
 let activeOrders = [];
 let receivedOrders = [];
 let isCheckoutSubmitting = false;
+let isSyncingPendingOrders = false;
+const syncingOrderIds = new Set();
 
 if (typeof readGlobalState !== "function") {
     function readGlobalState(name, fallback) {
@@ -202,9 +204,12 @@ function getOwnerWhatsAppTargetNumber() {
 }
 
 function getOrdersGoogleSheetsWebhookUrl() {
+    if (DEFAULT_ORDERS_SHEET_WEBHOOK_URL && DEFAULT_ORDERS_SHEET_WEBHOOK_URL.trim()) {
+        return DEFAULT_ORDERS_SHEET_WEBHOOK_URL.trim();
+    }
     if (typeof resolveOrderWebhookUrl === "function") {
         const resolved = resolveOrderWebhookUrl();
-        if (resolved) return resolved;
+        if (resolved) return String(resolved).trim();
     }
     if (typeof GOOGLE_SHEETS_ORDER_WEBHOOK_URL === "string" && GOOGLE_SHEETS_ORDER_WEBHOOK_URL.trim()) {
         return GOOGLE_SHEETS_ORDER_WEBHOOK_URL.trim();
@@ -212,7 +217,7 @@ function getOrdersGoogleSheetsWebhookUrl() {
     if (typeof CARAMEL_BRAND_CONFIG === "object" && CARAMEL_BRAND_CONFIG?.orderWebhookUrl) {
         return String(CARAMEL_BRAND_CONFIG.orderWebhookUrl).trim();
     }
-    return DEFAULT_ORDERS_SHEET_WEBHOOK_URL;
+    return "";
 }
 
 function openWhatsAppUrlDirect(url) {
@@ -457,6 +462,10 @@ function switchCartOrdersTab(tabName) {
     try { renderActiveOrdersSection(); } catch (e) { console.error(e); }
     try { renderReceivedOrdersSection(); } catch (e) { console.error(e); }
 
+    if (nextTab === "pending") {
+        retryUnsyncedActiveOrders({ silent: true });
+    }
+
     syncCartTabFooterVisibility();
 }
 
@@ -482,7 +491,10 @@ function renderActiveOrdersSection() {
         const items = Array.isArray(order.items) ? order.items : [];
         const totalPieces = items.reduce((s, it) => s + (Math.max(1, Number(it.qty) || 1)), 0);
         const totalAmount = items.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
-        const syncBadge = order.syncedToSheet ? "✓ تم الإرسال للجدول" : "⏳ بانتظار المزامنة";
+        const isSyncing = syncingOrderIds.has(String(order.orderId));
+        const syncBadge = order.syncedToSheet
+            ? "✓ تم الإرسال للجدول"
+            : (isSyncing ? "🔄 جاري الإرسال للجدول..." : "⏳ بانتظار المزامنة");
 
         const itemsHtml = items.map(it => {
             const qty = Math.max(1, Number(it.qty) || 1);
@@ -494,6 +506,10 @@ function renderActiveOrdersSection() {
                 </div>
             `;
         }).join("");
+
+        const retryBtnHtml = !order.syncedToSheet
+            ? `<button type="button" class="btn-secondary" style="padding:6px 10px;border-radius:8px;cursor:pointer;" onclick="retrySingleOrderSync('${escapeAttrSafe(order.orderId)}')">${isSyncing ? "جاري الإرسال..." : "إعادة إرسال للجدول"}</button>`
+            : "";
 
         return `
             <div class="order-card" data-order-id="${escapeAttrSafe(order.orderId)}" style="border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px;margin-bottom:12px;background:rgba(255,255,255,.03);">
@@ -512,7 +528,10 @@ function renderActiveOrdersSection() {
                 <div class="order-items-box" style="margin-bottom:10px;">${itemsHtml}</div>
                 <div class="order-card-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:6px;">
                     <span>الإجمالي (${totalPieces} قطعة): <strong>${fmtPrice(totalAmount)} جنيه</strong></span>
-                    <button type="button" class="btn-secondary" style="padding:6px 12px;border-radius:8px;cursor:pointer;" onclick="sendOrderToWhatsAppById('${escapeAttrSafe(order.orderId)}')">إرسال واتساب</button>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        ${retryBtnHtml}
+                        <button type="button" class="btn-secondary" style="padding:6px 12px;border-radius:8px;cursor:pointer;" onclick="sendOrderToWhatsAppById('${escapeAttrSafe(order.orderId)}')">إرسال واتساب</button>
+                    </div>
                 </div>
             </div>
         `;
@@ -954,11 +973,21 @@ function buildOrderSheetPayload(orderData) {
     };
 }
 
-function sendOrderToGoogleSheets(orderData) {
+function sendOrderToGoogleSheets(orderOrId) {
+    const orderData = (typeof orderOrId === "string")
+        ? getSyncedActiveOrders().find(o => String(o.orderId) === String(orderOrId))
+        : orderOrId;
+
     const webhookUrl = getOrdersGoogleSheetsWebhookUrl();
     if (!webhookUrl || !orderData) {
         return Promise.resolve({ ok: false, error: "missing_webhook_or_order" });
     }
+
+    const orderKey = String(orderData.orderId || "");
+    if (orderKey && syncingOrderIds.has(orderKey)) {
+        return Promise.resolve({ ok: false, error: "already_syncing" });
+    }
+    if (orderKey) syncingOrderIds.add(orderKey);
 
     const payload = buildOrderSheetPayload(orderData);
     const params = new URLSearchParams();
@@ -988,8 +1017,67 @@ function sendOrderToGoogleSheets(orderData) {
             "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
         },
         body: params.toString()
-    }).then(() => ({ ok: true, method: "fetch_form_params" }))
-      .catch((err) => ({ ok: false, error: String(err?.message || err) }));
+    })
+        .then(() => {
+            orderData.syncedToSheet = true;
+            orderData.lastSyncAt = new Date().toISOString();
+            saveActiveOrders();
+            return { ok: true, method: "fetch_form_params" };
+        })
+        .catch((err) => ({ ok: false, error: String(err?.message || err) }))
+        .finally(() => {
+            if (orderKey) syncingOrderIds.delete(orderKey);
+        });
+}
+
+async function retrySingleOrderSync(orderId) {
+    const order = getSyncedActiveOrders().find(o => String(o.orderId) === String(orderId));
+    if (!order) {
+        showSafeToast("لم يتم العثور على الطلب");
+        return;
+    }
+    renderActiveOrdersSection();
+    const res = await sendOrderToGoogleSheets(order);
+    renderActiveOrdersSection();
+    if (res && res.ok) {
+        showSafeToast(`تم إرسال الطلب ${order.orderId} إلى الجدول بنجاح ✓`);
+    } else {
+        showSafeToast(`تعذر إرسال الطلب ${order.orderId} — تحقق من الاتصال`);
+    }
+}
+
+async function retryUnsyncedActiveOrders(options = {}) {
+    const silent = Boolean(options?.silent);
+    if (isSyncingPendingOrders) return { attempted: 0, synced: 0 };
+
+    const pendingOrders = getSyncedActiveOrders().filter(o => o && o.orderId && !o.syncedToSheet);
+    if (!pendingOrders.length) {
+        if (!silent) showSafeToast("جميع الطلبات قيد التنفيذ مرسلة بالفعل ✓");
+        return { attempted: 0, synced: 0 };
+    }
+
+    isSyncingPendingOrders = true;
+    renderActiveOrdersSection();
+
+    let syncedCount = 0;
+    try {
+        for (const order of pendingOrders) {
+            const res = await sendOrderToGoogleSheets(order);
+            if (res && res.ok) syncedCount += 1;
+        }
+    } finally {
+        isSyncingPendingOrders = false;
+        saveActiveOrders();
+        renderActiveOrdersSection();
+    }
+
+    if (syncedCount > 0 && !silent) {
+        showSafeToast(`تم إرسال ${syncedCount} طلب معلق إلى الجدول بنجاح ✓`);
+    } else if (syncedCount === 0 && !silent) {
+        showSafeToast("تعذر إرسال الطلبات المعلقة الآن — حاول مرة أخرى");
+    }
+
+    return { attempted: pendingOrders.length, synced: syncedCount };
 }
 
 function checkoutOnWhatsApp(event) {
@@ -1107,16 +1195,16 @@ function checkoutOnWhatsApp(event) {
 
         showSafeToast(`تم تسجيل الطلب ${orderId} في قيد التنفيذ — جاري الإرسال للجدول...`);
 
-        // 3. إرسال البيانات تلقائياً إلى Google Sheets
+        // 3. إرسال البيانات تلقائياً إلى Google Sheets + محاولة إرسال أي طلبات سابقة معلقة
         sendOrderToGoogleSheets(newActiveOrder).then((sheetResult) => {
             if (sheetResult && sheetResult.ok) {
-                newActiveOrder.syncedToSheet = true;
-                saveActiveOrders();
                 renderActiveOrdersSection();
                 showSafeToast(`تم إرسال الطلب ${orderId} إلى الجدول بنجاح ✓`);
             } else {
+                renderActiveOrdersSection();
                 showSafeToast(`الطلب ${orderId} محفوظ في قيد التنفيذ — تحقق من اتصال الإنترنت أو إعدادات السكربت`);
             }
+            retryUnsyncedActiveOrders({ silent: true });
         }).catch((err) => {
             console.error("[Sheet Send Error]:", err);
         });
@@ -1136,3 +1224,14 @@ function openWhatsAppChatDirect() {
 }
 
 syncOrdersBadgesCount();
+
+if (typeof window !== "undefined") {
+    window.addEventListener("load", () => {
+        setTimeout(() => {
+            retryUnsyncedActiveOrders({ silent: true });
+        }, 800);
+    });
+    window.addEventListener("online", () => {
+        retryUnsyncedActiveOrders({ silent: true });
+    });
+}
