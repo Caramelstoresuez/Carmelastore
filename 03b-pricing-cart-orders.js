@@ -3,7 +3,7 @@
 // ============================================================================
 
 const OWNER_WHATSAPP_NUMBER = "201055436305";
-const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbz7M-NpTX_Z5kMWzMtQ65aAPXLw7JiQhOU13_0LV9WnA8JRr5Lj4LuruRF2W43E5CdTmA/exec";
+const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxPKcWuIWes8uSNxMpOnOBPRZcasUlo2c-YBvRQS0FOuEKFAoHODM2m1JEFZygbWenRig/exec";
 
 const CART_STORAGE_KEY_SAFE = (typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim())
     ? CART_STORAGE_KEY.trim()
@@ -1459,7 +1459,7 @@ function buildOrderSheetPayload(orderData) {
 
 function sendOrderToGoogleSheets(orderOrId) {
     const orderData = (typeof orderOrId === "string")
-        ? getSyncedActiveOrders().find(o => String(o.orderId) === String(orderOrId))
+        ? getSyncedActiveOrders().find(o => String(o.orderId) === String(orderId))
         : orderOrId;
 
     const webhookUrl = getOrdersGoogleSheetsWebhookUrl();
@@ -1481,6 +1481,7 @@ function sendOrderToGoogleSheets(orderOrId) {
         }
     });
 
+    const bodyString = params.toString();
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
 
@@ -1493,7 +1494,7 @@ function sendOrderToGoogleSheets(orderOrId) {
         headers: {
             "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
         },
-        body: params.toString()
+        body: bodyString
     })
         .then(() => {
             orderData.syncedToSheet = true;
@@ -1503,6 +1504,20 @@ function sendOrderToGoogleSheets(orderOrId) {
             return { ok: true, method: "fetch_form_params" };
         })
         .catch((err) => {
+            try {
+                if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+                    const blob = new Blob([bodyString], { type: "application/x-www-form-urlencoded;charset=UTF-8" });
+                    const sent = navigator.sendBeacon(webhookUrl, blob);
+                    if (sent) {
+                        orderData.syncedToSheet = true;
+                        orderData.sheetError = "";
+                        orderData.lastSyncAt = new Date().toISOString();
+                        saveActiveOrders();
+                        return { ok: true, method: "send_beacon" };
+                    }
+                }
+            } catch (_) {}
+
             const errMsg = String(err?.message || err || "network_error");
             orderData.syncedToSheet = false;
             orderData.sheetError = errMsg;
@@ -1513,6 +1528,31 @@ function sendOrderToGoogleSheets(orderOrId) {
             if (timeoutId) clearTimeout(timeoutId);
             if (orderKey) syncingOrderIds.delete(orderKey);
         });
+}
+
+async function testOrderWebhookNow() {
+    const sampleOrder = {
+        orderId: "TEST-" + Math.floor(1000 + Math.random() * 9000),
+        createdAtText: new Date().toLocaleString("ar-EG"),
+        stage: "confirmed",
+        customerName: "اختبار متجر كارامل",
+        customerPhone: "01000000000",
+        customerAddress: "السويس - اختبار",
+        locationUrl: "",
+        items: [
+            {
+                id: "test-1",
+                title: "منتج تجريبي",
+                merchant: "متجر كارامل",
+                qty: 1,
+                price: 100
+            }
+        ]
+    };
+    const res = await sendOrderToGoogleSheets(sampleOrder);
+    console.log("Webhook Test Result:", res);
+    showSafeToast(res && res.ok ? "تم إرسال طلب الاختبار — راجع الجوجل شيت ✓" : "فشل إرسال طلب الاختبار");
+    return res;
 }
 
 async function retrySingleOrderSync(orderId) {
