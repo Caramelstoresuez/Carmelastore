@@ -1,5 +1,5 @@
 /* ============================================================================
-   CARAMEL STORE - STYLESHEET (UPDATED: 2026-12-01)
+   CARAMEL STORE - STYLESHEET (UPDATED: 2026-12-02)
    ============================================================================ */
 
 html.boot-dark-root {
@@ -90,7 +90,6 @@ body.modal-open {
 .is-hidden { display: none !important; }
 .img-hidden { display: none !important; }
 
-/* Scroll progress bar */
 .scroll-progress-track {
     position: fixed;
     top: 0;
@@ -108,7 +107,6 @@ body.modal-open {
     transition: width 0.1s linear;
 }
 
-/* Splash Screen */
 .caramel-splash-screen {
     position: fixed;
     inset: 0;
@@ -221,7 +219,6 @@ body.modal-open {
     text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
 }
 
-/* Header */
 .top-app-bar {
     position: sticky;
     top: 0;
@@ -343,7 +340,6 @@ body.modal-open {
 }
 .install-app-btn.visible { display: inline-flex; }
 
-/* Collapsible Search */
 .collapsible-search-wrap {
     max-height: 0;
     opacity: 0;
@@ -429,7 +425,6 @@ body.modal-open {
     cursor: pointer;
 }
 
-/* Quick Top Category Tabs */
 .quick-top-tabs {
     position: sticky;
     top: var(--header-offset, 50px);
@@ -480,7 +475,6 @@ body.dark-theme .quick-top-tabs {
 }
 .quick-tab-icon svg { width: 100%; height: 100%; }
 
-/* Sticky Price Bar */
 .sticky-price-bar {
     display: flex;
     align-items: center;
@@ -526,14 +520,12 @@ body.dark-theme .price-chip-btn.active {
     border-color: var(--caramel);
 }
 
-/* Main Container */
 .container {
     max-width: 1220px;
     margin: 0 auto;
     padding: 10px 12px 16px;
 }
 
-/* Service Strip */
 .payment-service-strip {
     display: flex;
     align-items: center;
@@ -605,7 +597,6 @@ body.dark-theme .promo-cs-link { color: #4ade80; }
 }
 body.dark-theme .promo-special-link { color: var(--caramel-light); }
 
-/* Append Order Banner */
 .append-mode-banner {
     display: flex;
     align-items: center;
@@ -632,7 +623,6 @@ body.dark-theme .promo-special-link { color: var(--caramel-light); }
 .append-open-cart-btn { background: #d97706; color: #fff; }
 .append-cancel-btn { background: rgba(120, 53, 15, 0.12); color: #78350f; }
 
-/* Dual Spotlight Row */
 .dual-spotlight-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -718,7 +708,6 @@ body.dark-theme .promo-special-link { color: var(--caramel-light); }
 }
 .showcase-dot.active { background: #fff; width: 13px; border-radius: 999px; }
 
-/* Feed Controls Row */
 .feed-controls-row {
     display: flex;
     align-items: center;
@@ -765,7 +754,6 @@ body.dark-theme .promo-special-link { color: var(--caramel-light); }
     outline: none;
 }
 
-/* Search Summary */
 .search-results-summary-bar {
     display: none;
     align-items: center;
@@ -791,7 +779,6 @@ body.dark-theme .promo-special-link { color: var(--caramel-light); }
     cursor: pointer;
 }
 
-/* Section Heading */
 .section-heading {
     display: flex;
     align-items: center;
@@ -811,7 +798,6 @@ body.dark-theme .promo-special-link { color: var(--caramel-light); }
 }
 body.dark-theme .smart-tag { color: var(--caramel-light); }
 
-/* Products Grid */
 .products-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1090,7 +1076,6 @@ body.dark-theme .product-price { color: var(--caramel-light); }
 }
 body.dark-theme .direct-wa-link { color: #4ade80; }
 
-/* Sold Out States */
 .media-soldout-wrap {
     position: relative;
     display: block;
@@ -1131,7 +1116,6 @@ body.dark-theme .direct-wa-link { color: #4ade80; }
     transform: none !important;
 }
 
-/* Skeletons */
 .skeleton-card { pointer-events: none; }
 .skeleton-shimmer {
     background: linear-gradient(90deg, rgba(128,128,128,0.1) 25%, rgba(128,128,128,0.22) 50%, rgba(128,128,128,0.1) 75%);
@@ -1147,7 +1131,6 @@ body.dark-theme .direct-wa-link { color: #4ade80; }
 .h-14 { height: 14px; } .h-18 { height: 18px; } .h-12 { height: 12px; } .h-34 { height: 34px; }
 .mt-6 { margin-top: 6px; } .mt-10 { margin-top: 10px; } .rounded-12 { border-radius: 12px; }
 
-/* Empty State */
 .empty-state-box {
     grid-column: 1 / -1;
     text-align: center;
@@ -1159,7 +1142,6 @@ body.dark-theme .direct-wa-link { color: #4ade80; }
 .empty-state-msg { font-size: 0.88rem; font-weight: 700; margin-bottom: 12px; }
 .empty-state-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
-/* Continuation Section */
 .continuation-after-section { margin-top: 22px; }
 .continuation-after-header {
     display: flex;
@@ -1196,7 +1178,6 @@ body.dark-theme .direct-wa-link { color: #4ade80; }
     padding: 16px 8px;
 }
 
-/* Floating Push & Back To Top */
 .floating-notification-pill {
     position: fixed;
     left: 14px;
@@ -1254,7 +1235,6 @@ body.dark-theme .direct-wa-link { color: #4ade80; }
 .back-to-top-fab.visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
 .back-to-top-fab svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.3; }
 
-/* Bottom Navigation Bar */
 .bottom-nav-bar {
     position: fixed;
     bottom: 0;
@@ -1608,7 +1588,6 @@ body.dark-theme .cart-item-price { color: var(--caramel-light); }
     font-size: 0.72rem;
 }
 
-/* Order Accordions */
 .order-accordion-card {
     background: var(--surface-soft);
     border: 1px solid var(--border-subtle);
@@ -1751,7 +1730,6 @@ body.dark-theme .order-id-code { color: var(--caramel-light); }
     cursor: pointer;
 }
 
-/* Cart Footer */
 .cart-footer {
     padding: 10px 12px 12px;
     border-top: 1px solid var(--border-subtle);
@@ -1852,12 +1830,18 @@ body.dark-theme .copy-order-summary-btn { color: var(--caramel-light); }
     font-family: 'Cairo', sans-serif;
     text-align: right;
     cursor: pointer;
+    transition: transform 0.16s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+.clean-cat-tile:hover {
+    transform: translateY(-1px);
+    border-color: var(--border-gold);
 }
 .clean-cat-tile.active {
     border-color: var(--accent);
     background: var(--accent-tint);
+    box-shadow: 0 6px 14px -8px var(--accent-glow);
 }
-.clean-cat-top-row { display: flex; align-items: center; gap: 7px; }
+.clean-cat-top-row { display: flex; align-items: center; gap: 7px; width: 100%; }
 .clean-cat-icon-badge {
     width: 28px;
     height: 28px;
@@ -1865,9 +1849,10 @@ body.dark-theme .copy-order-summary-btn { color: var(--caramel-light); }
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
 }
 .clean-cat-icon-badge svg { width: 17px; height: 17px; }
-.clean-cat-label { font-size: 0.8rem; font-weight: 800; }
+.clean-cat-label { font-size: 0.78rem; font-weight: 800; line-height: 1.25; }
 .clean-cat-desc { font-size: 0.66rem; color: var(--text-muted); line-height: 1.25; }
 
 /* Modals */
@@ -2059,7 +2044,6 @@ body.dark-theme .preview-main-price { color: var(--caramel-light); }
     justify-content: center;
 }
 
-/* Option Modal */
 .option-modal-card {
     position: relative;
     width: min(420px, 100%);
@@ -2142,7 +2126,6 @@ body.dark-theme .option-modal-price { color: var(--caramel-light); }
     cursor: pointer;
 }
 
-/* Service & Confirm Modals */
 .service-info-modal-card, .confirm-modal-card {
     position: relative;
     width: min(380px, 100%);
@@ -2185,7 +2168,6 @@ body.dark-theme .option-modal-price { color: var(--caramel-light); }
     cursor: pointer;
 }
 
-/* Toast */
 .caramel-toast {
     position: fixed;
     left: 50%;
@@ -2206,7 +2188,6 @@ body.dark-theme .option-modal-price { color: var(--caramel-light); }
 }
 .caramel-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-/* Become a Merchant Button & Modal */
 @keyframes merchantPulseBeat {
     0% {
         transform: scale(1);
@@ -2258,7 +2239,6 @@ body.dark-theme .option-modal-price { color: var(--caramel-light); }
     color: #ffffff;
 }
 
-/* Brand Logo & Utility Classes */
 .caramel-logo-mark {
     object-fit: cover;
     border-radius: 50%;
@@ -2273,7 +2253,6 @@ body.dark-theme .option-modal-price { color: var(--caramel-light); }
     margin: 0 !important;
 }
 
-/* Merchant Hub Modal (Policies, Calculator, Onboarding) */
 .merchant-hub-card {
     width: min(500px, 100%);
     padding: 16px;
@@ -2461,10 +2440,7 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     font-weight: 800;
 }
 
-/* ============================================================================
-   CARAMEL STORE - UPGRADED MERCHANT STOREFRONT STYLES (CSS)
-   ============================================================================ */
-
+/* Upgraded Merchant Storefront Styles */
 #activeMerchantBanner {
     --merchant-accent: #c89666;
     position: relative;
@@ -2491,7 +2467,6 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* Transparent merchant logo watermark inside description box */
 #activeMerchantBanner::after {
     content: "";
     position: absolute;
@@ -2745,12 +2720,10 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
     color: #ffffff;
 }
 
-/* Cleaner cards inside an active merchant storefront */
 body.merchant-storefront-mode .product-card .product-merchant-row {
     display: none;
 }
 
-/* Dark theme support */
 body.dark-theme #activeMerchantBanner,
 html.boot-dark-root #activeMerchantBanner {
     background:
@@ -2855,9 +2828,6 @@ html.boot-dark-root .merchant-inner-cat-btn.active {
     }
 }
 
-/* ============================================================================
-   ACCESSIBILITY & REDUCED MOTION SAFEGUARDS
-   ============================================================================ */
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
