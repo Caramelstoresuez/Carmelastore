@@ -2,7 +2,7 @@
 // MODULE 1: CONFIG, BRANDING, THEME & WHATSAPP DEEP-LINKS (UPDATED: 2026-12-02)
 // ============================================================================
 
-const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201000000000";
+const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201055439305";
 
 const CARAMEL_BRAND_CONFIG = Object.freeze({
     brandName: "كارامل ستور",
@@ -13,7 +13,7 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
     versionTag: "v20261202-02",
-    defaultDeepLinkTimeoutMs: 2000,
+    defaultDeepLinkTimeoutMs: 1400,
     maxMessageLength: 3800
 });
 
@@ -57,37 +57,33 @@ function applyCaramelThemeTokens(customTokens = {}) {
     });
 }
 
-function resolveDefaultWhatsAppNumber() {
-    const globalWa = (typeof globalThis !== "undefined" && typeof globalThis.WHATSAPP_NUMBER === "string")
-        ? globalThis.WHATSAPP_NUMBER
-        : "";
-    if (globalWa && globalWa.trim()) {
-        const cleaned = globalWa.replace(/\D/g, "");
-        if (cleaned) return cleaned;
-    }
-    if (typeof window !== "undefined") {
-        if (typeof window.WHATSAPP_NUMBER === "string" && window.WHATSAPP_NUMBER.trim()) {
-            const cleaned = window.WHATSAPP_NUMBER.replace(/\D/g, "");
-            if (cleaned) return cleaned;
-        }
-        if (window.CARAMEL_CONFIG && typeof window.CARAMEL_CONFIG.whatsappNumber === "string" && window.CARAMEL_CONFIG.whatsappNumber.trim()) {
-            const cleaned = window.CARAMEL_CONFIG.whatsappNumber.replace(/\D/g, "");
-            if (cleaned) return cleaned;
-        }
-    }
-    return DEFAULT_WHATSAPP_FALLBACK_NUMBER;
-}
-
 function sanitizePhoneNumber(rawPhone) {
     const digits = String(rawPhone || "").replace(/\D/g, "");
     if (!digits) return "";
-    // Strip leading international 00 prefix (e.g., 00201xxxxxxxxx -> 201xxxxxxxxx)
     const normalized = digits.startsWith("00") && digits.length > 10 ? digits.slice(2) : digits;
-    // Normalize Egyptian local mobile format (01xxxxxxxxx -> 201xxxxxxxxx) if 11 digits starting with 01
     if (normalized.length === 11 && normalized.startsWith("01")) {
         return `2${normalized}`;
     }
     return normalized;
+}
+
+function resolveDefaultWhatsAppNumber() {
+    const fallbackClean = sanitizePhoneNumber(DEFAULT_WHATSAPP_FALLBACK_NUMBER) || "201055439305";
+    if (typeof WHATSAPP_NUMBER === "string" && WHATSAPP_NUMBER.trim()) {
+        const cleaned = sanitizePhoneNumber(WHATSAPP_NUMBER);
+        if (cleaned) return cleaned;
+    }
+    if (typeof window !== "undefined") {
+        if (typeof window.WHATSAPP_NUMBER === "string" && window.WHATSAPP_NUMBER.trim()) {
+            const cleaned = sanitizePhoneNumber(window.WHATSAPP_NUMBER);
+            if (cleaned) return cleaned;
+        }
+        if (window.CARAMEL_CONFIG && typeof window.CARAMEL_CONFIG.whatsappNumber === "string" && window.CARAMEL_CONFIG.whatsappNumber.trim()) {
+            const cleaned = sanitizePhoneNumber(window.CARAMEL_CONFIG.whatsappNumber);
+            if (cleaned) return cleaned;
+        }
+    }
+    return fallbackClean;
 }
 
 function getCaramelBrandInfo() {
@@ -130,7 +126,6 @@ function parseWhatsAppInput(input) {
         return { phone: fallbackPhone, text: "", rawUrl: "" };
     }
 
-    // If a plain phone number was passed directly
     const digitsOnly = rawStr.replace(/\D/g, "");
     if (/^\+?\d[\d\s\-().]{6,}$/.test(rawStr) && digitsOnly.length >= 8) {
         return { phone: sanitizePhoneNumber(digitsOnly) || fallbackPhone, text: "", rawUrl: "" };
@@ -254,13 +249,9 @@ function launchWhatsAppTarget(urlOrConfig, options = {}) {
     let fallbackTimer = null;
 
     const cleanup = () => {
-        if (typeof document !== "undefined") {
-            document.removeEventListener("visibilitychange", onVisChange);
-        }
-        if (typeof window !== "undefined") {
-            window.removeEventListener("pagehide", onPageHide);
-            window.removeEventListener("blur", onWindowBlur);
-        }
+        document.removeEventListener("visibilitychange", onVisChange);
+        window.removeEventListener("pagehide", onPageHide);
+        window.removeEventListener("blur", onWindowBlur);
         if (fallbackTimer !== null) {
             clearTimeout(fallbackTimer);
             fallbackTimer = null;
@@ -347,10 +338,12 @@ function launchWhatsAppTarget(urlOrConfig, options = {}) {
 }
 
 if (typeof window !== "undefined") {
+    window.DEFAULT_WHATSAPP_FALLBACK_NUMBER = DEFAULT_WHATSAPP_FALLBACK_NUMBER;
     window.CARAMEL_BRAND_CONFIG = CARAMEL_BRAND_CONFIG;
     window.CARAMEL_THEME_TOKENS = CARAMEL_THEME_TOKENS;
     window.applyCaramelThemeTokens = applyCaramelThemeTokens;
     window.getCaramelBrandInfo = getCaramelBrandInfo;
+    window.resolveDefaultWhatsAppNumber = resolveDefaultWhatsAppNumber;
     window.sanitizePhoneNumber = sanitizePhoneNumber;
     window.buildWhatsAppDeepLink = buildWhatsAppDeepLink;
     window.launchWhatsAppTarget = launchWhatsAppTarget;
