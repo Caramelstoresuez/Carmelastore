@@ -52,6 +52,17 @@ if (typeof writeGlobalState !== "function") {
     }
 }
 
+if (typeof escapeHtmlAttr !== "function") {
+    function escapeHtmlAttr(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+}
+
 if (typeof resolveSizeOptionLabel !== "function") {
     function resolveSizeOptionLabel(sizeEntry) {
         if (sizeEntry === null || sizeEntry === undefined) return "";
