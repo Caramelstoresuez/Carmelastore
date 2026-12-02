@@ -12,7 +12,7 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultCurrency: "جنيه",
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
-    versionTag: "v20261202-03",
+    versionTag: "v20261202-02",
     defaultDeepLinkTimeoutMs: 1400,
     maxMessageLength: 3800
 });
@@ -78,7 +78,9 @@ function resolveDefaultWhatsAppNumber() {
 function sanitizePhoneNumber(rawPhone) {
     const digits = String(rawPhone || "").replace(/\D/g, "");
     if (!digits) return "";
+    // Strip leading international 00 prefix (e.g., 00201xxxxxxxxx -> 201xxxxxxxxx)
     const normalized = digits.startsWith("00") && digits.length > 10 ? digits.slice(2) : digits;
+    // Normalize Egyptian local mobile format (01xxxxxxxxx -> 201xxxxxxxxx) if 11 digits starting with 01
     if (normalized.length === 11 && normalized.startsWith("01")) {
         return `2${normalized}`;
     }
@@ -125,6 +127,7 @@ function parseWhatsAppInput(input) {
         return { phone: fallbackPhone, text: "", rawUrl: "" };
     }
 
+    // If a plain phone number was passed directly
     const digitsOnly = rawStr.replace(/\D/g, "");
     if (/^\+?\d[\d\s\-().]{6,}$/.test(rawStr) && digitsOnly.length >= 8) {
         return { phone: sanitizePhoneNumber(digitsOnly) || fallbackPhone, text: "", rawUrl: "" };
@@ -340,55 +343,6 @@ function launchWhatsAppTarget(urlOrConfig, options = {}) {
     return { launched: true, schemeUrl, intentUrl, apiUrl };
 }
 
-function readGlobalState(name, fallback) {
-    try {
-        if (typeof name !== "string" || !name) return fallback;
-        if (typeof window !== "undefined" && name in window && window[name] !== undefined) {
-            return window[name];
-        }
-        return fallback;
-    } catch (e) {
-        return fallback;
-    }
-}
-
-function writeGlobalState(name, value) {
-    try {
-        if (typeof window !== "undefined") {
-            window[name] = value;
-        }
-    } catch (e) {}
-}
-
-function isProductImageSoldOut(product, imgSrc) {
-    if (!product || !Array.isArray(product.soldOutImages) || !imgSrc) return false;
-    const normSrc = typeof normalizeProductImageUrl === "function"
-        ? normalizeProductImageUrl(imgSrc)
-        : String(imgSrc).trim();
-    return product.soldOutImages.some(u => {
-        const normU = typeof normalizeProductImageUrl === "function"
-            ? normalizeProductImageUrl(u)
-            : String(u || "").trim();
-        return normU && normU === normSrc;
-    });
-}
-
-function syncSoldOutOverlayOnElement(imgEl, isSoldOut) {
-    if (!imgEl) return;
-    const wrap = imgEl.closest(".media-soldout-wrap");
-    if (!wrap) return;
-    wrap.classList.toggle("is-soldout", Boolean(isSoldOut));
-    let badge = wrap.querySelector(".soldout-badge-overlay");
-    if (isSoldOut && !badge) {
-        badge = document.createElement("span");
-        badge.className = "soldout-badge-overlay";
-        badge.textContent = "نفدت الكمية";
-        wrap.appendChild(badge);
-    } else if (!isSoldOut && badge) {
-        badge.remove();
-    }
-}
-
 if (typeof window !== "undefined") {
     window.CARAMEL_BRAND_CONFIG = CARAMEL_BRAND_CONFIG;
     window.CARAMEL_THEME_TOKENS = CARAMEL_THEME_TOKENS;
@@ -397,10 +351,6 @@ if (typeof window !== "undefined") {
     window.sanitizePhoneNumber = sanitizePhoneNumber;
     window.buildWhatsAppDeepLink = buildWhatsAppDeepLink;
     window.launchWhatsAppTarget = launchWhatsAppTarget;
-    window.readGlobalState = readGlobalState;
-    window.writeGlobalState = writeGlobalState;
-    window.isProductImageSoldOut = isProductImageSoldOut;
-    window.syncSoldOutOverlayOnElement = syncSoldOutOverlayOnElement;
 }
 
 if (typeof document !== "undefined") {
