@@ -1544,7 +1544,24 @@ async function loadMerchantProductsFromJson(forceRefresh = false) {
         });
     });
 
-    const loadedList = Array.from(jsonProductsById.values());
+    const normFn = getNormTextFn();
+    const dedupedMap = new Map();
+    Array.from(jsonProductsById.values()).forEach(prod => {
+        const dedupKey = `${normFn(prod.merchant || "")}::${normFn(prod.id || "")}::${normFn(prod.title || "")}`;
+        if (!dedupedMap.has(dedupKey)) {
+            dedupedMap.set(dedupKey, prod);
+        } else {
+            const existing = dedupedMap.get(dedupKey);
+            const existingImgs = getProductImagesList(existing);
+            const nextImgs = getProductImagesList(prod);
+            const mergedImgs = Array.from(new Set([...existingImgs, ...nextImgs]));
+            if (mergedImgs.length) {
+                existing.images = mergedImgs;
+                if (!existing.img) existing.img = mergedImgs[0];
+            }
+        }
+    });
+    const loadedList = Array.from(dedupedMap.values());
     PRODUCTS.splice(0, PRODUCTS.length, ...loadedList);
     window.PRODUCTS = PRODUCTS;
     if (typeof rebuildSearchIndex === "function") rebuildSearchIndex();
@@ -1727,4 +1744,23 @@ function shareCurrentMerchantPage() {
     } else if (typeof launchWhatsAppTarget === "function") {
         launchWhatsAppTarget(`https://wa.me/?text=${encodeURIComponent(shareText)}`);
     }
+}
+
+if (typeof window !== "undefined") {
+    window.toggleProductFavorite = toggleProductFavorite;
+    window.toggleFavoritesFilter = toggleFavoritesFilter;
+    window.toggleHeaderSearchBar = toggleHeaderSearchBar;
+    window.openGlobalSearchBar = openGlobalSearchBar;
+    window.openServiceInfoModal = openServiceInfoModal;
+    window.closeServiceInfoModal = closeServiceInfoModal;
+    window.setPriceFilter = setPriceFilter;
+    window.setSortMode = setSortMode;
+    window.applyQuickSearch = applyQuickSearch;
+    window.shareStoreApp = shareStoreApp;
+    window.shareCurrentMerchantPage = shareCurrentMerchantPage;
+    window.handleInstallOrUpdateAction = handleInstallOrUpdateAction;
+    window.toggleThemeMode = toggleThemeMode;
+    window.openConfirmModal = openConfirmModal;
+    window.closeConfirmModal = closeConfirmModal;
+    window.executeConfirmedAction = executeConfirmedAction;
 }
