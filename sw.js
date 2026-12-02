@@ -1,16 +1,16 @@
-const CACHE_NAME = "caramel-store-v20261202-02";
+const CACHE_NAME = "caramel-store-v20261202-01";
 const CORE_ASSETS = [
   "./",
   "./index.html",
-  "./style.css?v=v20261202-02",
-  "./01-config-theme-whatsapp.js?v=v20261202-02",
-  "./02-catalog-search-ranking.js?v=v20261202-02",
-  "./03a-feed-search-catalog.js?v=v20261202-02",
-  "./03b-pricing-cart-orders.js?v=v20261202-02",
-  "./03c-modals-navigation-push-sync.js?v=v20261202-02",
-  "./04-modals-merchant-init.js?v=v20261202-02",
-  "./manifest.json?v=v20261202-02",
-  "./compressed_1795766509611.jpeg?v=v20261202-02"
+  "./style.css",
+  "./01-config-theme-whatsapp.js",
+  "./02-catalog-search-ranking.js",
+  "./03a-feed-search-catalog.js",
+  "./03b-pricing-cart-orders.js",
+  "./03c-modals-navigation-push-sync.js",
+  "./04-modals-merchant-init.js",
+  "./manifest.json",
+  "./compressed_1795766509611.jpeg"
 ];
 
 async function cachePutSafe(cacheName, request, response) {
