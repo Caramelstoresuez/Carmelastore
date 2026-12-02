@@ -13,7 +13,7 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultCurrency: "جنيه",
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
-    versionTag: "v20261202-07",
+    versionTag: "v20261202-08",
     defaultDeepLinkTimeoutMs: 1400,
     maxMessageLength: 3800,
     orderWebhookUrl: GOOGLE_SHEETS_ORDER_WEBHOOK_URL,
@@ -137,17 +137,25 @@ function hydrateCaramelIcons(rootEl = null) {
 function syncCaramelThemeToggleButtons(mode) {
     if (typeof document === "undefined") return;
     const isDark = mode === "dark";
+    const iconMarkup = isDark ? CARAMEL_MODERN_ICONS.sun : CARAMEL_MODERN_ICONS.moon;
+    const labelText = isDark ? "تفعيل المظهر الفاتح" : "تفعيل المظهر الليلي";
+
     document.querySelectorAll("[data-caramel-theme-toggle]").forEach((btn) => {
-        btn.setAttribute("aria-label", isDark ? "تفعيل المظهر الفاتح" : "تفعيل المظهر الليلي");
+        btn.setAttribute("aria-label", labelText);
         btn.setAttribute("title", isDark ? "المظهر الفاتح" : "المظهر الليلي");
-        btn.innerHTML = isDark ? CARAMEL_MODERN_ICONS.sun : CARAMEL_MODERN_ICONS.moon;
+        if (btn.id === "themeToggleBtn") {
+            const svgEl = btn.querySelector("#themeIconSvg");
+            if (svgEl) {
+                svgEl.innerHTML = isDark
+                    ? `<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l1.41 1.41M19.07 4.93l1.41 1.41"></path>`
+                    : `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
+            } else {
+                btn.innerHTML = iconMarkup;
+            }
+        } else {
+            btn.innerHTML = iconMarkup;
+        }
     });
-    const iconSvg = document.getElementById("themeIconSvg");
-    if (iconSvg) {
-        iconSvg.innerHTML = isDark
-            ? `<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l1.41 1.41M19.07 4.93l1.41 1.41"></path>`
-            : `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
-    }
 }
 
 function setCaramelColorMode(mode, persist = true) {
@@ -157,6 +165,7 @@ function setCaramelColorMode(mode, persist = true) {
         if (document.documentElement) {
             document.documentElement.setAttribute("data-caramel-theme", normalized);
             document.documentElement.classList.toggle("boot-dark-root", isDark);
+            document.documentElement.style.backgroundColor = isDark ? "#110f0d" : "#f7f4ef";
         }
         if (document.body) {
             document.body.classList.toggle("dark-theme", isDark);
@@ -488,6 +497,7 @@ if (typeof window !== "undefined") {
     window.getSavedCaramelColorMode = getSavedCaramelColorMode;
     window.setCaramelColorMode = setCaramelColorMode;
     window.toggleCaramelColorMode = toggleCaramelColorMode;
+    window.toggleThemeMode = toggleCaramelColorMode;
     window.hydrateCaramelIcons = hydrateCaramelIcons;
 }
 
@@ -503,7 +513,7 @@ if (typeof document !== "undefined") {
     }
     document.addEventListener("click", (ev) => {
         const btn = ev.target && ev.target.closest ? ev.target.closest("[data-caramel-theme-toggle]") : null;
-        if (btn) {
+        if (btn && !btn.hasAttribute("onclick")) {
             ev.preventDefault();
             toggleCaramelColorMode();
         }
