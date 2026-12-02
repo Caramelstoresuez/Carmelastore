@@ -1,8 +1,91 @@
 // ============================================================================
-// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-12-01)
+// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-12-02)
 // ============================================================================
 
 const MERCHANT_LOGOS_MAP = new Map();
+
+const KNOWN_MERCHANT_SLUGS = {
+    "mohamed-ghareeb": "محمد غريب",
+    "shireen-ghareeb": "شيرين غريب",
+    "umm-ammar": "أم عمار",
+    "umm-waleed": "أم وليد",
+    "products": "متجر كارامل",
+    "catalog": "متجر كارامل",
+    "store": "متجر كارامل"
+};
+
+const FALLBACK_MERCHANT_FILES = [
+    "merchants/shireen-ghareeb-updated.json",
+    "shireen-ghareeb-updated.json",
+    "merchants/mohamed-ghareeb.json",
+    "merchants/shireen-ghareeb.json",
+    "merchants/umm-ammar.json",
+    "merchants/umm-waleed.json",
+    "products.json",
+    "data/products.json"
+];
+
+const DEFAULT_APPAREL_SIZES = ["S", "M", "L", "XL", "XXL"];
+const PRODUCT_VARIANTS = {};
+
+const APP_BUILD_VERSION = "v20261202-02";
+const APPLIED_BUILD_KEY = "caramel_applied_build_version_v1";
+let pendingUpdateAvailable = false;
+
+window.deferredInstallPrompt = window.deferredInstallPrompt ?? null;
+window.toastTimer = window.toastTimer ?? null;
+window.isAppendingBatch = window.isAppendingBatch ?? false;
+window.currentFeedMode = window.currentFeedMode ?? "for-you";
+window.currentSortMode = window.currentSortMode ?? "smart";
+window.onlyFavoritesMode = window.onlyFavoritesMode ?? false;
+window.isLoadingJsonProducts = window.isLoadingJsonProducts ?? true;
+window.appendTargetOrderId = window.appendTargetOrderId ?? null;
+window.activeCartOrdersTab = window.activeCartOrdersTab ?? "cart";
+window.expandedOrderIds = window.expandedOrderIds ?? new Set();
+window.pendingConfirmAction = window.pendingConfirmAction ?? null;
+window.pendingConfirmCancelAction = window.pendingConfirmCancelAction ?? null;
+window.pendingOptionSelection = window.pendingOptionSelection ?? {
+    productId: null,
+    clickedBtnId: null,
+    selectedSize: "",
+    selectedColor: "",
+    selectedImg: "",
+    currentPrice: 0,
+    qty: 1
+};
+
+window.trendSlideList = window.trendSlideList ?? [];
+window.dealSlideList = window.dealSlideList ?? [];
+window.trendSlideIdx = window.trendSlideIdx ?? 0;
+window.dealSlideIdx = window.dealSlideIdx ?? 0;
+window.pausedMotionKind = window.pausedMotionKind ?? { trends: false, deals: false };
+let autoHoverSlideTimer = null;
+let activeHoveredCard = null;
+let previewModalState = { productId: null, imgs: [], idx: 0 };
+let feedObserver = null;
+
+const PRODUCTS = [];
+window.PRODUCTS = PRODUCTS;
+
+// Shared normalization & HTML escaping helpers
+function getNormTextFn() {
+    return typeof normalizeText === "function"
+        ? normalizeText
+        : (s => String(s || "").trim().toLowerCase());
+}
+
+function escapeHtml(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function escapeHtmlAttr(str) {
+    return escapeHtml(str);
+}
 
 function hasGlobalConfig() {
     return typeof GITHUB_MERCHANTS_CONFIG === "object" && GITHUB_MERCHANTS_CONFIG !== null;
@@ -29,9 +112,7 @@ function getWhatsAppContactNumber() {
 }
 
 function normalizeMerchantLogoKey(name) {
-    return typeof normalizeText === "function"
-        ? normalizeText(name || "")
-        : String(name || "").trim().toLowerCase();
+    return getNormTextFn()(name || "");
 }
 
 function registerMerchantLogo(merchantName, rawLogo) {
@@ -74,16 +155,7 @@ function handleMerchantLogoError(imgEl, fallbackChar = "ت") {
     }
 }
 
-const KNOWN_MERCHANT_SLUGS = {
-    "mohamed-ghareeb": "محمد غريب",
-    "shireen-ghareeb": "شيرين غريب",
-    "umm-ammar": "أم عمار",
-    "umm-waleed": "أم وليد",
-    "products": "متجر كارامل",
-    "catalog": "متجر كارامل",
-    "store": "متجر كارامل"
-};
-
+// Store config & Service Worker integration
 if (typeof window.loadStoreConfigFromJson !== "function") {
     window.loadStoreConfigFromJson = async function(forceRefresh = false) {
         const qSuffix = forceRefresh ? `?ts=${Date.now()}` : "";
@@ -111,52 +183,6 @@ if (typeof window.loadStoreConfigFromJson !== "function") {
         return null;
     };
 }
-
-const FALLBACK_MERCHANT_FILES = [
-    "merchants/shireen-ghareeb-updated.json",
-    "shireen-ghareeb-updated.json",
-    "merchants/mohamed-ghareeb.json",
-    "merchants/shireen-ghareeb.json",
-    "merchants/umm-ammar.json",
-    "merchants/umm-waleed.json",
-    "products.json",
-    "data/products.json"
-];
-
-const DEFAULT_APPAREL_SIZES = ["S", "M", "L", "XL", "XXL"];
-const PRODUCT_VARIANTS = {};
-
-window.deferredInstallPrompt = window.deferredInstallPrompt ?? null;
-window.toastTimer = window.toastTimer ?? null;
-window.isAppendingBatch = window.isAppendingBatch ?? false;
-window.currentFeedMode = window.currentFeedMode ?? "for-you";
-window.currentSortMode = window.currentSortMode ?? "smart";
-window.onlyFavoritesMode = window.onlyFavoritesMode ?? false;
-window.isLoadingJsonProducts = window.isLoadingJsonProducts ?? true;
-window.appendTargetOrderId = window.appendTargetOrderId ?? null;
-window.activeCartOrdersTab = window.activeCartOrdersTab ?? "cart";
-window.expandedOrderIds = window.expandedOrderIds ?? new Set();
-window.pendingConfirmAction = window.pendingConfirmAction ?? null;
-window.pendingConfirmCancelAction = window.pendingConfirmCancelAction ?? null;
-window.pendingOptionSelection = window.pendingOptionSelection ?? {
-    productId: null,
-    clickedBtnId: null,
-    selectedSize: "",
-    selectedColor: "",
-    selectedImg: "",
-    currentPrice: 0,
-    qty: 1
-};
-
-window.trendSlideList = window.trendSlideList ?? [];
-window.dealSlideList = window.dealSlideList ?? [];
-window.trendSlideIdx = window.trendSlideIdx ?? 0;
-window.dealSlideIdx = window.dealSlideIdx ?? 0;
-window.pausedMotionKind = window.pausedMotionKind ?? { trends: false, deals: false };
-let autoHoverSlideTimer = null;
-let activeHoveredCard = null;
-let previewModalState = { productId: null, imgs: [], idx: 0 };
-let feedObserver = null;
 
 function createDebounced(fn, delay = 180) {
     let timer = null;
@@ -456,15 +482,6 @@ function closeServiceInfoModal(fromPopState = false) {
     if (!fromPopState && typeof removeOverlayState === "function") removeOverlayState("serviceInfo");
 }
 
-function escapeHtml(str) {
-    return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-}
-
 let scrollRafScheduled = false;
 window.addEventListener("scroll", () => {
     if (scrollRafScheduled) return;
@@ -492,15 +509,6 @@ document.addEventListener("keydown", e => {
 });
 
 window.addEventListener("resize", syncHeaderStickyOffsets, { passive: true });
-
-function escapeHtmlAttr(str) {
-    return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-}
 
 function normalizeProductImageUrl(rawImg) {
     if (!rawImg || typeof rawImg !== "string") return "";
@@ -727,8 +735,7 @@ function hydrateCardsInteractivity(rootEl = document) {
 
 function isBagOrNonApparelProduct(product) {
     if (!product) return false;
-    const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").toLowerCase());
-    const text = normFn(`${product.title || ""} ${product.desc || ""} ${product.category || ""}`);
+    const text = getNormTextFn()(`${product.title || ""} ${product.desc || ""} ${product.category || ""}`);
     return /(شنطه|شنط|حقيبه|حقائب|باك|كروس|توت|محفظه|مقلمه|بوكس|مج|كوب|كوبايات|كاس|كاسات|عطر|برفان|سبلاش|اسبلش|مخمرية|ساعه|اكسسوار|انسيال|سلسله|خاتم|مكرميه|مفارش|مفرش|سجاده|منشر|شماعه|صينيه|صواني)/.test(text);
 }
 
@@ -910,10 +917,6 @@ function showCaramelToast(message) {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { toastEl.classList.remove("show"); }, 3200);
 }
-
-const APP_BUILD_VERSION = "v20261201-01";
-const APPLIED_BUILD_KEY = "caramel_applied_build_version_v1";
-let pendingUpdateAvailable = false;
 
 function isAppRunningStandalone() {
     if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
@@ -1218,8 +1221,7 @@ function resolveMerchantNameFromFile(fileNameOrUrl) {
 
 function inferCategorySmartly(rawCat, title = "", desc = "") {
     const validKeys = Object.keys(CATEGORY_NAMES).filter(k => k !== "all");
-    const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").trim().toLowerCase());
-    const normCat = normFn(rawCat || "");
+    const normCat = getNormTextFn()(rawCat || "");
     if (validKeys.includes(normCat)) return normCat;
 
     const catAliases = {
@@ -1239,7 +1241,7 @@ function inferCategorySmartly(rawCat, title = "", desc = "") {
     };
     if (catAliases[normCat]) return catAliases[normCat];
 
-    const combined = normFn(`${rawCat || ""} ${title} ${desc}`);
+    const combined = getNormTextFn()(`${rawCat || ""} ${title} ${desc}`);
     if (/(موبايل|هاتف|تليفون|ايفون|سامسونج|ريلمي|شاومي|انفنكس|شاحن|باور بنك|كفر|سكرينه|سماعه بلوتوث|ايربودز|وصله|كابل)/.test(combined)) return "phones";
     if (/(خلاط|مكواه|مكواة|كاتل|غلايه|مضرب|هاند بلندر|ميكروويف|سشوار|مجفف شعر|مروحه|لمبه|ليد|فيشه|مشترك|كهربائيه|كهربائي)/.test(combined)) return "appliances";
     if (/(مجوهرات|ذهب|فضه|فضة|انسيال|سلسله|سلسلة|خاتم|حلق|اسوره|اسواره|خلخال|دبله|تعليقه|اكسسوارات حريمي|اكسسوار)/.test(combined)) return "jewelry";
@@ -1254,8 +1256,7 @@ function inferCategorySmartly(rawCat, title = "", desc = "") {
 }
 
 function inferAdditionalCategoriesSmartly(primaryCat, title = "", desc = "") {
-    const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").toLowerCase());
-    const combined = normFn(`${title} ${desc}`);
+    const combined = getNormTextFn()(`${title} ${desc}`);
     const extras = new Set();
     if (primaryCat) extras.add(primaryCat);
     if (/(هديه|هدية|هدايا|بوكس|تغليف)/.test(combined)) extras.add("gifts");
@@ -1396,9 +1397,6 @@ function normalizeRawJsonProduct(rawItem, index, slugPrefix, fileMerchant, fileS
     normalized.categories = Array.from(new Set([...existingExtraCats, ...inferAdditionalCategoriesSmartly(resolvedCategory, itemTitle, itemDesc)]));
     return normalized;
 }
-
-const PRODUCTS = [];
-window.PRODUCTS = PRODUCTS;
 
 function buildGitHubRawUrl(normalizedPath) {
     if (!hasGlobalConfig()) return "";
@@ -1563,7 +1561,7 @@ function applyUrlDeepLinkParams() {
         const productParam = (params.get("product") || "").trim();
         const catParam = (params.get("category") || "").trim();
         const merchantParam = (params.get("merchant") || "").trim();
-        const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").trim().toLowerCase());
+        const normFn = getNormTextFn();
 
         if (catParam && CATEGORY_NAMES[catParam] && typeof filterByCategory === "function") {
             const tabEl = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${catParam}"]`);
@@ -1644,7 +1642,7 @@ function getSavedSearchHistory() {
 function saveSearchTermToHistory(term) {
     const clean = String(term || "").trim();
     if (clean.length < 2) return;
-    const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").trim().toLowerCase());
+    const normFn = getNormTextFn();
     try {
         const storageKey = typeof SEARCH_HISTORY_KEY === "string" ? SEARCH_HISTORY_KEY : "caramel_search_history_v1";
         const existing = getSavedSearchHistory().filter(t => normFn(t) !== normFn(clean));
@@ -1657,7 +1655,7 @@ function renderSmartSearchSuggestions() {
     const container = document.getElementById("smartSearchSuggestions");
     if (!container) return;
 
-    const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").trim().toLowerCase());
+    const normFn = getNormTextFn();
     const recent = getSavedSearchHistory();
     const defaults = ["عطر", "هاند ميد", "مطبخ", "كشكول", "هدية"];
     const freqMap = new Map();
