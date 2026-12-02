@@ -711,6 +711,9 @@ function renderSpotlightBoxes() {
     paintSpotlightSlide("deals");
 }
 
+if (window.__caramelSpotlightIntervalId) {
+    clearInterval(window.__caramelSpotlightIntervalId);
+}
 const spotlightIntervalId = setInterval(() => {
     if (document.visibilityState !== "visible" || (typeof isAnyOverlayOpen === "function" && isAnyOverlayOpen())) return;
     const pausedMap = readGlobalState("pausedMotionKind", { trends: false, deals: false });
@@ -728,8 +731,10 @@ const spotlightIntervalId = setInterval(() => {
     }
 }, 3200);
 
+window.__caramelSpotlightIntervalId = spotlightIntervalId;
 window.addEventListener("pagehide", () => {
     clearInterval(spotlightIntervalId);
+    if (window.__caramelSpotlightIntervalId === spotlightIntervalId) window.__caramelSpotlightIntervalId = null;
     if (typeof stopCardAutoSlide === "function") stopCardAutoSlide();
     const tTimer = readGlobalState("toastTimer", null);
     if (tTimer) clearTimeout(tTimer);
