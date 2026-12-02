@@ -3,7 +3,7 @@
 // ============================================================================
 
 const OWNER_WHATSAPP_NUMBER = "201055436305";
-const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxPKcWuIWes8uSNxMpOnOBPRZcasUlo2c-YBvRQS0FOuEKFAoHODM2m1JEFZygbWenRig/exec";
+const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwMAmwC7xH1LrSJZufFEXmxukFnjOWGb29A7tGySAvbpTteJjVcPGHQWtFQYK9_emOr/exec";
 
 const CART_STORAGE_KEY_SAFE = (typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim())
     ? CART_STORAGE_KEY.trim()
@@ -770,6 +770,78 @@ function markOrderAsReceived(orderId) {
     showSafeToast(`تم نقل الطلب ${key} إلى المستلمة ✓`);
 }
 
+function buildOrderSheetPayload(orderData) {
+    const prods = readGlobalState("PRODUCTS", []);
+    const safeItems = Array.isArray(orderData?.items) ? orderData.items : [];
+
+    let totalPieces = 0;
+    let totalAmount = 0;
+
+    const normalizedItems = safeItems.map((item) => {
+        const qty = Math.max(1, Number(item.qty) || 1);
+        const lineTotal = computeSafeItemLineTotal(item);
+        const unitPrice = Number((lineTotal / qty).toFixed(2));
+        const productRef = Array.isArray(prods) ? prods.find(p => p.id === item.id) : null;
+        const optionTag = typeof resolveCartOptionShortTag === "function"
+            ? resolveCartOptionShortTag(productRef)
+            : "المقاس";
+
+        totalPieces += qty;
+        totalAmount += Number(lineTotal) || 0;
+
+        return {
+            id: item.id ?? "",
+            title: item.title || "",
+            merchant: item.merchant || "متجر كارامل",
+            qty,
+            unitPrice,
+            lineTotal: Number(lineTotal) || 0,
+            selectedSize: item.selectedSize || "",
+            sizeLabel: item.selectedSize ? `${optionTag}: ${item.selectedSize}` : "",
+            selectedColor: item.selectedColor || "",
+            note: item.note || ""
+        };
+    });
+
+    const itemsSummaryText = normalizedItems.map((it, idx) => {
+        const details = [
+            it.merchant ? `التاجر: ${it.merchant}` : "",
+            it.sizeLabel,
+            it.selectedColor ? `اللون: ${it.selectedColor}` : "",
+            it.note ? `ملاحظة: ${it.note}` : ""
+        ].filter(Boolean).join(" | ");
+        return `${idx + 1}. ${it.title} (${it.qty} × ${it.unitPrice} = ${it.lineTotal} ج)${details ? ` [${details}]` : ""}`;
+    }).join("\n");
+
+    const merchantsList = Array.from(new Set(normalizedItems.map(i => i.merchant).filter(Boolean))).join("، ");
+
+    return {
+        action: "create_order",
+        source: "caramel_store_pwa",
+        orderId: orderData.orderId || "",
+        status: orderData.stage || "confirmed",
+        createdAtText: orderData.createdAtText || "",
+        timestamp: new Date().toISOString(),
+        name: orderData.customerName || "",
+        phone: orderData.customerPhone || "",
+        location: [orderData.customerAddress || "", orderData.locationUrl || ""].filter(Boolean).join(" — "),
+        details: [
+            itemsSummaryText,
+            totalAmount ? `الإجمالي: ${totalAmount} جنيه (${totalPieces} قطعة)` : ""
+        ].filter(Boolean).join("\n"),
+        customerName: orderData.customerName || "",
+        customerPhone: orderData.customerPhone || "",
+        customerAddress: orderData.customerAddress || "",
+        locationUrl: orderData.locationUrl || "",
+        totalPieces,
+        totalAmount: Number(totalAmount.toFixed(2)),
+        merchants: merchantsList,
+        itemsCount: normalizedItems.length,
+        itemsSummary: itemsSummaryText,
+        items: normalizedItems
+    };
+}
+
 function sendOrderCancellationToGoogleSheets(orderData, cancelReason = "") {
     const webhookUrl = getOrdersGoogleSheetsWebhookUrl();
     if (!webhookUrl || !orderData) {
@@ -1383,78 +1455,6 @@ function copyOrderSummaryText() {
     } else {
         showSafeToast("تم تجهيز ملخص الطلب");
     }
-}
-
-function buildOrderSheetPayload(orderData) {
-    const prods = readGlobalState("PRODUCTS", []);
-    const safeItems = Array.isArray(orderData?.items) ? orderData.items : [];
-
-    let totalPieces = 0;
-    let totalAmount = 0;
-
-    const normalizedItems = safeItems.map((item) => {
-        const qty = Math.max(1, Number(item.qty) || 1);
-        const lineTotal = computeSafeItemLineTotal(item);
-        const unitPrice = Number((lineTotal / qty).toFixed(2));
-        const productRef = Array.isArray(prods) ? prods.find(p => p.id === item.id) : null;
-        const optionTag = typeof resolveCartOptionShortTag === "function"
-            ? resolveCartOptionShortTag(productRef)
-            : "المقاس";
-
-        totalPieces += qty;
-        totalAmount += Number(lineTotal) || 0;
-
-        return {
-            id: item.id ?? "",
-            title: item.title || "",
-            merchant: item.merchant || "متجر كارامل",
-            qty,
-            unitPrice,
-            lineTotal: Number(lineTotal) || 0,
-            selectedSize: item.selectedSize || "",
-            sizeLabel: item.selectedSize ? `${optionTag}: ${item.selectedSize}` : "",
-            selectedColor: item.selectedColor || "",
-            note: item.note || ""
-        };
-    });
-
-    const itemsSummaryText = normalizedItems.map((it, idx) => {
-        const details = [
-            it.merchant ? `التاجر: ${it.merchant}` : "",
-            it.sizeLabel,
-            it.selectedColor ? `اللون: ${it.selectedColor}` : "",
-            it.note ? `ملاحظة: ${it.note}` : ""
-        ].filter(Boolean).join(" | ");
-        return `${idx + 1}. ${it.title} (${it.qty} × ${it.unitPrice} = ${it.lineTotal} ج)${details ? ` [${details}]` : ""}`;
-    }).join("\n");
-
-    const merchantsList = Array.from(new Set(normalizedItems.map(i => i.merchant).filter(Boolean))).join("، ");
-
-    return {
-        action: "create_order",
-        source: "caramel_store_pwa",
-        orderId: orderData.orderId || "",
-        status: orderData.stage || "confirmed",
-        createdAtText: orderData.createdAtText || "",
-        timestamp: new Date().toISOString(),
-        name: orderData.customerName || "",
-        phone: orderData.customerPhone || "",
-        location: [orderData.customerAddress || "", orderData.locationUrl || ""].filter(Boolean).join(" — "),
-        details: [
-            itemsSummaryText,
-            totalAmount ? `الإجمالي: ${totalAmount} جنيه (${totalPieces} قطعة)` : ""
-        ].filter(Boolean).join("\n"),
-        customerName: orderData.customerName || "",
-        customerPhone: orderData.customerPhone || "",
-        customerAddress: orderData.customerAddress || "",
-        locationUrl: orderData.locationUrl || "",
-        totalPieces,
-        totalAmount: Number(totalAmount.toFixed(2)),
-        merchants: merchantsList,
-        itemsCount: normalizedItems.length,
-        itemsSummary: itemsSummaryText,
-        items: normalizedItems
-    };
 }
 
 function sendOrderToGoogleSheets(orderOrId) {
