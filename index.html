@@ -68,14 +68,21 @@
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
     try {
+      var appId = (typeof window.ONESIGNAL_APP_ID === "string" && window.ONESIGNAL_APP_ID.trim() && window.ONESIGNAL_APP_ID.indexOf("YOUR-") !== 0)
+        ? window.ONESIGNAL_APP_ID.trim()
+        : "";
+      if (!appId) return;
+      var basePath = window.location.pathname || "/";
+      var isSubdir = basePath.indexOf("/Carmelastore/") === 0 || basePath === "/Carmelastore";
+      var swScope = isSubdir ? "/Carmelastore/" : "/";
+      var swPath = isSubdir ? "/Carmelastore/OneSignalSDKWorker.js" : "/OneSignalSDKWorker.js";
       await OneSignal.init({
-        appId: "YOUR-ONESIGNAL-APP-ID",
-        safari_web_id: "YOUR-SAFARI-WEB-ID-IF-ANY",
+        appId: appId,
         notifyButton: {
-          enable: false,
+          enable: false
         },
-        serviceWorkerParam: { scope: "/Carmelastore/" },
-        serviceWorkerPath: "/Carmelastore/OneSignalSDKWorker.js"
+        serviceWorkerParam: { scope: swScope },
+        serviceWorkerPath: swPath
       });
     } catch (err) {}
   });
