@@ -310,7 +310,7 @@ function selectMerchantPolicyCategory(catKey, btnEl = null) {
     pills.forEach(b => b.classList.remove("active"));
 
     const matchedBtn = btnEl || Array.from(pills).find(b => {
-        const attrVal = b.getAttribute("data-m-cat") || b.dataset.cat || "";
+        const attrVal = b.getAttribute("data-mcat") || b.getAttribute("data-m-cat") || b.dataset.cat || "";
         if (attrVal === safeKey) return true;
         const onClickStr = b.getAttribute("onclick") || "";
         return onClickStr.includes(`'${safeKey}'`) || onClickStr.includes(`"${safeKey}"`);
@@ -349,9 +349,10 @@ function recalculateMerchantProfit() {
     const salePrice = Math.max(0, Number(document.getElementById("calcSalePrice")?.value) || 0);
     const costPrice = Math.max(0, Number(document.getElementById("calcCostPrice")?.value) || 0);
     const commRate = Math.max(0, Math.min(100, Number(document.getElementById("calcCommissionRate")?.value) || 0));
+    const handlingFee = Math.max(0, Number(document.getElementById("calcHandlingFee")?.value) || 0);
 
     const commissionAmount = (salePrice * commRate) / 100;
-    const totalDeductions = costPrice + commissionAmount;
+    const totalDeductions = costPrice + commissionAmount + handlingFee;
     const netProfit = salePrice - totalDeductions;
     const marginPct = salePrice > 0 ? ((netProfit / salePrice) * 100) : 0;
 
@@ -378,9 +379,11 @@ function applySampleProfitExample() {
     const saleEl = document.getElementById("calcSalePrice");
     const costEl = document.getElementById("calcCostPrice");
     const rateEl = document.getElementById("calcCommissionRate");
+    const feeEl = document.getElementById("calcHandlingFee");
     if (saleEl) saleEl.value = "500";
     if (costEl) costEl.value = "260";
     if (rateEl) rateEl.value = "15";
+    if (feeEl) feeEl.value = "20";
     recalculateMerchantProfit();
 }
 
