@@ -1081,6 +1081,7 @@ function buildProductCardHTML(product, isContinuation = false) {
     const catNamesMap = readGlobalState("CATEGORY_NAMES", {});
     const curMerchant = readGlobalState("currentMerchant", "");
     const wlIds = readGlobalState("wishlistIds", []);
+    const icons = typeof CARAMEL_MODERN_ICONS !== "undefined" ? CARAMEL_MODERN_ICONS : {};
 
     const imgs = typeof getProductImagesList === "function" ? getProductImagesList(product) : [normalizeProductImageUrl(product.img)].filter(Boolean);
     const primaryImg = imgs[0] || "";
@@ -1094,9 +1095,16 @@ function buildProductCardHTML(product, isContinuation = false) {
     const isFav = Array.isArray(wlIds) && wlIds.includes(String(product.id));
     const badgeLabel = product.badge || (curMerchant ? merchantName : (catNamesMap[product.category] || ""));
 
+    const prevIcon = icons.chevronRight || "›";
+    const nextIcon = icons.chevronLeft || "‹";
+    const heartIcon = icons.heart || "";
+    const shareIcon = icons.share || "";
+    const cartIcon = icons.cart || "";
+    const storeIcon = icons.store || "";
+
     const multiImgControls = hasMultipleImgs ? `
-        <button type="button" class="card-img-nav-btn prev" onclick="cycleCardImage(this, '${escapeHtmlAttr(product.id)}', -1, event)" aria-label="الصورة السابقة">›</button>
-        <button type="button" class="card-img-nav-btn next" onclick="cycleCardImage(this, '${escapeHtmlAttr(product.id)}', 1, event)" aria-label="الصورة التالية">‹</button>
+        <button type="button" class="card-img-nav-btn prev" onclick="cycleCardImage(this, '${escapeHtmlAttr(product.id)}', -1, event)" aria-label="الصورة السابقة">${prevIcon}</button>
+        <button type="button" class="card-img-nav-btn next" onclick="cycleCardImage(this, '${escapeHtmlAttr(product.id)}', 1, event)" aria-label="الصورة التالية">${nextIcon}</button>
         <span class="card-img-counter" aria-hidden="true">1/${imgs.length}</span>
         <div class="card-img-dots" aria-hidden="true">
             ${imgs.map((_, i) => `<button type="button" class="card-img-dot ${i === 0 ? "active" : ""}" onclick="jumpCardImage(this, '${escapeHtmlAttr(product.id)}', ${i}, event)"></button>`).join("")}
@@ -1121,6 +1129,7 @@ function buildProductCardHTML(product, isContinuation = false) {
                         ? `<img src="${escapeHtmlAttr(merchantLogoUrl)}" alt="" data-logo-step="0" onload="this.style.opacity='1'" onerror="handleMerchantLogoError(this, '${escapeHtmlAttr(merchantFirstChar)}')">`
                         : `<span class="merchant-logo-fallback-char">${escapeHtmlAttr(merchantFirstChar)}</span>`}
                 </span>
+                <span class="merchant-mini-store-icon" aria-hidden="true">${storeIcon}</span>
                 <span class="merchant-mini-name">${escapeHtmlAttr(merchantName)}</span>
             </button>
         </div>
@@ -1131,10 +1140,10 @@ function buildProductCardHTML(product, isContinuation = false) {
             ${badgeLabel ? `<span class="card-json-badge">${escapeHtmlAttr(badgeLabel)}</span>` : ""}
             <div class="card-top-actions">
                 <button type="button" class="fav-toggle-btn ${isFav ? "active" : ""}" data-fav-id="${escapeHtmlAttr(product.id)}" aria-pressed="${isFav}" aria-label="إضافة للمفضلة" onclick="toggleProductFavorite('${escapeHtmlAttr(product.id)}', this, event)">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                    ${heartIcon}
                 </button>
                 <button type="button" class="share-icon-btn" data-share-id="${escapeHtmlAttr(product.id)}" title="مشاركة رابط المنتج" aria-label="مشاركة رابط المنتج" onclick="shareProductLink('${escapeHtmlAttr(product.id)}', event)">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                    ${shareIcon}
                 </button>
             </div>
             <div class="product-img-box" onclick="openCurrentCardPreview(this, '${escapeHtmlAttr(product.id)}')">
@@ -1152,7 +1161,10 @@ function buildProductCardHTML(product, isContinuation = false) {
                     <div class="product-desc">${escapeHtmlAttr(hookText)}</div>
                 </div>
                 <div class="card-btns">
-                    <button type="button" class="add-cart-btn" id="${escapeHtmlAttr(btnId)}" onclick="handleAddOrSelectOptions('${escapeHtmlAttr(product.id)}', '${escapeHtmlAttr(btnId)}', this)">+ أضف للسلة</button>
+                    <button type="button" class="add-cart-btn" id="${escapeHtmlAttr(btnId)}" onclick="handleAddOrSelectOptions('${escapeHtmlAttr(product.id)}', '${escapeHtmlAttr(btnId)}', this)">
+                        <span class="add-cart-icon" aria-hidden="true">${cartIcon}</span>
+                        <span>أضف للسلة</span>
+                    </button>
                 </div>
             </div>
         </div>
@@ -1469,7 +1481,7 @@ function renderProducts(category = "all", renderOptions = {}) {
         if (curMerchant) {
             titleEl.textContent = category && category !== "all" ? `${curMerchant} — ${catLabel}` : `منتجات ${curMerchant}`;
         } else if (favMode) {
-            titleEl.textContent = "المفضلة ♥";
+            titleEl.textContent = "المفضلة";
         } else if (hasSearch) {
             titleEl.textContent = `نتائج البحث: "${searchQuery}"`;
         } else {
