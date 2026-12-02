@@ -1,848 +1,1569 @@
 // ============================================================================
-// MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP (UPDATED: 2026-12-01)
+// 03a-feed-search-catalog.js — FEED, SEARCH, RANKING, SPOTLIGHTS & CATALOG
 // ============================================================================
 
-function escapeHtmlText(value) {
-    return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-}
+let currentFeedItems = [];
+let renderedCount = 0;
+let feedCycle = 0;
+let continuationItems = [];
+let continuationBatchIndex = 0;
+let continuationCursor = 0;
+let interestData = { categories: {}, keywords: {}, seenIds: [], sessionRoll: Math.random() };
 
-function escapeHtmlAttributeValue(value) {
-    if (typeof escapeHtmlAttr === "function") {
-        return escapeHtmlAttr(value);
+const INTEREST_STORAGE_KEY_SAFE = typeof INTEREST_STORAGE_KEY === "string" && INTEREST_STORAGE_KEY.trim()
+    ? INTEREST_STORAGE_KEY
+    : "caramel_interest_v1";
+const BATCH_SIZE_SAFE = typeof BATCH_SIZE === "number" && BATCH_SIZE > 0 ? BATCH_SIZE : 12;
+const FULL_MODE_INITIAL_BATCH_SAFE = typeof FULL_MODE_INITIAL_BATCH === "number" && FULL_MODE_INITIAL_BATCH > 0
+    ? FULL_MODE_INITIAL_BATCH
+    : 24;
+const CONTINUATION_STEP_SAFE = typeof CONTINUATION_STEP === "number" && CONTINUATION_STEP > 0
+    ? CONTINUATION_STEP
+    : 12;
+
+try {
+    const savedInterest = localStorage.getItem(INTEREST_STORAGE_KEY_SAFE);
+    if (savedInterest) {
+        const parsed = JSON.parse(savedInterest);
+        interestData = {
+            categories: parsed.categories || {},
+            keywords: parsed.keywords || {},
+            seenIds: Array.isArray(parsed.seenIds) ? parsed.seenIds : [],
+            sessionRoll: Math.random()
+        };
     }
-    return escapeHtmlText(value);
-}
+} catch (e) {}
 
-function readGlobalStateSafe(name, fallback) {
-    try {
-        if (typeof window !== "undefined" && name in window && window[name] !== undefined) {
-            return window[name];
+if (typeof readGlobalState !== "function") {
+    function readGlobalState(name, fallback) {
+        try {
+            if (typeof name !== "string" || !name) return fallback;
+            if (typeof window !== "undefined" && name in window && window[name] !== undefined) {
+                return window[name];
+            }
+            return fallback;
+        } catch (e) {
+            return fallback;
         }
-    } catch (_) {}
-    return fallback;
+    }
 }
 
-function writeGlobalStateSafe(name, value) {
-    try {
-        if (typeof window !== "undefined") {
-            window[name] = value;
+if (typeof writeGlobalState !== "function") {
+    function writeGlobalState(name, value) {
+        try {
+            if (typeof window !== "undefined") {
+                window[name] = value;
+            }
+        } catch (e) {}
+    }
+}
+
+if (typeof safeEscapeCssId !== "function") {
+    function safeEscapeCssId(val) {
+        const str = String(val || "");
+        if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
+            return CSS.escape(str);
         }
-    } catch (_) {}
-}
-
-function resolveWhatsAppNumberSafe() {
-    if (typeof resolveDefaultWhatsAppNumber === "function") {
-        const resolved = resolveDefaultWhatsAppNumber();
-        const digits = String(resolved || "").replace(/\D/g, "");
-        if (digits.length >= 8) return digits;
-    }
-    const directNum = readGlobalStateSafe("WHATSAPP_NUMBER", "");
-    if (typeof directNum === "string" && directNum.trim()) {
-        const digits = directNum.replace(/\D/g, "");
-        if (digits.length >= 8) return digits;
-    }
-    return "";
-}
-
-function callSafe(fnName, ...args) {
-    if (typeof window !== "undefined" && typeof window[fnName] === "function") {
-        return window[fnName](...args);
-    }
-    return undefined;
-}
-
-function launchWhatsAppSafe(url) {
-    if (!url) return;
-    if (typeof launchWhatsAppTarget === "function") {
-        launchWhatsAppTarget(url);
-        return;
-    }
-    if (typeof window !== "undefined") {
-        window.open(url, "_blank", "noopener,noreferrer");
+        return str.replace(/([!"#$%&'()*+,./:;<=>?@[\\]^`{|}~])/g, "\\$1");
     }
 }
 
-function initCaramelSplashScreen() {
-    const splash = document.getElementById("caramelSplashScreen");
-    const subRect = document.getElementById("caramelSplashSubRect");
-    const typedTextEl = document.getElementById("caramelSplashTypedText");
-    if (!splash) return;
-
-    const prefersReducedMotion = typeof window !== "undefined" &&
-        window.matchMedia &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    let dismissTimer = null;
-    let descendTimer = null;
-    let ceilingTimer = null;
-    let removeTimer = null;
-    let dismissed = false;
-
-    const cleanupTimers = () => {
-        if (dismissTimer) clearTimeout(dismissTimer);
-        if (descendTimer) clearTimeout(descendTimer);
-        if (ceilingTimer) clearTimeout(ceilingTimer);
-        if (removeTimer) clearTimeout(removeTimer);
-        dismissTimer = descendTimer = ceilingTimer = removeTimer = null;
-    };
-
-    const finishSplash = () => {
-        if (dismissed) return;
-        dismissed = true;
-        cleanupTimers();
-        splash.classList.add("hide");
-        const delay = prefersReducedMotion ? 80 : 480;
-        removeTimer = setTimeout(() => {
-            if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
-        }, delay);
-    };
-
-    if (typedTextEl) typedTextEl.textContent = "كل قطعة وليها دور";
-
-    if (prefersReducedMotion) {
-        if (subRect) subRect.classList.add("descend-in");
-        dismissTimer = setTimeout(finishSplash, 400);
-        return;
+if (typeof safeIsProductImageSoldOut !== "function") {
+    function safeIsProductImageSoldOut(product, imgSrc) {
+        if (typeof isProductImageSoldOut === "function") {
+            return isProductImageSoldOut(product, imgSrc);
+        }
+        if (!product || !Array.isArray(product.soldOutImages) || !imgSrc) return false;
+        const normSrc = typeof normalizeProductImageUrl === "function"
+            ? normalizeProductImageUrl(imgSrc)
+            : String(imgSrc).trim();
+        return product.soldOutImages.some(u => {
+            const normU = typeof normalizeProductImageUrl === "function"
+                ? normalizeProductImageUrl(u)
+                : String(u || "").trim();
+            return normU && normU === normSrc;
+        });
     }
-
-    descendTimer = setTimeout(() => {
-        if (dismissed) return;
-        if (subRect) subRect.classList.add("descend-in");
-        dismissTimer = setTimeout(finishSplash, 1450);
-    }, 340);
-
-    ceilingTimer = setTimeout(finishSplash, 2600);
-    splash.addEventListener("click", finishSplash, { once: true });
 }
 
-const MERCHANT_POLICY_DATA = {
-    appliances: {
-        title: "1. الأجهزة المنزلية والكهربائية والإلكترونيات",
-        items: [
-            "<strong>الموبايلات والتابلت واللاب توب:</strong> عمولة من 5% إلى 8% من سعر البيع.",
-            "<strong>الأجهزة المنزلية الكبيرة (ثلاجات، غسالات، بوتاجازات):</strong> عمولة من 6% إلى 8% من سعر البيع.",
-            "<strong>التكييفات:</strong> عمولة من 5% إلى 7% من سعر البيع.",
-            "<strong>الأجهزة المنزلية الصغيرة والمطبخ (خلاطات، قلايات هوائية، مايكرويف، مكواة، كاتيل، مصفف شعر):</strong> عمولة من 10% إلى 15% من سعر البيع."
-        ],
-        note: "تُحتسب العمولة كنسبة من سعر البيع الفعلي للمنتج."
-    },
-    home_tools: {
-        title: "2. الأدوات المنزلية وأدوات المطبخ",
-        items: [
-            "<strong>نسبة العمولة:</strong> من 12% إلى 15% من سعر البيع."
-        ],
-        note: "تُطبق النسبة على جميع الأدوات المنزلية وأطقم المطبخ حسب الفئة الفرعية."
-    },
-    beauty: {
-        title: "3. الجمال، المكياج، والعناية الشخصية",
-        items: [
-            "<strong>المكياج ومستحضرات التجميل (روج، كريم أساس، ماسكارا):</strong> عمولة حوالي 15% من سعر البيع.",
-            "<strong>أدوات وأجهزة التجميل الصغيرة (فرش مكياج، إسفنج، مبرد أظافر):</strong> عمولة من 12% إلى 15% من سعر البيع.",
-            "<strong>أجهزة التجميل الكهربائية (السشوار، بيبي ليس):</strong> عمولة من 10% إلى 12% من سعر البيع."
-        ],
-        note: "يُشترط الالتزام بصلاحية المنتجات وسلامة العبوات الأصلية."
-    },
-    fashion: {
-        title: "4. الملابس، الأزياء، والإكسسوارات",
-        items: [
-            "<strong>الملابس الجاهزة (رجالي، حريمي، أطفال):</strong> عمولة 20% في معظم التصنيفات.",
-            "<strong>الأحذية والحقائب:</strong> عمولة من 18% إلى 20% من سعر البيع.",
-            "<strong>النظارات والساعات وإكسسوارات الأزياء:</strong> عمولة تصل إلى 20% من سعر البيع.",
-            "<strong>المرتجعات:</strong> لا تُخصم عمولة البيع الأساسية (20%) عند الإرجاع."
-        ],
-        note: "تُحتسب العمولة فقط على الطلبات المكتملة والمُسلَّمة للعميل."
-    },
-    stationery: {
-        title: "5. اللوازم المكتبية والقرطاسية",
-        items: [
-            "<strong>القرطاسية والأدوات المكتبية (أقلام، دفاتر، منظمات مكتب، مقصات):</strong> عمولة حوالي 11% من سعر البيع."
-        ],
-        note: "تُحتسب العمولة كنسبة ثابتة من إجمالي قيمة الطلب أو الحزمة المباعة."
-    },
-    gifts_mobile: {
-        title: "6. الهدايا، الهاند ميد، وإكسسوارات الموبايل",
-        items: [
-            "<strong>الهدايا والهاند ميد (ديكورات، تماثيل، لوحات):</strong> عمولة أساسية من 12% إلى 15% من سعر البيع.",
-            "<strong>الإكسسوارات اليدوية (سلاسل، حظاظات، خواتم):</strong> عمولة من 15% إلى 18% من سعر البيع.",
-            "<strong>صناديق الهدايا الجاهزة:</strong> عمولة 12% من سعر البيع.",
-            "<strong>إكسسوارات الموبايل (كفرات، كابلات شحن):</strong> عمولة من 12% إلى 15% من سعر البيع."
-        ],
-        note: "تُحتسب العمولة كنسبة مباشرة من سعر البيع دون أي رسوم تغليف إضافية."
-    },
-    food: {
-        title: "7. الأطعمة والمنتجات الغذائية",
-        items: [
-            "<strong>الأطعمة والمنتجات الغذائية:</strong> عمولة من 12% إلى 15% من سعر البيع."
-        ],
-        note: "تُحتسب العمولة كنسبة من سعر البيع مع الالتزام بجودة التحضير والصلاحية وسلامة التقديم."
+if (typeof safeSyncSoldOutOverlay !== "function") {
+    function safeSyncSoldOutOverlay(imgEl, isSoldOut) {
+        if (typeof syncSoldOutOverlayOnElement === "function") {
+            syncSoldOutOverlayOnElement(imgEl, isSoldOut);
+            return;
+        }
+        if (!imgEl) return;
+        const wrap = imgEl.closest(".media-soldout-wrap");
+        if (!wrap) return;
+        wrap.classList.toggle("is-soldout", Boolean(isSoldOut));
+        let badge = wrap.querySelector(".soldout-badge-overlay");
+        if (isSoldOut && !badge) {
+            badge = document.createElement("span");
+            badge.className = "soldout-badge-overlay";
+            badge.textContent = "نفدت الكمية";
+            wrap.appendChild(badge);
+        } else if (!isSoldOut && badge) {
+            badge.remove();
+        }
     }
+}
+
+function isFullSelectionMode() {
+    const curMerchant = readGlobalState("currentMerchant", "");
+    const curCategory = readGlobalState("currentCategory", "all");
+    return Boolean(curMerchant) || Boolean(curCategory && curCategory !== "all");
+}
+
+if (typeof handleProductImageError !== "function") {
+    function handleProductImageError(imgEl, productId) {
+        if (!imgEl) return;
+        const currentSrc = imgEl.getAttribute("src") || "";
+        const retryStep = Number(imgEl.getAttribute("data-retry-step") || "0");
+
+        if (retryStep === 0 && currentSrc && !/^https?:\/\//i.test(currentSrc)) {
+            imgEl.setAttribute("data-retry-step", "1");
+            const altSrc = currentSrc.startsWith("./") ? currentSrc.slice(2) : `./${currentSrc}`;
+            if (altSrc !== currentSrc) {
+                imgEl.src = altSrc;
+                return;
+            }
+        }
+
+        if (retryStep <= 1 && currentSrc && !/^https?:\/\//i.test(currentSrc) && typeof GITHUB_MERCHANTS_CONFIG === "object" && GITHUB_MERCHANTS_CONFIG) {
+            imgEl.setAttribute("data-retry-step", "2");
+            const cleanPath = currentSrc.replace(/^\.?\/+/, "");
+            const owner = GITHUB_MERCHANTS_CONFIG.owner || "Caramelstoresuez";
+            const repo = GITHUB_MERCHANTS_CONFIG.repo || "Carmelastore";
+            const branch = GITHUB_MERCHANTS_CONFIG.branch || "main";
+            imgEl.src = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}/${cleanPath}`;
+            return;
+        }
+
+        imgEl.style.opacity = "0.18";
+        imgEl.setAttribute("data-broken", "1");
+    }
+}
+
+function saveInterest() {
+    try {
+        localStorage.setItem(INTEREST_STORAGE_KEY_SAFE, JSON.stringify({
+            categories: interestData.categories,
+            keywords: interestData.keywords,
+            seenIds: interestData.seenIds
+        }));
+    } catch (e) {}
+}
+
+function shuffleArray(list) {
+    const arr = [...list];
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+function interleaveMerchantsSmartly(list) {
+    if (!Array.isArray(list) || list.length <= 2) return [...(list || [])];
+    const remaining = [...list];
+    const result = [];
+    let lastMerchant = "";
+
+    while (remaining.length > 0) {
+        let candidateIdx = remaining.findIndex(item => (item.merchant || "") !== lastMerchant);
+        if (candidateIdx === -1) candidateIdx = 0;
+        const [picked] = remaining.splice(candidateIdx, 1);
+        result.push(picked);
+        lastMerchant = picked.merchant || "";
+    }
+
+    return result;
+}
+
+const SEARCH_SYNONYMS = {
+    "كهرباء": ["كهربائيه", "كهربائية", "خلاط", "مكواه", "مكواة", "كاتل", "غلايه", "مروحه", "اجهزه"],
+    "خلاط": ["كهربائيه", "مطبخ", "هاند بلندر", "كبه"],
+    "موبايل": ["هاتف", "هواتف", "تليفون", "شاحن", "سماعه", "كفر", "باور بنك", "ايربودز"],
+    "هاتف": ["موبايل", "هواتف", "تليفون", "شاحن", "سماعه", "كفر"],
+    "شاحن": ["موبايل", "هواتف", "وصله", "كابل", "باور بنك"],
+    "سماعه": ["سماعات", "ايربودز", "بلوتوث", "موبايل", "هواتف"],
+    "مجوهرات": ["اكسسوارات", "سلسله", "خاتم", "اسوره", "انسيال", "حلق", "فضه", "ذهب"],
+    "اكسسوارات": ["مجوهرات", "سلسله", "خاتم", "اسوره", "انسيال", "حلق", "موبايل"],
+    "سلسله": ["مجوهرات", "اكسسوارات", "تعليقه", "عقد"],
+    "خاتم": ["مجوهرات", "اكسسوارات", "دبله"],
+    "اسوره": ["مجوهرات", "اكسسوارات", "انسيال", "حظاظه"],
+    "جمال": ["صحه", "تجميل", "عنايه", "عطور", "برفان", "كريم", "ماسك", "مكياج"],
+    "صحه": ["جمال", "عنايه", "طبي", "عطور", "كريم"],
+    "مكتبيه": ["مدرسه", "لوازم مكتبيه", "كشكول", "قلم", "دفتر", "ملف", "مسطره"],
+    "قلم": ["اقلام", "كشكول", "دفتر", "مدرسه", "مكتبيه"],
+    "دفتر": ["كشكول", "نوت بوك", "كراسه", "مدرسه", "مكتبيه"],
+    "كوبايات": ["كوب", "اكواب", "كاس", "كاسات", "مج", "مجات"],
+    "كوب": ["كوبايات", "اكواب", "كاس", "كاسات", "مج", "مجات"],
+    "اكواب": ["كوب", "كوبايات", "كاس", "كاسات", "مج", "مجات"],
+    "كاسات": ["كاس", "كوب", "كوبايات", "اكواب", "مج"],
+    "مجات": ["مج", "كوب", "كوبايات", "اكواب"],
+    "برفان": ["عطر", "عطور", "اسبلش", "سبلاش", "معطر", "مخمرية", "بادي"],
+    "عطر": ["برفان", "عطور", "اسبلش", "سبلاش", "مخمرية"],
+    "عطور": ["برفان", "عطر", "اسبلش", "سبلاش", "مخمرية"],
+    "سبلاش": ["اسبلش", "برفان", "عطر", "معطر"],
+    "اسبلش": ["سبلاش", "برفان", "عطر", "معطر"],
+    "كشكول": ["كشاكيل", "نوت بوك", "دفتر", "كراسة", "ورق"],
+    "كشاكيل": ["كشكول", "نوت بوك", "دفتر", "كراسة"],
+    "نوت": ["نوت بوك", "كشكول", "دفتر", "كراسة"],
+    "هاند": ["هاند ميد", "يدوي", "مكرمية", "خرز", "لولي"],
+    "لولي": ["خرز", "هاند ميد", "شنطة"],
+    "شنطة": ["لولي", "خرز", "هاند ميد"],
+    "مكرميه": ["مكرمية", "هاند ميد", "يدوي"],
+    "صينيه": ["صواني", "صينية", "فرن", "خبز", "تقديم"],
+    "صواني": ["صينية", "صينيه", "فرن", "خبز", "تقديم"],
+    "حراري": ["حرارية", "حفظ", "ثرموس", "زمزمية", "مج حراري"],
+    "شماعه": ["شماعة", "شماعات", "تعليقة", "دولاب"],
+    "منشر": ["نشير", "غسيل", "فولاذ", "استانلس"],
+    "هديه": ["هدية", "هدايا", "مفاجاة", "صورة", "طباعة"],
+    "هدايا": ["هدية", "هديه", "مفاجاة", "صورة", "طباعة"],
+    "مرايه": ["مرايا", "مراية", "مرآة", "سحرية"],
+    "مرايا": ["مراية", "مرايه", "مرآة", "سحرية"]
 };
 
-function formatCurrencyEg(amount) {
-    const num = Number(amount) || 0;
-    const rounded = Number(num.toFixed(2));
-    if (typeof formatPriceNumber === "function") {
-        return `${formatPriceNumber(rounded)} جنيه`;
-    }
-    return `${rounded.toLocaleString("ar-EG")} جنيه`;
+function normalizeArabicDigits(str) {
+    const arabicMap = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9", "۰": "0", "۱": "1", "۲": "2", "۳": "3", "۴": "4", "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9" };
+    return String(str || "").replace(/[٠-٩۰-۹]/g, ch => arabicMap[ch] || ch);
 }
 
-function renderMerchantPolicyContent(catKey = "appliances") {
-    const box = document.getElementById("merchantPolicyContent");
-    if (!box) return;
-    const safeKey = Object.prototype.hasOwnProperty.call(MERCHANT_POLICY_DATA, catKey) ? catKey : "appliances";
-    const data = MERCHANT_POLICY_DATA[safeKey];
-    box.innerHTML = `
-        <div class="merchant-policy-heading">${escapeHtmlText(data.title)}</div>
-        <ul class="merchant-policy-list">
-            ${data.items.map(it => `<li>${it}</li>`).join("")}
-        </ul>
-        <div class="merchant-policy-note">${escapeHtmlText(data.note)}</div>
+function normalizeText(str) {
+    return normalizeArabicDigits(str || "")
+        .toLowerCase()
+        .replace(/[ً-ٰٟ]/g, "")
+        .replace(/[إأآاٱ]/g, "ا")
+        .replace(/ة/g, "ه")
+        .replace(/ى/g, "ي")
+        .replace(/ؤ/g, "و")
+        .replace(/ئ/g, "ي")
+        .replace(/[-_×*\/\()\[\]{}.,،:؛!؟+]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+function boundedLevenshtein(a, b, maxDist = 2) {
+    if (a === b) return 0;
+    const lenA = a.length;
+    const lenB = b.length;
+    if (Math.abs(lenA - lenB) > maxDist) return maxDist + 1;
+    const prev = new Array(lenB + 1);
+    const curr = new Array(lenB + 1);
+    for (let j = 0; j <= lenB; j++) prev[j] = j;
+
+    for (let i = 1; i <= lenA; i++) {
+        curr[0] = i;
+        let rowMin = curr[0];
+        for (let j = 1; j <= lenB; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            curr[j] = Math.min(
+                prev[j] + 1,
+                curr[j - 1] + 1,
+                prev[j - 1] + cost
+            );
+            if (curr[j] < rowMin) rowMin = curr[j];
+        }
+        if (rowMin > maxDist) return maxDist + 1;
+        for (let j = 0; j <= lenB; j++) prev[j] = curr[j];
+    }
+    return prev[lenB];
+}
+
+function termMatchesWord(term, word) {
+    if (!term || !word) return false;
+    if (word.includes(term) || term.includes(word)) return true;
+    if (term.length >= 4 && word.length >= 4) {
+        const maxAllowed = term.length >= 6 ? 2 : 1;
+        if (boundedLevenshtein(term, word, maxAllowed) <= maxAllowed) return true;
+    }
+    return false;
+}
+
+function expandTermVariants(term) {
+    const set = new Set([term]);
+    const synList = SEARCH_SYNONYMS[term] || [];
+    synList.forEach(s => {
+        const ns = normalizeText(s);
+        if (ns) set.add(ns);
+    });
+    return Array.from(set);
+}
+
+function buildDynamicSearchTextForProduct(product) {
+    if (product._extraSearchText) return product._extraSearchText;
+    const skipKeys = new Set(["id", "code", "sku", "img", "image", "photo", "imgUrl", "imageUrl", "thumbnail", "thumb", "picture", "pic", "images", "photos", "imgs", "gallery", "_extraSearchText", "merchant", "seller", "vendor", "store", "owner"]);
+    const parts = [];
+    Object.entries(product).forEach(([k, v]) => {
+        if (skipKeys.has(k) || v === null || v === undefined) return;
+        if (typeof v === "string" || typeof v === "number") parts.push(String(v));
+        else if (Array.isArray(v)) {
+            parts.push(v.map(item => typeof item === "object" && item !== null ? Object.values(item).join(" ") : String(item)).join(" "));
+        } else if (typeof v === "object") {
+            parts.push(Object.values(v).join(" "));
+        }
+    });
+    return parts.join(" ");
+}
+
+let SEARCH_INDEX_MAP = new Map();
+
+function rebuildSearchIndex() {
+    const prods = readGlobalState("PRODUCTS", []);
+    const catNamesMap = readGlobalState("CATEGORY_NAMES", {});
+    const nextMap = new Map();
+    prods.forEach(p => {
+        if (!p || !p.id) return;
+        const allCats = [p.category, ...(Array.isArray(p.categories) ? p.categories : [])];
+        const catNames = allCats.map(c => catNamesMap[c] || c || "").join(" ");
+        const normTitle = normalizeText(p.title || "");
+        const normDesc = normalizeText(p.desc || "");
+        const normMerchant = normalizeText(p.merchant || "");
+        const normCats = normalizeText(catNames);
+        const normPrice = normalizeText(`${p.price || ""} ${p.priceLabel || ""} ${p.subPrice || ""}`);
+        const normExtra = normalizeText(buildDynamicSearchTextForProduct(p));
+        const fullHaystack = `${normTitle} ${normMerchant} ${normDesc} ${normCats} ${normPrice} ${normExtra}`;
+        nextMap.set(p.id, {
+            normTitle,
+            normDesc,
+            normMerchant,
+            normCats,
+            fullHaystack,
+            words: fullHaystack.split(" ").filter(Boolean),
+            titleWords: normTitle.split(" ").filter(Boolean),
+            catSet: new Set(allCats.filter(Boolean))
+        });
+    });
+    SEARCH_INDEX_MAP = nextMap;
+}
+
+function getProductSearchScore(product, rawQuery) {
+    const normalizedQuery = normalizeText(rawQuery);
+    if (!normalizedQuery) return 1;
+
+    const idxEntry = SEARCH_INDEX_MAP.get(product.id);
+    const normTitle = idxEntry ? idxEntry.normTitle : normalizeText(product.title || "");
+    const normMerchant = idxEntry ? idxEntry.normMerchant : normalizeText(product.merchant || "");
+    const fullHaystack = idxEntry ? idxEntry.fullHaystack : normalizeText(`${product.title || ""} ${product.merchant || ""} ${product.desc || ""} ${buildDynamicSearchTextForProduct(product)}`);
+    const words = idxEntry ? idxEntry.words : fullHaystack.split(" ").filter(Boolean);
+    const titleWords = idxEntry ? idxEntry.titleWords : normTitle.split(" ").filter(Boolean);
+
+    const queryTerms = normalizedQuery.split(" ").filter(Boolean);
+    let totalScore = 0;
+
+    for (const term of queryTerms) {
+        const variants = expandTermVariants(term);
+        let termBestScore = 0;
+
+        if (normTitle.includes(term)) {
+            termBestScore = Math.max(termBestScore, normTitle.startsWith(term) ? 100 : 80);
+        }
+        if (normMerchant.includes(term)) {
+            termBestScore = Math.max(termBestScore, 70);
+        }
+
+        for (const v of variants) {
+            if (titleWords.some(tw => tw === v)) {
+                termBestScore = Math.max(termBestScore, 75);
+            } else if (titleWords.some(tw => tw.startsWith(v) || v.startsWith(tw))) {
+                termBestScore = Math.max(termBestScore, 60);
+            } else if (words.some(w => termMatchesWord(v, w))) {
+                termBestScore = Math.max(termBestScore, 42);
+            } else if (fullHaystack.includes(v)) {
+                termBestScore = Math.max(termBestScore, 35);
+            }
+        }
+
+        if (termBestScore === 0) return 0;
+        totalScore += termBestScore;
+    }
+
+    return totalScore;
+}
+
+function getSmartQuerySuggestion(rawQuery) {
+    const prods = readGlobalState("PRODUCTS", []);
+    const normQ = normalizeText(rawQuery);
+    if (!normQ || normQ.length < 2 || !prods.length) return "";
+    const qTokens = normQ.split(" ").filter(Boolean);
+    let bestCandidate = "";
+    let bestScore = 0;
+
+    for (const p of prods) {
+        const title = String(p.title || "").trim();
+        const normT = normalizeText(title);
+        if (!normT) continue;
+        const tWords = normT.split(" ").filter(Boolean);
+        let score = 0;
+        let matchedWord = "";
+
+        for (const qt of qTokens) {
+            const variants = expandTermVariants(qt);
+            for (const v of variants) {
+                const prefixMatch = tWords.find(w => w.startsWith(v) || v.startsWith(w));
+                if (prefixMatch) {
+                    score += 3;
+                    if (!matchedWord) matchedWord = prefixMatch;
+                    break;
+                }
+                const fuzzyMatch = tWords.find(w => w.length >= 3 && v.length >= 3 && boundedLevenshtein(v, w, 2) <= 2);
+                if (fuzzyMatch) {
+                    score += 2;
+                    if (!matchedWord) matchedWord = fuzzyMatch;
+                    break;
+                }
+            }
+        }
+
+        if (score > bestScore) {
+            bestScore = score;
+            bestCandidate = matchedWord || tWords[0] || title;
+        }
+    }
+    return bestScore >= 2 ? bestCandidate : "";
+}
+
+function matchesSearchQuery(product, rawQuery) {
+    return getProductSearchScore(product, rawQuery) > 0;
+}
+
+function extractTokens(text) {
+    return normalizeText(text).split(/\s+/).map(t => t.trim()).filter(t => t.length >= 1);
+}
+
+function updateSearchCancelButton() {
+    const input = document.getElementById("homeSearchInput");
+    const btn = document.getElementById("searchCancelBtn");
+    if (!input || !btn) return;
+    btn.style.display = input.value.length > 0 ? "inline-flex" : "none";
+}
+
+function performSearchRender() {
+    updateSearchCancelButton();
+    const curCategory = readGlobalState("currentCategory", "all");
+    const val = document.getElementById("homeSearchInput")?.value || "";
+    const tokens = extractTokens(val).filter(t => t.length >= 2);
+    if (tokens.length > 0) {
+        tokens.forEach(token => { interestData.keywords[token] = (interestData.keywords[token] || 0) + 0.5; });
+        saveInterest();
+    }
+    renderProducts(curCategory);
+}
+
+const debouncedSearchRender = typeof createDebounced === "function"
+    ? createDebounced(performSearchRender, 170)
+    : performSearchRender;
+
+function handleSearchInput() {
+    updateSearchCancelButton();
+    debouncedSearchRender();
+}
+
+function handleSearchKeyDown(event) {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        const val = (document.getElementById("homeSearchInput")?.value || "").trim();
+        if (val.length >= 2) {
+            if (typeof saveSearchTermToHistory === "function") saveSearchTermToHistory(val);
+            if (typeof renderSmartSearchSuggestions === "function") renderSmartSearchSuggestions();
+        }
+        performSearchRender();
+        scrollToProductsTop();
+    } else if (event.key === "Escape") {
+        event.preventDefault();
+        cancelSearchMode();
+    }
+}
+
+function cancelSearchMode(event) {
+    if (event) { event.preventDefault(); event.stopPropagation(); }
+    const curCategory = readGlobalState("currentCategory", "all");
+    const input = document.getElementById("homeSearchInput");
+    if (input) { input.value = ""; input.blur(); }
+    updateSearchCancelButton();
+    if (typeof toggleHeaderSearchBar === "function") toggleHeaderSearchBar(false);
+    renderProducts(curCategory);
+    scrollToProductsTop({ behavior: "smooth" });
+}
+
+function trackProductInterest(product, weight = 1, markSeen = true) {
+    if (!product) return;
+    const cats = [product.category, ...(Array.isArray(product.categories) ? product.categories : [])];
+    cats.forEach(c => {
+        if (c) interestData.categories[c] = (interestData.categories[c] || 0) + weight;
+    });
+    extractTokens(product.title).filter(t => t.length >= 2).forEach(token => {
+        interestData.keywords[token] = (interestData.keywords[token] || 0) + weight;
+    });
+    if (markSeen && !interestData.seenIds.includes(product.id)) {
+        interestData.seenIds.push(product.id);
+        if (interestData.seenIds.length > 140) interestData.seenIds.shift();
+    }
+    saveInterest();
+    if (typeof bumpCatalogStateVersion === "function") bumpCatalogStateVersion();
+}
+
+let catalogStateVersion = 1;
+let userScoreCache = new Map();
+let userScoreCacheVersion = -1;
+let searchScoreCache = new Map();
+let searchScoreCacheVersion = -1;
+
+function bumpCatalogStateVersion() {
+    catalogStateVersion += 1;
+    userScoreCache.clear();
+    searchScoreCache.clear();
+}
+
+function getCartCategorySet() {
+    const prods = readGlobalState("PRODUCTS", []);
+    const activeCart = Array.isArray(window.cart) ? window.cart : readGlobalState("cart", []);
+    const set = new Set();
+    activeCart.forEach(ci => {
+        const match = prods.find(p => p.id === ci.id);
+        if (match && match.category) set.add(match.category);
+    });
+    return set;
+}
+
+function getCachedSearchScore(product, rawQuery) {
+    const normQ = normalizeText(rawQuery);
+    if (!normQ) return 1;
+    if (searchScoreCacheVersion !== catalogStateVersion) {
+        searchScoreCache.clear();
+        searchScoreCacheVersion = catalogStateVersion;
+    }
+    const cacheKey = `${normQ}::${product.id}`;
+    if (searchScoreCache.has(cacheKey)) {
+        return searchScoreCache.get(cacheKey);
+    }
+    const val = getProductSearchScore(product, normQ);
+    if (searchScoreCache.size > 4000) searchScoreCache.clear();
+    searchScoreCache.set(cacheKey, val);
+    return val;
+}
+
+function scoreProductForUser(product, seedOffset = 0) {
+    if (userScoreCacheVersion !== catalogStateVersion) {
+        userScoreCache.clear();
+        userScoreCacheVersion = catalogStateVersion;
+    }
+    const cacheKey = `${product.id}::${seedOffset}`;
+    if (userScoreCache.has(cacheKey)) {
+        return userScoreCache.get(cacheKey);
+    }
+
+    const wlIds = readGlobalState("wishlistIds", []);
+    const cats = [product.category, ...(Array.isArray(product.categories) ? product.categories : [])];
+    let catScore = 0;
+    cats.forEach(c => {
+        catScore = Math.max(catScore, (interestData.categories[c] || 0) * 12);
+    });
+
+    const cartCats = getCartCategorySet();
+    const inCartCat = cats.some(c => c && cartCats.has(c));
+    if (inCartCat) catScore += 14;
+
+    if (Array.isArray(wlIds) && wlIds.includes(String(product.id))) catScore += 16;
+
+    const tokens = extractTokens(product.title).filter(t => t.length >= 2);
+    let kwScore = 0;
+    tokens.forEach(t => { kwScore += (interestData.keywords[t] || 0) * 5; });
+
+    const isSeen = interestData.seenIds.includes(product.id);
+    const freshnessBonus = isSeen ? -5 : 10;
+    const dynamicJitter = ((product.id.charCodeAt(product.id.length - 1) * 13 + seedOffset * 17 + Math.floor(interestData.sessionRoll * 100)) % 9) * 0.8;
+    const total = catScore + kwScore + freshnessBonus + dynamicJitter;
+    userScoreCache.set(cacheKey, total);
+    return total;
+}
+
+function buildEngagingHookForProduct(product) {
+    if (!product) return "اختيار عملي ومناسب ليك من متجر كارامل.";
+    if (product.category === "gifts") return "هدية بتفاصيل تلمس القلب وتفضل ذكرى مميزة مع صاحبها.";
+    if (product.category === "perfume") return "لمسة حضور وراحة تدوم معاك في يومك بسعر مميز من كارامل.";
+    if (product.category === "tafse") return "شغل وتفاصيل بتدي شكل مختلف ومميز — جاهزة للطلب فوراً.";
+    if (product.category === "school") return "عملية وسهلة الاستخدام وتخدمك يومياً بأفضل قيمة مقابل السعر.";
+    if (product.category === "women") return "راحة وأناقة تناسب يومك بسهولة من متجر كارامل.";
+    return "قطعة عملية ومفيدة تسهل يومك وتضيف لمسة مرتبة من كارامل.";
+}
+
+function setMotionPaused(kind, paused) {
+    const pausedMap = readGlobalState("pausedMotionKind", { trends: false, deals: false });
+    pausedMap[kind] = Boolean(paused);
+    writeGlobalState("pausedMotionKind", pausedMap);
+}
+
+function paintSpotlightSlide(kind) {
+    const tList = readGlobalState("trendSlideList", []);
+    const dList = readGlobalState("dealSlideList", []);
+    const tIdx = readGlobalState("trendSlideIdx", 0);
+    const dIdx = readGlobalState("dealSlideIdx", 0);
+    const loadingJson = readGlobalState("isLoadingJsonProducts", false);
+
+    const list = kind === "trends" ? tList : dList;
+    const otherList = kind === "trends" ? dList : tList;
+    const otherIdx = kind === "trends" ? dIdx : tIdx;
+    const containerId = kind === "trends" ? "trendsSpotlightGrid" : "dealsSpotlightGrid";
+    const container = document.getElementById(containerId);
+    if (!container) return;
+
+    if (!list.length) {
+        container.innerHTML = `<div class="visual-motion-card spotlight-empty-card">${loadingJson ? "جاري التحميل..." : "لا توجد منتجات"}</div>`;
+        return;
+    }
+
+    const forbiddenImg = (otherList && otherList.length) ? otherList[otherIdx % otherList.length].img : "";
+    let idx = (kind === "trends" ? tIdx : dIdx) % list.length;
+
+    if (list.length > 1 && list[idx].img === forbiddenImg) {
+        const altIndex = list.findIndex((item, i) => i !== idx && item.img !== forbiddenImg);
+        if (altIndex !== -1) {
+            idx = altIndex;
+            if (kind === "trends") writeGlobalState("trendSlideIdx", idx);
+            else writeGlobalState("dealSlideIdx", idx);
+        }
+    }
+
+    const p = list[idx];
+    const displayPrice = formatPriceNumber(p.priceLabel || p.price);
+    const imgSrc = normalizeProductImageUrl(p.img);
+
+    const dotsHTML = list.map((_, i) =>
+        `<button type="button" class="showcase-dot ${i === idx ? "active" : ""}" onclick="event.stopPropagation(); jumpSpotlightSlide('${kind}', ${i})" aria-label="صورة ${i + 1}"></button>`
+    ).join("");
+
+    container.innerHTML = `
+        <div class="visual-motion-card" onclick="openImageModal('${escapeHtmlAttr(imgSrc)}', '${escapeHtmlAttr(p.id)}')">
+            <img key="${escapeHtmlAttr(p.id)}-${idx}" src="${escapeHtmlAttr(imgSrc)}" alt="${escapeHtmlAttr(p.title)}" onerror="handleProductImageError(this, '${escapeHtmlAttr(p.id)}')">
+            <div class="visual-price-overlay">
+                <div class="visual-price-pill">${displayPrice}<span>جنيه</span></div>
+                <div class="showcase-dots-row" onclick="event.stopPropagation()">${dotsHTML}</div>
+            </div>
+        </div>
     `;
 }
 
-function selectMerchantPolicyCategory(catKey, btnEl) {
-    document.querySelectorAll("#merchantCategoryPills .merchant-cat-pill").forEach(b => b.classList.remove("active"));
+function jumpSpotlightSlide(kind, idx) {
+    if (kind === "trends") writeGlobalState("trendSlideIdx", idx);
+    else writeGlobalState("dealSlideIdx", idx);
+    paintSpotlightSlide("trends");
+    paintSpotlightSlide("deals");
+}
+
+function renderSpotlightBoxes() {
+    const prods = readGlobalState("PRODUCTS", []);
+    const wlIds = readGlobalState("wishlistIds", []);
+    const activeCart = Array.isArray(window.cart) ? window.cart : readGlobalState("cart", []);
+
+    if (!prods.length) {
+        writeGlobalState("trendSlideList", []);
+        writeGlobalState("dealSlideList", []);
+        paintSpotlightSlide("trends");
+        paintSpotlightSlide("deals");
+        return;
+    }
+    const hasTaste = Object.keys(interestData.categories).length > 0 || Object.keys(interestData.keywords).length > 0 || activeCart.length > 0 || (Array.isArray(wlIds) && wlIds.length > 0);
+
+    const lowStockCandidates = interleaveMerchantsSmartly([...prods].sort((a, b) => {
+        const scoreA = scoreProductForUser(a, 3) + (a.badge ? 8 : 0);
+        const scoreB = scoreProductForUser(b, 3) + (b.badge ? 8 : 0);
+        return scoreB - scoreA;
+    }));
+
+    const pickedLowStock = [];
+    for (const p of lowStockCandidates) {
+        if (!pickedLowStock.some(x => x.img === p.img)) pickedLowStock.push(p);
+        if (pickedLowStock.length === 5) break;
+    }
+    const nextTrendList = pickedLowStock.length ? pickedLowStock : lowStockCandidates.slice(0, 5);
+    const curTrendIdx = readGlobalState("trendSlideIdx", 0) % Math.max(1, nextTrendList.length);
+    writeGlobalState("trendSlideList", nextTrendList);
+    writeGlobalState("trendSlideIdx", curTrendIdx);
+
+    const usedLowStockImgs = new Set(nextTrendList.map(x => x.img));
+    const dealRanked = interleaveMerchantsSmartly([...prods]
+        .filter(p => Number(p.price) > 0)
+        .sort((a, b) => {
+            const tasteA = scoreProductForUser(a, 5);
+            const tasteB = scoreProductForUser(b, 5);
+            const priceFactorA = 1000 / (Number(a.price) + 15);
+            const priceFactorB = 1000 / (Number(b.price) + 15);
+            const totalA = hasTaste ? (tasteA * 1.15 + priceFactorA * 2.2) : (priceFactorA * 3 + (interestData.sessionRoll * 5));
+            const totalB = hasTaste ? (tasteB * 1.15 + priceFactorB * 2.2) : (priceFactorB * 3 + (interestData.sessionRoll * 5));
+            return totalB - totalA;
+        }));
+
+    const pickedDeals = [];
+    for (const p of dealRanked) {
+        if (!usedLowStockImgs.has(p.img) && !pickedDeals.some(x => x.img === p.img)) {
+            pickedDeals.push(p);
+        }
+        if (pickedDeals.length === 5) break;
+    }
+    const nextDealList = pickedDeals.length ? pickedDeals : dealRanked.slice(0, 5);
+    const curDealIdx = readGlobalState("dealSlideIdx", 0) % Math.max(1, nextDealList.length);
+    writeGlobalState("dealSlideList", nextDealList);
+    writeGlobalState("dealSlideIdx", curDealIdx);
+
+    paintSpotlightSlide("trends");
+    paintSpotlightSlide("deals");
+}
+
+const spotlightIntervalId = setInterval(() => {
+    if (document.visibilityState !== "visible" || (typeof isAnyOverlayOpen === "function" && isAnyOverlayOpen())) return;
+    const pausedMap = readGlobalState("pausedMotionKind", { trends: false, deals: false });
+    const tList = readGlobalState("trendSlideList", []);
+    const dList = readGlobalState("dealSlideList", []);
+    if (!pausedMap.trends && tList.length > 1) {
+        const nextIdx = (readGlobalState("trendSlideIdx", 0) + 1) % tList.length;
+        writeGlobalState("trendSlideIdx", nextIdx);
+        paintSpotlightSlide("trends");
+    }
+    if (!pausedMap.deals && dList.length > 1) {
+        const nextIdx = (readGlobalState("dealSlideIdx", 0) + 1) % dList.length;
+        writeGlobalState("dealSlideIdx", nextIdx);
+        paintSpotlightSlide("deals");
+    }
+}, 3200);
+
+window.addEventListener("pagehide", () => {
+    clearInterval(spotlightIntervalId);
+    if (typeof stopCardAutoSlide === "function") stopCardAutoSlide();
+    const tTimer = readGlobalState("toastTimer", null);
+    if (tTimer) clearTimeout(tTimer);
+    if (typeof pushPillHideTimer !== "undefined" && pushPillHideTimer) clearTimeout(pushPillHideTimer);
+}, { once: true });
+
+function setFeedMode(mode, btnEl) {
+    const curCategory = readGlobalState("currentCategory", "all");
+    writeGlobalState("currentFeedMode", mode || "for-you");
+    document.querySelectorAll("#feedFilterPills .feed-pill-btn").forEach(b => b.classList.remove("active"));
     if (btnEl) btnEl.classList.add("active");
-    renderMerchantPolicyContent(catKey);
+    renderProducts(curCategory);
 }
 
-function switchMerchantHubTab(tabKey, btnEl) {
-    const validTabs = ["policies", "calculator", "join"];
-    const activeTab = validTabs.includes(tabKey) ? tabKey : "policies";
-    document.querySelectorAll(".merchant-hub-tab").forEach(b => {
-        b.classList.toggle("active", b.getAttribute("data-m-tab") === activeTab);
+function jumpToFeedMode(mode) {
+    const targetBtn = document.querySelector(`#feedFilterPills .feed-pill-btn[data-mode="${mode}"]`);
+    setFeedMode(mode, targetBtn);
+    scrollToProductsTop();
+}
+
+function getCategoryCountMap(products) {
+    const counts = { all: Array.isArray(products) ? products.length : 0 };
+    if (!Array.isArray(products)) return counts;
+    products.forEach(p => {
+        if (!p) return;
+        const cats = new Set([p.category, ...(Array.isArray(p.categories) ? p.categories : [])].filter(Boolean));
+        cats.forEach(c => {
+            counts[c] = (counts[c] || 0) + 1;
+        });
     });
-    const panels = {
-        policies: document.getElementById("merchantTabPolicies"),
-        calculator: document.getElementById("merchantTabCalculator"),
-        join: document.getElementById("merchantTabJoin")
-    };
-    Object.entries(panels).forEach(([k, el]) => {
-        if (el) el.classList.toggle("is-hidden", k !== activeTab);
+    return counts;
+}
+
+function syncCategoryBodyMode(category = "all") {
+    const body = document.body;
+    if (!body) return;
+    Array.from(body.classList)
+        .filter(cls => cls.startsWith("cat-mode-"))
+        .forEach(cls => body.classList.remove(cls));
+    const normCat = String(category || "all").trim() || "all";
+    body.classList.add(`cat-mode-${normCat}`);
+}
+
+function renderSideCategoriesList() {
+    const container = document.getElementById("sideCategoriesList");
+    if (!container) return;
+    const catNamesMap = readGlobalState("CATEGORY_NAMES", {});
+    const catThemeMeta = readGlobalState("CATEGORY_THEME_META", {});
+    const catSubtitles = readGlobalState("CATEGORY_SUBTITLES", {});
+    const curMerchant = readGlobalState("currentMerchant", "");
+    const curCategory = readGlobalState("currentCategory", "all");
+    const prods = readGlobalState("PRODUCTS", []);
+    const counts = getCategoryCountMap(prods);
+
+    const keys = Object.keys(catNamesMap);
+    container.innerHTML = keys.map(catKey => {
+        const isActive = !curMerchant && curCategory === catKey;
+        const theme = catThemeMeta[catKey] || catThemeMeta.all || { bg: "#fff4ec", stroke: "#c86d2d" };
+        const iconSvg = typeof buildCategoryGraphicSvg === "function" ? buildCategoryGraphicSvg(catKey, theme.stroke) : "";
+        const descText = catSubtitles[catKey] || "";
+        const countVal = typeof counts[catKey] === "number" ? counts[catKey] : 0;
+
+        return `
+            <button type="button"
+                class="clean-cat-tile ${isActive ? "active" : ""}"
+                data-category="${escapeHtmlAttr(catKey)}"
+                onclick="selectCategoryFromDrawer('${escapeHtmlAttr(catKey)}')">
+                <span class="clean-cat-top-row">
+                    <span class="clean-cat-icon-badge" style="background:${escapeHtmlAttr(theme.bg)};" aria-hidden="true">${iconSvg}</span>
+                    <span class="clean-cat-label">${escapeHtmlAttr(catNamesMap[catKey])} (${countVal})</span>
+                </span>
+                ${descText ? `<span class="clean-cat-desc">${escapeHtmlAttr(descText)}</span>` : ""}
+            </button>
+        `;
+    }).join("");
+}
+
+
+function renderSideMerchantsList() {
+    const container = document.getElementById("sideMerchantsList");
+    if (!container) return;
+    const prods = readGlobalState("PRODUCTS", []);
+    const curMerchant = readGlobalState("currentMerchant", "");
+
+    const countsMap = new Map();
+    (Array.isArray(prods) ? prods : []).forEach(p => {
+        const mName = String(p?.merchant || "").trim();
+        if (!mName) return;
+        countsMap.set(mName, (countsMap.get(mName) || 0) + 1);
     });
-    if (activeTab === "calculator") recalculateMerchantProfit();
-}
 
-function recalculateMerchantProfit() {
-    const salePrice = Math.max(0, Number(document.getElementById("calcSalePrice")?.value) || 0);
-    const costPrice = Math.max(0, Number(document.getElementById("calcCostPrice")?.value) || 0);
-    const commRate = Math.max(0, Number(document.getElementById("calcCommissionRate")?.value) || 0);
-
-    const commissionAmount = (salePrice * commRate) / 100;
-    const totalDeductions = costPrice + commissionAmount;
-    const netProfit = salePrice - totalDeductions;
-
-    const commEl = document.getElementById("calcCommissionVal");
-    const dedEl = document.getElementById("calcTotalDeductionsVal");
-    const netEl = document.getElementById("calcNetProfitVal");
-
-    if (commEl) commEl.textContent = formatCurrencyEg(commissionAmount);
-    if (dedEl) dedEl.textContent = formatCurrencyEg(totalDeductions);
-    if (netEl) {
-        netEl.textContent = formatCurrencyEg(netProfit);
-        netEl.classList.toggle("is-negative", netProfit < 0);
-        netEl.classList.toggle("is-positive", netProfit > 0);
-    }
-}
-
-function applySampleProfitExample() {
-    const saleEl = document.getElementById("calcSalePrice");
-    const costEl = document.getElementById("calcCostPrice");
-    const rateEl = document.getElementById("calcCommissionRate");
-    if (saleEl) saleEl.value = "500";
-    if (costEl) costEl.value = "260";
-    if (rateEl) rateEl.value = "15";
-    recalculateMerchantProfit();
-}
-
-function openBecomeMerchantModal(initialTab = "policies") {
-    const modal = document.getElementById("becomeMerchantModal");
-    if (!modal) return;
-    renderMerchantPolicyContent("appliances");
-    recalculateMerchantProfit();
-    const targetTabBtn = document.querySelector(`.merchant-hub-tab[data-m-tab="${initialTab}"]`);
-    switchMerchantHubTab(initialTab, targetTabBtn);
-    modal.classList.add("open");
-    callSafe("syncBodyScrollLock");
-    callSafe("pushOverlayState", "becomeMerchant");
-}
-
-function closeBecomeMerchantModal(fromPopState = false) {
-    const modal = document.getElementById("becomeMerchantModal");
-    if (modal) modal.classList.remove("open");
-    callSafe("syncBodyScrollLock");
-    if (!fromPopState) callSafe("removeOverlayState", "becomeMerchant");
-}
-
-function submitBecomeMerchantForm(event) {
-    if (event) event.preventDefault();
-    const nameInput = document.getElementById("merchantRegName");
-    const activityInput = document.getElementById("merchantRegActivity");
-    const phoneInput = document.getElementById("merchantRegPhone");
-    const detailsInput = document.getElementById("merchantRegDetails");
-
-    const merchantName = (nameInput?.value || "").trim();
-    const activityName = (activityInput?.value || "").trim();
-    const contactPhone = (phoneInput?.value || "").trim();
-    const extraDetails = (detailsInput?.value || "").trim();
-
-    if (!merchantName || !activityName || !contactPhone) {
-        callSafe("showCaramelToast", "برجاء إدخال اسم المكان/البراند والنشاط ورقم التواصل");
+    const entries = Array.from(countsMap.entries()).sort((a, b) => b[1] - a[1]);
+    if (!entries.length) {
+        container.innerHTML = `<div class="cart-empty">لا يوجد تجار متاحون حالياً.</div>`;
         return;
     }
 
-    const waPhone = resolveWhatsAppNumberSafe();
-    if (!waPhone) {
-        callSafe("showCaramelToast", "رقم واتساب المتجر غير مضبوط حالياً");
-        return;
-    }
+    container.innerHTML = entries.map(([mName, cnt]) => {
+        const isActive = curMerchant === mName;
+        const firstChar = Array.from(mName)[0] || "ت";
+        const logoUrl = typeof getMerchantLogoUrl === "function" ? getMerchantLogoUrl(mName) : "";
+        const avatarHtml = logoUrl
+            ? `<img src="${escapeHtmlAttr(logoUrl)}" alt="" data-logo-step="0" onload="this.style.opacity='1'" onerror="handleMerchantLogoError(this, '${escapeHtmlAttr(firstChar)}')">`
+            : `<span class="merchant-logo-fallback-char">${escapeHtmlAttr(firstChar)}</span>`;
 
-    const lines = [
-        "طلب انضمام تاجر جديد — *متجر كارامل*",
-        "",
-        `*اسم المكان / البراند:* ${merchantName}`,
-        `*النشاط والمنتجات:* ${activityName}`,
-        `*رقم التواصل:* ${contactPhone}`
-    ];
-    if (extraDetails) lines.push(`*تفاصيل إضافية:* ${extraDetails}`);
-
-    closeBecomeMerchantModal(false);
-    if (nameInput) nameInput.value = "";
-    if (activityInput) activityInput.value = "";
-    if (phoneInput) phoneInput.value = "";
-    if (detailsInput) detailsInput.value = "";
-
-    callSafe("showCaramelToast", "جاري تحويلك إلى واتساب لإرسال طلب الانضمام...");
-    const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
-    launchWhatsAppSafe(waUrl);
+        return `
+            <button type="button"
+                class="clean-cat-tile ${isActive ? "active" : ""}"
+                onclick="selectMerchantFromDrawer('${escapeHtmlAttr(mName)}')">
+                <span class="clean-cat-top-row">
+                    <span class="clean-cat-icon-badge" aria-hidden="true">${avatarHtml}</span>
+                    <span class="clean-cat-label">${escapeHtmlAttr(mName)} (${cnt})</span>
+                </span>
+                <span class="clean-cat-desc">عرض منتجات التاجر (${cnt} منتج)</span>
+            </button>
+        `;
+    }).join("");
 }
 
-function isProductImageSoldOut(product, imgSrc) {
-    if (!product || !Array.isArray(product.soldOutImages) || !product.soldOutImages.length) {
-        return false;
-    }
-    const normImg = typeof normalizeProductImageUrl === "function"
-        ? normalizeProductImageUrl
-        : (u => String(u || "").trim());
-    const target = normImg(imgSrc);
-    if (!target) return false;
-    const soldSet = new Set(
-        product.soldOutImages.map(u => normImg(u)).filter(Boolean)
-    );
-    return soldSet.has(target);
+function selectMerchantFromDrawer(merchantName) {
+    if (typeof closeMerchantsDrawer === "function") closeMerchantsDrawer();
+    filterByMerchant(merchantName, true);
 }
 
-function syncSoldOutOverlayOnElement(mediaEl, isSoldOut, labelText = "نفدت الكمية") {
-    if (!mediaEl || !mediaEl.parentElement) return;
-    let wrap = mediaEl.parentElement.classList.contains("media-soldout-wrap")
-        ? mediaEl.parentElement
-        : mediaEl.parentElement.closest(".media-soldout-wrap");
+function selectCategoryFromDrawer(catKey) {
+    if (typeof closeCategoriesDrawer === "function") closeCategoriesDrawer();
+    const topTab = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${catKey}"]`) ||
+        document.querySelector(`.quick-top-tabs .quick-tab-item[data-category="${catKey}"]`);
+    document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => el.classList.remove("active"));
+    if (topTab) topTab.classList.add("active");
+    filterByCategory(catKey, topTab || null, true);
+}
 
-    if (!wrap) {
-        wrap = document.createElement("div");
-        wrap.className = "media-soldout-wrap";
-        mediaEl.parentNode.insertBefore(wrap, mediaEl);
-        wrap.appendChild(mediaEl);
+function selectTopQuickTab(catKey, tabEl) {
+    document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => el.classList.remove("active"));
+    if (tabEl) tabEl.classList.add("active");
+    filterByCategory(catKey, tabEl, true);
+}
+
+function hydrateQuickTopTabsIcons() {
+    if (typeof buildCategoryGraphicSvg !== "function") return;
+    document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(btn => {
+        const catKey = btn.getAttribute("data-quick") || btn.getAttribute("data-category") || "all";
+        if (btn.querySelector(".quick-tab-icon")) return;
+        const span = document.createElement("span");
+        span.className = "quick-tab-icon";
+        span.innerHTML = buildCategoryGraphicSvg(catKey, "currentColor");
+        btn.prepend(span);
+    });
+}
+
+if (typeof updateActiveMerchantBanner !== "function") {
+    function updateActiveMerchantBanner() {}
+}
+
+function scrollToMerchantBannerNow(behavior = "smooth") {
+    const banner =
+        document.getElementById("activeMerchantBanner") ||
+        document.getElementById("productsSectionHeading") ||
+        document.getElementById("activeCategoryTitle") ||
+        document.getElementById("productsGrid");
+    if (!banner) return;
+
+    const headerHeight = document.querySelector(".top-app-bar")?.getBoundingClientRect().height || 50;
+    const quickTabs = document.querySelector(".quick-top-tabs");
+    const quickTabsHeight = (quickTabs && quickTabs.offsetParent !== null)
+        ? quickTabs.getBoundingClientRect().height
+        : 0;
+    const offset = headerHeight + quickTabsHeight + 12;
+
+    const scrollRoot = document.scrollingElement || document.documentElement || document.body;
+    const currentScroll = window.scrollY || (scrollRoot ? scrollRoot.scrollTop : 0) || 0;
+    const rect = banner.getBoundingClientRect();
+    const maxScroll = scrollRoot ? Math.max(0, scrollRoot.scrollHeight - window.innerHeight) : 0;
+    const targetY = Math.max(0, Math.min(maxScroll, Math.round(rect.top + currentScroll - offset)));
+
+    try {
+        window.scrollTo({
+            top: targetY,
+            left: 0,
+            behavior: behavior
+        });
+    } catch (e) {
+        window.scrollTo(0, targetY);
     }
 
-    wrap.classList.toggle("is-soldout", Boolean(isSoldOut));
-    let badge = wrap.querySelector(":scope > .soldout-badge-overlay");
-    if (isSoldOut) {
-        if (!badge) {
-            badge = document.createElement("span");
-            badge.className = "soldout-badge-overlay";
-            badge.textContent = labelText;
-            wrap.appendChild(badge);
-        } else {
-            badge.textContent = labelText;
+    let parent = banner.parentElement;
+    while (parent && parent !== document.body && parent !== document.documentElement) {
+        if (parent.scrollHeight > parent.clientHeight) {
+            const style = window.getComputedStyle(parent);
+            if (style.overflowY === "auto" || style.overflowY === "scroll" || style.overflowY === "overlay") {
+                const pRect = parent.getBoundingClientRect();
+                const bRect = banner.getBoundingClientRect();
+                const innerTarget = Math.max(0, parent.scrollTop + (bRect.top - pRect.top) - offset);
+                parent.scrollTo({ top: innerTarget, behavior: behavior });
+            }
         }
-    } else if (badge) {
-        badge.remove();
+        parent = parent.parentElement;
     }
 }
 
-const MERCHANT_PROFILES_MAP = new Map();
-
-function normalizeMerchantProfileKey(name) {
-    return typeof normalizeText === "function"
-        ? normalizeText(name || "")
-        : String(name || "").trim().toLowerCase();
+function filterByMerchant(merchantName, shouldScroll = true) {
+    if (!merchantName) return;
+    writeGlobalState("currentMerchant", merchantName);
+    writeGlobalState("currentCategory", "all");
+    syncCategoryBodyMode("all");
+    document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => {
+        const k = el.getAttribute("data-quick") || el.getAttribute("data-category");
+        el.classList.toggle("active", k === "all");
+    });
+    if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
+    renderProducts("all");
+    if (shouldScroll) {
+        requestAnimationFrame(() => {
+            scrollToMerchantBannerNow("smooth");
+            setTimeout(() => scrollToMerchantBannerNow("smooth"), 90);
+        });
+    }
 }
 
-function registerMerchantProfile(merchantName, rawProfile = {}) {
-    const cleanName = String(merchantName || "").trim();
-    if (!cleanName || !rawProfile || typeof rawProfile !== "object") return;
-
-    const existing = MERCHANT_PROFILES_MAP.get(cleanName)
-        || MERCHANT_PROFILES_MAP.get(normalizeMerchantProfileKey(cleanName))
-        || {};
-
-    const bio = String(
-        rawProfile.bio ||
-        rawProfile.tagline ||
-        rawProfile.description ||
-        rawProfile.desc ||
-        existing.bio ||
-        ""
-    ).trim();
-
-    const badge = String(
-        rawProfile.badge ||
-        rawProfile.tag ||
-        rawProfile.subtitle ||
-        existing.badge ||
-        ""
-    ).trim();
-
-    const accentColor = String(
-        rawProfile.accentColor ||
-        rawProfile.color ||
-        rawProfile.themeColor ||
-        existing.accentColor ||
-        ""
-    ).trim();
-
-    const whatsappNumber = String(
-        rawProfile.whatsapp ||
-        rawProfile.phone ||
-        existing.whatsappNumber ||
-        existing.whatsapp ||
-        ""
-    ).replace(/\D/g, "");
-
-    const merged = {
-        name: cleanName,
-        bio,
-        badge,
-        accentColor,
-        whatsappNumber
-    };
-
-    MERCHANT_PROFILES_MAP.set(cleanName, merged);
-    const normKey = normalizeMerchantProfileKey(cleanName);
-    if (normKey) MERCHANT_PROFILES_MAP.set(normKey, merged);
+function clearMerchantFilter(shouldScroll = true) {
+    const curCategory = readGlobalState("currentCategory", "all");
+    writeGlobalState("currentMerchant", "");
+    syncCategoryBodyMode(curCategory);
+    if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
+    renderProducts(curCategory);
+    if (shouldScroll) {
+        requestAnimationFrame(() => scrollToProductsTop({ behavior: "smooth" }));
+    }
 }
 
-function getMerchantProfile(merchantName) {
-    if (!merchantName) return null;
-    return MERCHANT_PROFILES_MAP.get(String(merchantName).trim())
-        || MERCHANT_PROFILES_MAP.get(normalizeMerchantProfileKey(merchantName))
-        || null;
+function buildSkeletonCardHTML() {
+    return `
+        <div class="product-card skeleton-card" aria-hidden="true">
+            <div class="product-img-box skeleton-shimmer"></div>
+            <div class="product-details">
+                <div>
+                    <div class="skeleton-line skeleton-shimmer w-82 h-14"></div>
+                    <div class="skeleton-line skeleton-shimmer w-45 h-18 mt-6"></div>
+                    <div class="skeleton-line skeleton-shimmer w-65 h-12 mt-6"></div>
+                </div>
+                <div class="skeleton-line skeleton-shimmer w-100 h-34 mt-10 rounded-12"></div>
+            </div>
+        </div>
+    `;
 }
 
-function inferMerchantBadge(merchantName, merchantProducts = []) {
-    const profile = getMerchantProfile(merchantName);
-    if (profile && profile.badge) return profile.badge;
-
-    const cats = new Set(merchantProducts.map(p => p.category).filter(Boolean));
-    if (cats.has("tafse") || cats.has("gifts")) return "شغل مميز وهدايا";
-    if (cats.has("perfume")) return "عطور وعناية";
-    if (cats.has("women") || cats.has("jewelry")) return "تشكيلة أنيقة";
-    if (cats.has("home") || cats.has("appliances")) return "مستلزمات عملية";
-    return "تاجر في متجر كارامل";
+function showSkeletonGrid(count = 8) {
+    const grid = document.getElementById("productsGrid");
+    if (!grid) return;
+    grid.innerHTML = Array.from({ length: count }, () => buildSkeletonCardHTML()).join("");
 }
 
-function computeMerchantStatsSummary(merchantProducts = []) {
-    const totalCount = merchantProducts.length;
-    const catSet = new Set(merchantProducts.map(p => p.category).filter(Boolean));
-    const prices = merchantProducts
-        .map(p => Number(p.price) || 0)
-        .filter(val => val > 0);
+function buildProductCardHTML(product, isContinuation = false) {
+    const catNamesMap = readGlobalState("CATEGORY_NAMES", {});
+    const curMerchant = readGlobalState("currentMerchant", "");
+    const wlIds = readGlobalState("wishlistIds", []);
 
-    const minPrice = prices.length ? Math.min(...prices) : 0;
-    const maxPrice = prices.length ? Math.max(...prices) : 0;
-    const multiImgCount = merchantProducts.filter(p => {
-        const imgs = typeof getProductImagesList === "function" ? getProductImagesList(p) : (p.images || []);
-        return Array.isArray(imgs) && imgs.length > 1;
-    }).length;
+    const imgs = typeof getProductImagesList === "function" ? getProductImagesList(product) : [normalizeProductImageUrl(product.img)].filter(Boolean);
+    const primaryImg = imgs[0] || "";
+    const hasMultipleImgs = imgs.length > 1;
+    const displayPrice = formatPriceNumber(product.priceLabel || product.price);
+    const hookText = product.desc || buildEngagingHookForProduct(product);
+    const merchantName = product.merchant || "متجر كارامل";
+    const cardId = isContinuation ? `cont-${product.id}-${feedCycle}` : `prod-${product.id}`;
+    const btnId = isContinuation ? `cont-btn-${product.id}-${feedCycle}` : `btn-${product.id}`;
+    const styleCls = product.cardStyle === "gold" ? " card-style-gold" : "";
+    const isFav = Array.isArray(wlIds) && wlIds.includes(String(product.id));
+    const badgeLabel = product.badge || (curMerchant ? merchantName : (catNamesMap[product.category] || ""));
 
-    return {
-        totalCount,
-        categoriesCount: catSet.size,
-        minPrice,
-        maxPrice,
-        multiImgCount
-    };
-}
+    const multiImgControls = hasMultipleImgs ? `
+        <button type="button" class="card-img-nav-btn prev" onclick="cycleCardImage(this, '${escapeHtmlAttr(product.id)}', -1, event)" aria-label="الصورة السابقة">›</button>
+        <button type="button" class="card-img-nav-btn next" onclick="cycleCardImage(this, '${escapeHtmlAttr(product.id)}', 1, event)" aria-label="الصورة التالية">‹</button>
+        <span class="card-img-counter" aria-hidden="true">1/${imgs.length}</span>
+        <div class="card-img-dots" aria-hidden="true">
+            ${imgs.map((_, i) => `<button type="button" class="card-img-dot ${i === 0 ? "active" : ""}" onclick="jumpCardImage(this, '${escapeHtmlAttr(product.id)}', ${i}, event)"></button>`).join("")}
+        </div>
+    ` : "";
 
-function buildMerchantWhatsAppInquiryUrl(merchantName, stats = null) {
-    const profile = getMerchantProfile(merchantName);
-    const targetPhone = (profile && profile.whatsappNumber) || resolveWhatsAppNumberSafe();
-    if (!targetPhone) return "";
-    const activeCat = readGlobalStateSafe("currentCategory", "all");
-    const catNames = readGlobalStateSafe("CATEGORY_NAMES", {});
-    const activeCatLabel = (activeCat && activeCat !== "all")
-        ? ` — قسم ${catNames[activeCat] || activeCat}`
+    const isPrimarySoldOut = safeIsProductImageSoldOut(product, primaryImg);
+    const imgTag = primaryImg
+        ? `<span class="media-soldout-wrap ${isPrimarySoldOut ? "is-soldout" : ""}">
+            <img src="${escapeHtmlAttr(primaryImg)}" alt="${escapeHtmlAttr(product.title)}" data-img-idx="0" data-retry-step="0" loading="lazy" decoding="async" onload="this.style.opacity='1'" onerror="handleProductImageError(this, '${escapeHtmlAttr(product.id)}')">
+            ${isPrimarySoldOut ? `<span class="soldout-badge-overlay">نفدت الكمية</span>` : ""}
+           </span>`
         : "";
-    const countPart = stats && stats.totalCount ? ` (${stats.totalCount} منتج معروض)` : "";
-    const text = encodeURIComponent(
-        `مرحبًا متجر كارامل، أستفسر بخصوص منتجات التاجر "${merchantName}"${activeCatLabel}${countPart}.`
-    );
-    return `https://wa.me/${targetPhone}?text=${text}`;
+
+    const merchantLogoUrl = typeof getMerchantLogoUrl === "function" ? getMerchantLogoUrl(merchantName) : "";
+    const merchantFirstChar = Array.from(merchantName.trim())[0] || "ت";
+    const merchantBadgeRow = `
+        <div class="product-merchant-row">
+            <button type="button" class="product-merchant-link" onclick="event.stopPropagation(); filterByMerchant('${escapeHtmlAttr(merchantName)}', true)" title="عرض منتجات ${escapeHtmlAttr(merchantName)}">
+                <span class="merchant-mini-avatar" aria-hidden="true">
+                    ${merchantLogoUrl
+                        ? `<img src="${escapeHtmlAttr(merchantLogoUrl)}" alt="" data-logo-step="0" onload="this.style.opacity='1'" onerror="handleMerchantLogoError(this, '${escapeHtmlAttr(merchantFirstChar)}')">`
+                        : `<span class="merchant-logo-fallback-char">${escapeHtmlAttr(merchantFirstChar)}</span>`}
+                </span>
+                <span class="merchant-mini-name">${escapeHtmlAttr(merchantName)}</span>
+            </button>
+        </div>
+    `;
+
+    return `
+        <div class="product-card${styleCls}" id="${escapeHtmlAttr(cardId)}" data-product-id="${escapeHtmlAttr(product.id)}" onmouseenter="startCardAutoSlide(this, '${escapeHtmlAttr(product.id)}')" onmouseleave="stopCardAutoSlide()">
+            ${badgeLabel ? `<span class="card-json-badge">${escapeHtmlAttr(badgeLabel)}</span>` : ""}
+            <div class="card-top-actions">
+                <button type="button" class="fav-toggle-btn ${isFav ? "active" : ""}" data-fav-id="${escapeHtmlAttr(product.id)}" aria-pressed="${isFav}" aria-label="إضافة للمفضلة" onclick="toggleProductFavorite('${escapeHtmlAttr(product.id)}', this, event)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                </button>
+                <button type="button" class="share-icon-btn" data-share-id="${escapeHtmlAttr(product.id)}" title="مشاركة رابط المنتج" aria-label="مشاركة رابط المنتج" onclick="shareProductLink('${escapeHtmlAttr(product.id)}', event)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+                </button>
+            </div>
+            <div class="product-img-box" onclick="openCurrentCardPreview(this, '${escapeHtmlAttr(product.id)}')">
+                ${imgTag}
+                ${multiImgControls}
+            </div>
+            <div class="product-details">
+                <div>
+                    ${merchantBadgeRow}
+                    <div class="product-title">${escapeHtmlAttr(product.title)}</div>
+                    <div class="product-price-row">
+                        <div class="product-price">${displayPrice}<span>جنيه</span></div>
+                        ${product.subPrice ? `<span class="product-sub">${escapeHtmlAttr(product.subPrice)}</span>` : ""}
+                    </div>
+                    <div class="product-desc">${escapeHtmlAttr(hookText)}</div>
+                </div>
+                <div class="card-btns">
+                    <button type="button" class="add-cart-btn" id="${escapeHtmlAttr(btnId)}" onclick="handleAddOrSelectOptions('${escapeHtmlAttr(product.id)}', '${escapeHtmlAttr(btnId)}', this)">+ أضف للسلة</button>
+                </div>
+            </div>
+        </div>
+    `;
 }
 
-function ensureMerchantStorefrontExtras(bannerEl) {
-    if (!bannerEl) return {};
+let __lastBatchAppendTs = 0;
 
-    let heroRow = bannerEl.querySelector(".merchant-hero-row");
-    if (!heroRow) {
-        const avatarEl = bannerEl.querySelector("#merchantAvatarInitial") || bannerEl.querySelector(".merchant-avatar");
-        const metaEl = bannerEl.querySelector(".merchant-banner-meta") || bannerEl.querySelector(".merchant-meta");
-        const actionsEl = bannerEl.querySelector(".merchant-banner-actions") || bannerEl.querySelector(".merchant-actions");
+function appendNextFeedBatch() {
+    const appending = readGlobalState("isAppendingBatch", false);
+    if (appending) return;
+    const nowTs = Date.now();
+    if (nowTs - __lastBatchAppendTs < 220) return;
+    const grid = document.getElementById("productsGrid");
+    const sentinel = document.getElementById("feedSentinel");
+    if (!grid) return;
 
-        heroRow = document.createElement("div");
-        heroRow.className = "merchant-hero-row";
-
-        const identityWrap = document.createElement("div");
-        identityWrap.className = "merchant-identity-wrap";
-        if (avatarEl) identityWrap.appendChild(avatarEl);
-        if (metaEl) identityWrap.appendChild(metaEl);
-
-        heroRow.appendChild(identityWrap);
-        if (actionsEl) heroRow.appendChild(actionsEl);
-        bannerEl.prepend(heroRow);
-    }
-
-    const identityWrap = heroRow.querySelector(".merchant-identity-wrap");
-    const metaEl = identityWrap?.querySelector(".merchant-banner-meta, .merchant-meta");
-    const actionsEl = heroRow.querySelector(".merchant-banner-actions, .merchant-actions");
-
-    let titleRow = metaEl?.querySelector(".merchant-title-row");
-    const nameEl = metaEl?.querySelector("#merchantBannerName");
-    if (metaEl && nameEl && !titleRow) {
-        titleRow = document.createElement("div");
-        titleRow.className = "merchant-title-row";
-        nameEl.parentNode.insertBefore(titleRow, nameEl);
-        titleRow.appendChild(nameEl);
-    }
-
-    let badgeEl = titleRow?.querySelector("#merchantStoreBadge");
-    if (titleRow && !badgeEl) {
-        badgeEl = document.createElement("span");
-        badgeEl.id = "merchantStoreBadge";
-        badgeEl.className = "merchant-store-badge";
-        titleRow.appendChild(badgeEl);
-    }
-
-    let bioEl = metaEl?.querySelector("#merchantStoreBio");
-    const countEl = metaEl?.querySelector("#merchantBannerCount");
-    if (metaEl && !bioEl) {
-        bioEl = document.createElement("p");
-        bioEl.id = "merchantStoreBio";
-        bioEl.className = "merchant-store-bio is-hidden";
-        if (countEl && countEl.parentNode === metaEl) {
-            metaEl.insertBefore(bioEl, countEl);
-        } else {
-            metaEl.appendChild(bioEl);
-        }
-    }
-
-    let statsRow = bannerEl.querySelector("#merchantStoreStatsRow");
-    if (!statsRow) {
-        statsRow = document.createElement("div");
-        statsRow.id = "merchantStoreStatsRow";
-        statsRow.className = "merchant-store-stats";
-        const innerCats = bannerEl.querySelector("#merchantInnerCatsWrap");
-        if (innerCats && innerCats.parentNode === bannerEl) {
-            bannerEl.insertBefore(statsRow, innerCats);
-        } else {
-            bannerEl.appendChild(statsRow);
-        }
-    }
-
-    let waBtn = actionsEl?.querySelector("#merchantStoreWaBtn");
-    if (actionsEl && !waBtn) {
-        waBtn = document.createElement("a");
-        waBtn.id = "merchantStoreWaBtn";
-        waBtn.className = "merchant-wa-inquiry-btn";
-        waBtn.target = "_blank";
-        waBtn.rel = "noopener noreferrer";
-        waBtn.innerHTML = `<span class="merchant-btn-icon" aria-hidden="true">💬</span><span>استفسار</span>`;
-        waBtn.addEventListener("click", (ev) => {
-            ev.preventDefault();
-            if (waBtn.href) {
-                launchWhatsAppSafe(waBtn.href);
-            }
-        });
-        actionsEl.prepend(waBtn);
-    }
-
-    return { bannerEl, heroRow, metaEl, actionsEl, badgeEl, bioEl, statsRow, waBtn };
-}
-
-function renderMerchantAvatarContent(avatarEl, merchantName) {
-    if (!avatarEl) return;
-    const firstChar = Array.from(merchantName.trim())[0] || "ت";
-    const logoUrl = typeof getMerchantLogoUrl === "function" ? getMerchantLogoUrl(merchantName) : "";
-
-    const renderFallback = () => {
-        avatarEl.innerHTML = `<span class="merchant-logo-fallback-char">${escapeHtmlText(firstChar)}</span>`;
-    };
-
-    if (!logoUrl) {
-        renderFallback();
-        return;
-    }
-
-    avatarEl.innerHTML = "";
-    const img = document.createElement("img");
-    img.src = logoUrl;
-    img.alt = merchantName;
-    img.dataset.logoStep = "0";
-    img.style.opacity = "0";
-    img.addEventListener("load", () => {
-        img.style.opacity = "1";
-    }, { once: true });
-    img.addEventListener("error", () => {
-        if (typeof handleMerchantLogoError === "function") {
-            handleMerchantLogoError(img, firstChar);
-        } else {
-            renderFallback();
-        }
-    });
-    avatarEl.appendChild(img);
-}
-
-function updateActiveMerchantBanner() {
-    const banner = document.getElementById("activeMerchantBanner");
-    const nameEl = document.getElementById("merchantBannerName");
-    const countEl = document.getElementById("merchantBannerCount");
-    const avatarEl = document.getElementById("merchantAvatarInitial");
-    if (!banner || !nameEl || !countEl) return;
-
-    const extras = ensureMerchantStorefrontExtras(banner);
-    const activeMerchant = readGlobalStateSafe("currentMerchant", "");
-    const rawCatalog = readGlobalStateSafe("PRODUCTS", []);
-    const catalogList = Array.isArray(rawCatalog) ? rawCatalog : [];
-    const rawFeed = readGlobalStateSafe("currentFeedItems", null);
-    const feedItems = Array.isArray(rawFeed) ? rawFeed : null;
-
-    if (activeMerchant) {
-        document.body.classList.add("merchant-storefront-mode");
-
-        const allMerchantProds = catalogList.filter(p => p.merchant === activeMerchant);
-        const visibleCount = feedItems ? feedItems.length : allMerchantProds.length;
-        const stats = computeMerchantStatsSummary(allMerchantProds);
-        const profile = getMerchantProfile(activeMerchant);
-        const badgeText = inferMerchantBadge(activeMerchant, allMerchantProds);
-
-        if (profile && profile.accentColor) {
-            banner.style.setProperty("--merchant-accent", profile.accentColor);
-        } else {
-            banner.style.removeProperty("--merchant-accent");
-        }
-
-        nameEl.textContent = activeMerchant;
-
-        if (extras.badgeEl) {
-            extras.badgeEl.textContent = badgeText;
-        }
-
-        if (extras.bioEl) {
-            const fallbackBio = stats.categoriesCount > 1
-                ? `تشكيلة متنوعة عبر ${stats.categoriesCount} أقسام داخل متجر كارامل.`
-                : `تشكيلة مختارة بعناية من ${activeMerchant} داخل متجر كارامل.`;
-            const bioText = (profile && profile.bio) ? profile.bio : fallbackBio;
-            extras.bioEl.textContent = bioText;
-            extras.bioEl.classList.remove("is-hidden");
-        }
-
-        renderMerchantAvatarContent(avatarEl, activeMerchant);
-
-        countEl.textContent = visibleCount !== allMerchantProds.length
-            ? `المعروض حالياً: ${visibleCount} من أصل ${allMerchantProds.length} منتج`
-            : `إجمالي التشكيلة: ${allMerchantProds.length} منتج جاهز للطلب`;
-
-        if (extras.statsRow) {
-            const fmtNum = typeof formatPriceNumber === "function"
-                ? formatPriceNumber
-                : (n => (Number(n) || 0).toLocaleString("ar-EG"));
-            const priceText = stats.minPrice > 0
-                ? (stats.minPrice === stats.maxPrice
-                    ? `${fmtNum(stats.minPrice)} ج`
-                    : `${fmtNum(stats.minPrice)} – ${fmtNum(stats.maxPrice)} ج`)
-                : "أسعار متنوعة";
-
-            const chips = [
-                `<span class="merchant-stat-chip"><strong>${escapeHtmlText(stats.totalCount)}</strong> منتج</span>`,
-                `<span class="merchant-stat-chip"><strong>${escapeHtmlText(Math.max(1, stats.categoriesCount))}</strong> ${stats.categoriesCount === 1 ? "قسم" : "أقسام"}</span>`,
-                `<span class="merchant-stat-chip">الأسعار: <strong>${escapeHtmlText(priceText)}</strong></span>`
-            ];
-
-            if (stats.multiImgCount > 0) {
-                chips.push(`<span class="merchant-stat-chip"><strong>${escapeHtmlText(stats.multiImgCount)}</strong> منتج بصور متعددة</span>`);
-            }
-
-            extras.statsRow.innerHTML = chips.join("");
-            extras.statsRow.classList.remove("is-hidden");
-        }
-
-        if (extras.waBtn) {
-            const inquiryUrl = buildMerchantWhatsAppInquiryUrl(activeMerchant, stats);
-            if (inquiryUrl) {
-                extras.waBtn.href = inquiryUrl;
-                extras.waBtn.classList.remove("is-hidden");
+    if (renderedCount >= currentFeedItems.length) {
+        if (sentinel) {
+            if (currentFeedItems.length > 0 && !isFullSelectionMode()) {
+                sentinel.textContent = "اكتملت التوصيات — تصفح المزيد بالأسفل";
+                renderContinuationAfterRecommendations();
             } else {
-                extras.waBtn.removeAttribute("href");
-                extras.waBtn.classList.add("is-hidden");
+                sentinel.textContent = currentFeedItems.length > 0 ? `تم عرض جميع المنتجات (${currentFeedItems.length})` : "";
+                clearContinuationAfterRecommendations();
             }
         }
+        return;
+    }
 
-        banner.classList.add("visible");
-        renderMerchantInnerCategories(activeMerchant);
-    } else {
-        document.body.classList.remove("merchant-storefront-mode");
-        banner.classList.remove("visible");
-        banner.style.removeProperty("--merchant-accent");
-        if (extras.statsRow) {
-            extras.statsRow.innerHTML = "";
-            extras.statsRow.classList.add("is-hidden");
+    __lastBatchAppendTs = Date.now();
+    writeGlobalState("isAppendingBatch", true);
+    const nextSlice = currentFeedItems.slice(renderedCount, renderedCount + BATCH_SIZE_SAFE);
+    const tempDiv = document.createElement("div");
+    tempDiv.innerHTML = nextSlice.map(p => buildProductCardHTML(p, false)).join("");
+    const fragment = document.createDocumentFragment();
+    while (tempDiv.firstChild) fragment.appendChild(tempDiv.firstChild);
+    grid.appendChild(fragment);
+    if (typeof hydrateCardsInteractivity === "function") hydrateCardsInteractivity(grid);
+    renderedCount += nextSlice.length;
+    writeGlobalState("isAppendingBatch", false);
+
+    if (sentinel) {
+        if (renderedCount < currentFeedItems.length) {
+            sentinel.textContent = `معروض ${renderedCount} من ${currentFeedItems.length} — اسحب للأسفل للمزيد`;
+        } else if (!isFullSelectionMode()) {
+            sentinel.textContent = "اكتملت التوصيات — تصفح المزيد بالأسفل";
+            renderContinuationAfterRecommendations();
+        } else {
+            sentinel.textContent = `تم عرض جميع المنتجات (${currentFeedItems.length})`;
+            clearContinuationAfterRecommendations();
         }
-        if (extras.bioEl) {
-            extras.bioEl.textContent = "";
-            extras.bioEl.classList.add("is-hidden");
-        }
-        renderMerchantInnerCategories("");
     }
 }
 
-function renderMerchantInnerCategories(merchantName) {
-    const wrap = document.getElementById("merchantInnerCatsWrap");
+function clearContinuationAfterRecommendations() {
+    const wrap = document.getElementById("continuationAfterRecommendations");
+    if (wrap) wrap.innerHTML = "";
+    continuationItems = [];
+    continuationBatchIndex = 0;
+    continuationCursor = 0;
+}
+
+function renderContinuationAfterRecommendations() {
+    const wrap = document.getElementById("continuationAfterRecommendations");
     if (!wrap) return;
-
-    if (!merchantName) {
-        wrap.innerHTML = "";
-        wrap.classList.add("is-hidden");
+    if (isFullSelectionMode()) {
+        clearContinuationAfterRecommendations();
         return;
     }
 
-    const rawCatalog = readGlobalStateSafe("PRODUCTS", []);
-    const catalogList = Array.isArray(rawCatalog) ? rawCatalog : [];
-    const merchantProducts = catalogList.filter(p => p.merchant === merchantName);
-    if (!merchantProducts.length) {
-        wrap.innerHTML = "";
-        wrap.classList.add("is-hidden");
+    const prods = readGlobalState("PRODUCTS", []);
+    const wlIds = readGlobalState("wishlistIds", []);
+    const favMode = readGlobalState("onlyFavoritesMode", false);
+    const maxPrice = readGlobalState("currentMaxPrice", 0);
+
+    const searchQuery = document.getElementById("homeSearchInput")?.value.trim() || "";
+    const recommendedIds = new Set(currentFeedItems.map(p => p.id));
+    let pool = prods.filter(p => !recommendedIds.has(p.id));
+    if (favMode && Array.isArray(wlIds)) pool = pool.filter(p => wlIds.includes(String(p.id)));
+    if (maxPrice > 0) {
+        pool = maxPrice === 1001
+            ? pool.filter(p => (Number(p.price) || 0) > 1000)
+            : pool.filter(p => (Number(p.price) || 0) <= maxPrice);
+    }
+    if (searchQuery) pool = pool.filter(p => matchesSearchQuery(p, searchQuery));
+
+    if (!pool.length) {
+        clearContinuationAfterRecommendations();
         return;
     }
 
-    const catCounts = new Map();
-    merchantProducts.forEach(p => {
-        const catKey = p.category || "home";
-        catCounts.set(catKey, (catCounts.get(catKey) || 0) + 1);
-    });
+    feedCycle += 1;
+    continuationItems = interleaveMerchantsSmartly(shuffleArray(pool));
+    continuationBatchIndex = 1;
+    continuationCursor = Math.min(CONTINUATION_STEP_SAFE, continuationItems.length);
+    const initialSlice = continuationItems.slice(0, continuationCursor);
 
-    if (catCounts.size <= 1) {
-        wrap.innerHTML = "";
-        wrap.classList.add("is-hidden");
-        return;
-    }
-
-    wrap.classList.remove("is-hidden");
-    const activeCat = readGlobalStateSafe("currentCategory", "all");
-    const catNames = readGlobalStateSafe("CATEGORY_NAMES", {});
-    const isAllSelected = !activeCat || activeCat === "all";
-    const sortedEntries = Array.from(catCounts.entries()).sort((a, b) => b[1] - a[1]);
-
-    wrap.innerHTML = "";
-
-    const createCategoryBtn = (catKey, labelText, countValue, isActive) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = `merchant-inner-cat-btn ${isActive ? "active" : ""}`;
-        btn.dataset.catKey = catKey;
-
-        const labelSpan = document.createElement("span");
-        labelSpan.textContent = labelText;
-
-        const countSpan = document.createElement("span");
-        countSpan.className = "merchant-inner-cat-count";
-        countSpan.textContent = String(countValue);
-
-        btn.appendChild(labelSpan);
-        btn.appendChild(document.createTextNode(" "));
-        btn.appendChild(countSpan);
-
-        btn.addEventListener("click", () => {
-            if (typeof selectMerchantInnerCategory === "function") {
-                selectMerchantInnerCategory(catKey);
-            }
-            updateActiveMerchantBanner();
-        });
-        return btn;
-    };
-
-    wrap.appendChild(createCategoryBtn("all", "كل أقسامه", merchantProducts.length, isAllSelected));
-
-    sortedEntries.forEach(([catKey, cnt]) => {
-        const label = catNames[catKey] || catKey;
-        wrap.appendChild(createCategoryBtn(catKey, label, cnt, activeCat === catKey));
-    });
+    wrap.innerHTML = `
+        <section class="continuation-after-section" aria-label="اختيارات إضافية">
+            <div class="continuation-after-header">
+                <h3>اختيارات إضافية من المتجر</h3>
+                <span class="smart-tag">مجموعة ${continuationBatchIndex}</span>
+            </div>
+            <div class="continuation-after-grid" id="continuationAfterGrid">
+                ${initialSlice.map(p => buildProductCardHTML(p, true)).join("")}
+            </div>
+            <div class="continuation-load-more-wrap" id="continuationLoadMoreWrap">
+                <button type="button" class="continuation-load-more-btn" onclick="loadMoreContinuationItems()">عرض المزيد من المتجر</button>
+            </div>
+        </section>
+    `;
+    if (typeof hydrateCardsInteractivity === "function") hydrateCardsInteractivity(wrap);
+    syncContinuationButtonState();
 }
 
-const _origExtractRawItemsFromJsonPayload = typeof extractRawItemsFromJsonPayload === "function"
-    ? extractRawItemsFromJsonPayload
-    : null;
-
-if (_origExtractRawItemsFromJsonPayload) {
-    extractRawItemsFromJsonPayload = function(payload, fileMerchantName = "") {
-        const res = _origExtractRawItemsFromJsonPayload(payload, fileMerchantName);
-        const effectiveMerchant = (res && res.fileMerchant) || fileMerchantName || "";
-        if (effectiveMerchant && payload && typeof payload === "object" && !Array.isArray(payload)) {
-            registerMerchantProfile(effectiveMerchant, payload);
-        }
-        return res;
-    };
-}
-
-if (typeof window !== "undefined" && typeof window.syncSupportWhatsAppLinks !== "function") {
-    window.syncSupportWhatsAppLinks = function() {
-        const phone = resolveWhatsAppNumberSafe();
-        if (!phone) return;
-        document.querySelectorAll("[data-support-wa]").forEach(el => {
-            if (el.tagName === "A") {
-                el.href = `https://wa.me/${phone}`;
-            }
-        });
-    };
-}
-
-let __caramelAppInitialized = false;
-
-function initApp() {
-    if (__caramelAppInitialized) return;
-    __caramelAppInitialized = true;
-
-    callSafe("initThemeMode");
-    callSafe("syncBrandLogos");
-    initCaramelSplashScreen();
-    callSafe("hydrateQuickTopTabsIcons");
-    callSafe("syncHeaderStickyOffsets");
-    callSafe("loadCustomerProfileToInputs");
-    callSafe("updateSearchCancelButton");
-    callSafe("renderSmartSearchSuggestions");
-    callSafe("updateWishlistUI");
-    callSafe("renderMerchantsQuickStrip");
-    callSafe("renderSpotlightBoxes");
-    callSafe("renderProducts", "all");
-    callSafe("updateCartUI");
-    callSafe("syncPushButtonState");
-    callSafe("syncHeaderInstallOrUpdateButton");
-    callSafe("syncSupportWhatsAppLinks");
-    callSafe("setupInfiniteScrollObserver");
-    // loadMerchantProductsFromJson already loads store config first, avoiding duplicate startup fetches
-    callSafe("loadMerchantProductsFromJson", false);
-}
-
-if (typeof document !== "undefined") {
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initApp, { once: true });
+function syncContinuationButtonState() {
+    const loadMoreWrap = document.getElementById("continuationLoadMoreWrap");
+    if (!loadMoreWrap) return;
+    if (continuationCursor < continuationItems.length) {
+        const remaining = continuationItems.length - continuationCursor;
+        loadMoreWrap.innerHTML = `<button type="button" class="continuation-load-more-btn" onclick="loadMoreContinuationItems()">عرض المزيد من المتجر (${remaining} متبقي)</button>`;
     } else {
-        initApp();
+        loadMoreWrap.innerHTML = `<button type="button" class="continuation-load-more-btn" onclick="shuffleContinuationItems()">تبديل وتجديد المنتجات</button>`;
+    }
+}
+
+function loadMoreContinuationItems() {
+    const grid = document.getElementById("continuationAfterGrid");
+    if (!grid) return;
+    if (continuationCursor >= continuationItems.length) {
+        shuffleContinuationItems();
+        return;
+    }
+    const nextSlice = continuationItems.slice(continuationCursor, continuationCursor + CONTINUATION_STEP_SAFE);
+    continuationCursor += nextSlice.length;
+    const temp = document.createElement("div");
+    temp.innerHTML = nextSlice.map(p => buildProductCardHTML(p, true)).join("");
+    while (temp.firstChild) grid.appendChild(temp.firstChild);
+    if (typeof hydrateCardsInteractivity === "function") hydrateCardsInteractivity(grid);
+    syncContinuationButtonState();
+}
+
+function shuffleContinuationItems() {
+    const grid = document.getElementById("continuationAfterGrid");
+    const section = document.querySelector(".continuation-after-section");
+    if (!grid || !continuationItems.length) return;
+    feedCycle += 1;
+    continuationBatchIndex += 1;
+    continuationItems = interleaveMerchantsSmartly(shuffleArray(continuationItems));
+    continuationCursor = Math.min(CONTINUATION_STEP_SAFE, continuationItems.length);
+    const nextSlice = continuationItems.slice(0, continuationCursor);
+    grid.innerHTML = nextSlice.map(p => buildProductCardHTML(p, true)).join("");
+    if (typeof hydrateCardsInteractivity === "function") hydrateCardsInteractivity(grid);
+    const badge = section?.querySelector(".smart-tag");
+    if (badge) badge.textContent = `مجموعة ${continuationBatchIndex}`;
+    syncContinuationButtonState();
+    try { section.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+}
+
+let __fallbackScrollBound = false;
+
+function checkSentinelAndAppendFallback() {
+    if (renderedCount >= currentFeedItems.length) return;
+    if (readGlobalState("isAppendingBatch", false)) return;
+    const sentinel = document.getElementById("feedSentinel");
+    if (!sentinel) return;
+    const rect = sentinel.getBoundingClientRect();
+    if (rect.top <= window.innerHeight + 650) {
+        appendNextFeedBatch();
+    }
+}
+
+function setupInfiniteScrollObserver() {
+    const sentinel = document.getElementById("feedSentinel");
+    if (!sentinel) return;
+    const obs = readGlobalState("feedObserver", null);
+    if (obs && typeof obs.disconnect === "function") obs.disconnect();
+    if ("IntersectionObserver" in window) {
+        const nextObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting && renderedCount < currentFeedItems.length) appendNextFeedBatch();
+            });
+        }, { root: null, rootMargin: "650px 0px", threshold: 0.01 });
+        writeGlobalState("feedObserver", nextObserver);
+        nextObserver.observe(sentinel);
+    }
+    if (!__fallbackScrollBound) {
+        __fallbackScrollBound = true;
+        window.addEventListener("scroll", checkSentinelAndAppendFallback, { passive: true });
+        window.addEventListener("resize", checkSentinelAndAppendFallback, { passive: true });
+        window.addEventListener("touchmove", checkSentinelAndAppendFallback, { passive: true });
+    }
+    setTimeout(checkSentinelAndAppendFallback, 120);
+}
+
+function renderProducts(category = "all", renderOptions = {}) {
+    writeGlobalState("currentCategory", category);
+    const curMerchant = readGlobalState("currentMerchant", "");
+    syncCategoryBodyMode(curMerchant ? "all" : category);
+    const prods = readGlobalState("PRODUCTS", []);
+    const catNamesMap = readGlobalState("CATEGORY_NAMES", {});
+    const wlIds = readGlobalState("wishlistIds", []);
+    const favMode = readGlobalState("onlyFavoritesMode", false);
+    const maxPrice = readGlobalState("currentMaxPrice", 0);
+    const sortMode = readGlobalState("currentSortMode", "smart");
+    const feedMode = readGlobalState("currentFeedMode", "for-you");
+    const loadingJson = readGlobalState("isLoadingJsonProducts", false);
+
+    if (typeof applyCategoryPageMood === "function") applyCategoryPageMood(curMerchant ? "all" : category);
+    const grid = document.getElementById("productsGrid");
+    const titleEl = document.getElementById("activeCategoryTitle");
+    const badgeEl = document.getElementById("resultsCountBadge");
+    const sentinel = document.getElementById("feedSentinel");
+    const summaryBar = document.getElementById("searchResultsSummaryBar");
+    const summaryText = document.getElementById("searchResultsSummaryText");
+    if (!grid) return;
+
+    if (loadingJson && prods.length === 0) {
+        if (titleEl) titleEl.textContent = "جاري تحميل منتجات المتجر...";
+        if (badgeEl) badgeEl.textContent = "";
+        if (sentinel) sentinel.textContent = "";
+        showSkeletonGrid(8);
+        return;
+    }
+
+    const searchQuery = document.getElementById("homeSearchInput")?.value.trim() || "";
+    const hasSearch = searchQuery.length > 0;
+
+    let basePool = prods;
+    if (curMerchant) {
+        basePool = basePool.filter(p => p.merchant === curMerchant);
+    }
+
+    if (typeof renderSmartPriceChips === "function") renderSmartPriceChips(basePool);
+
+    let filtered = basePool;
+    if (category && category !== "all") {
+        filtered = filtered.filter(p => p.category === category || (Array.isArray(p.categories) && p.categories.includes(category)));
+    }
+
+    if (favMode && Array.isArray(wlIds)) {
+        filtered = filtered.filter(p => wlIds.includes(String(p.id)));
+    }
+
+    if (maxPrice > 0) {
+        filtered = maxPrice === 1001
+            ? filtered.filter(p => (Number(p.price) || 0) > 1000)
+            : filtered.filter(p => (Number(p.price) || 0) <= maxPrice);
+    }
+
+    let searchScores = null;
+    if (hasSearch) {
+        searchScores = new Map();
+        filtered = filtered.filter(p => {
+            const sc = getCachedSearchScore(p, searchQuery);
+            if (sc > 0) {
+                searchScores.set(p.id, sc);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    const hasSpecificCategory = Boolean(category && category !== "all");
+
+    if (feedMode === "deals") {
+        filtered = [...filtered].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+    } else if (feedMode === "new") {
+        filtered = [...filtered].reverse();
+        if (!hasSpecificCategory && !curMerchant && !hasSearch) {
+            filtered = interleaveMerchantsSmartly(filtered);
+        }
+    } else {
+        filtered = [...filtered].sort((a, b) => scoreProductForUser(b, 1) - scoreProductForUser(a, 1));
+        if (!hasSpecificCategory && !curMerchant && (!category || category === "all") && !hasSearch) {
+            filtered = interleaveMerchantsSmartly(filtered);
+        }
+    }
+
+    if (hasSearch && searchScores && sortMode === "smart") {
+        filtered = [...filtered].sort((a, b) => (searchScores.get(b.id) || 0) - (searchScores.get(a.id) || 0));
+    }
+
+    if (sortMode === "price-asc") {
+        filtered = [...filtered].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+    } else if (sortMode === "price-desc") {
+        filtered = [...filtered].sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+    }
+
+    currentFeedItems = filtered;
+    writeGlobalState("currentFeedItems", currentFeedItems);
+    updateActiveMerchantBanner();
+
+    const catLabel = catNamesMap[category] || "الكل";
+    const modeLabel = feedMode === "deals" ? "أسعار اقتصادية" : (feedMode === "new" ? "مدخلات جديدة" : "من أجلك");
+
+    if (titleEl) {
+        if (curMerchant) {
+            titleEl.textContent = category && category !== "all" ? `${curMerchant} — ${catLabel}` : `منتجات ${curMerchant}`;
+        } else if (favMode) {
+            titleEl.textContent = "المفضلة ♥";
+        } else if (hasSearch) {
+            titleEl.textContent = `نتائج البحث: "${searchQuery}"`;
+        } else {
+            titleEl.textContent = `${catLabel} — ${modeLabel}`;
+        }
+    }
+
+    if (badgeEl) {
+        badgeEl.textContent = "";
+        badgeEl.style.display = "none";
+    }
+
+    if (summaryBar && summaryText) {
+        if (hasSearch) {
+            const suggestion = filtered.length === 0 ? getSmartQuerySuggestion(searchQuery) : "";
+            const hintHtml = suggestion
+                ? ` — هل تقصد: <button type="button" class="search-clear-inline-btn" onclick="applyQuickSearch('${escapeHtmlAttr(suggestion)}')">${escapeHtmlAttr(suggestion)}</button>`
+                : "";
+            summaryText.innerHTML = `نتائج البحث عن "<strong>${escapeHtmlAttr(searchQuery)}</strong>": <strong>${filtered.length}</strong> منتج${hintHtml}`;
+            summaryBar.classList.add("visible");
+        } else {
+            summaryBar.classList.remove("visible");
+        }
+    }
+
+    if (filtered.length === 0) {
+        const suggestion = hasSearch ? getSmartQuerySuggestion(searchQuery) : "";
+        const suggestionBtnHtml = suggestion
+            ? `<button type="button" class="continuation-load-more-btn" onclick="applyQuickSearch('${escapeHtmlAttr(suggestion)}')">بحث عن "${escapeHtmlAttr(suggestion)}"</button>`
+            : "";
+        grid.innerHTML = `
+            <div class="empty-state-box">
+                <p class="empty-state-msg">لا توجد منتجات مطابقة لاختياراتك الحالية.</p>
+                <div class="empty-state-actions">
+                    ${suggestionBtnHtml}
+                    <button type="button" class="continuation-load-more-btn" onclick="resetHomeFresh()">عرض كل المنتجات</button>
+                </div>
+            </div>`;
+        if (sentinel) sentinel.textContent = "";
+        clearContinuationAfterRecommendations();
+        return;
+    }
+
+    const shouldPreserveScroll = Boolean(renderOptions && renderOptions.preserveScroll);
+    const savedScrollY = shouldPreserveScroll
+        ? (window.scrollY || (document.scrollingElement ? document.scrollingElement.scrollTop : 0) || 0)
+        : 0;
+
+    renderedCount = 0;
+    const initialBatchSize = isFullSelectionMode() ? FULL_MODE_INITIAL_BATCH_SAFE : BATCH_SIZE_SAFE;
+    const initialSlice = currentFeedItems.slice(0, initialBatchSize);
+    grid.innerHTML = initialSlice.map(p => buildProductCardHTML(p, false)).join("");
+    if (typeof hydrateCardsInteractivity === "function") hydrateCardsInteractivity(grid);
+    renderedCount = initialSlice.length;
+
+    if (shouldPreserveScroll && savedScrollY > 0) {
+        const restorePos = () => {
+            try {
+                window.scrollTo({ top: savedScrollY, left: 0, behavior: "instant" });
+            } catch (e) {
+                window.scrollTo(0, savedScrollY);
+            }
+        };
+        requestAnimationFrame(() => {
+            restorePos();
+            setTimeout(restorePos, 60);
+        });
+    }
+
+    if (sentinel) {
+        if (renderedCount < currentFeedItems.length) {
+            sentinel.textContent = `معروض ${renderedCount} من ${currentFeedItems.length} — اسحب للأسفل للمزيد`;
+        } else if (!isFullSelectionMode()) {
+            sentinel.textContent = "اكتملت التوصيات — تصفح المزيد بالأسفل";
+            renderContinuationAfterRecommendations();
+        } else {
+            sentinel.textContent = `تم عرض جميع المنتجات (${currentFeedItems.length})`;
+            clearContinuationAfterRecommendations();
+        }
+    } else if (!isFullSelectionMode() && renderedCount >= currentFeedItems.length) {
+        renderContinuationAfterRecommendations();
+    }
+
+    if (document.getElementById("catsDrawer")?.classList.contains("open")) {
+        renderSideCategoriesList();
+    }
+    setupInfiniteScrollObserver();
+}
+
+function filterByCategory(category, tabElement, shouldScroll = true) {
+    writeGlobalState("currentCategory", category);
+    syncCategoryBodyMode(category);
+    document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => el.classList.remove("active"));
+    if (tabElement) {
+        tabElement.classList.add("active");
+    } else {
+        const matchedTab = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${category}"]`) ||
+            document.querySelector(`.quick-top-tabs .quick-tab-item[data-category="${category}"]`);
+        if (matchedTab) matchedTab.classList.add("active");
+    }
+
+    renderProducts(category);
+
+    if (shouldScroll) {
+        const triggerScroll = () => {
+            if (typeof isAnyOverlayOpen === "function" && isAnyOverlayOpen()) return;
+            scrollToProductsTop({ behavior: "smooth", minDelta: 0, forceAlign: true });
+        };
+        requestAnimationFrame(() => {
+            triggerScroll();
+            setTimeout(triggerScroll, 90);
+        });
+    }
+}
+
+function resetHomeFresh() {
+    if (typeof closeAllOverlays === "function") closeAllOverlays();
+    writeGlobalState("currentMerchant", "");
+    writeGlobalState("currentCategory", "all");
+    syncCategoryBodyMode("all");
+    writeGlobalState("currentMaxPrice", 0);
+    writeGlobalState("currentSortMode", "smart");
+    writeGlobalState("onlyFavoritesMode", false);
+    writeGlobalState("currentFeedMode", "for-you");
+    interestData.sessionRoll = Math.random();
+
+    const searchInput = document.getElementById("homeSearchInput");
+    if (searchInput) searchInput.value = "";
+    updateSearchCancelButton();
+    if (typeof toggleHeaderSearchBar === "function") toggleHeaderSearchBar(false);
+
+    const sortSelect = document.getElementById("productsSortSelect");
+    if (sortSelect) sortSelect.value = "smart";
+
+    document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => {
+        const k = el.getAttribute("data-quick") || el.getAttribute("data-category");
+        el.classList.toggle("active", k === "all");
+    });
+    document.querySelectorAll("#feedFilterPills .feed-pill-btn").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-mode") === "for-you");
+    });
+
+    if (typeof updateWishlistUI === "function") updateWishlistUI();
+    if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
+    renderSpotlightBoxes();
+    renderProducts("all");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function scrollToProductsTop(options = {}) {
+    const {
+        behavior = "smooth",
+        forceTop = false,
+        minDelta = 0,
+        forceAlign = true
+    } = options;
+
+    const anchorEl =
+        document.getElementById("productsSectionHeading") ||
+        document.getElementById("activeCategoryTitle") ||
+        document.getElementById("productsGrid");
+
+    if (forceTop || !anchorEl) {
+        window.scrollTo({ top: 0, left: 0, behavior });
+        return;
+    }
+
+    const headerHeight = document.querySelector(".top-app-bar")?.getBoundingClientRect().height || 50;
+    const quickTabs = document.querySelector(".quick-top-tabs");
+    const quickTabsHeight = (quickTabs && quickTabs.offsetParent !== null)
+        ? quickTabs.getBoundingClientRect().height
+        : 0;
+    const offset = headerHeight + quickTabsHeight + 12;
+
+    const scrollRoot = document.scrollingElement || document.documentElement || document.body;
+    const currentScroll = window.scrollY || (scrollRoot ? scrollRoot.scrollTop : 0) || 0;
+    const rect = anchorEl.getBoundingClientRect();
+    const maxScroll = scrollRoot ? Math.max(0, scrollRoot.scrollHeight - window.innerHeight) : 0;
+    const targetY = Math.max(0, Math.min(maxScroll, Math.round(rect.top + currentScroll - offset)));
+
+    if (!forceAlign && Math.abs(currentScroll - targetY) < minDelta) return;
+
+    try {
+        window.scrollTo({
+            top: targetY,
+            left: 0,
+            behavior: behavior
+        });
+    } catch (e) {
+        window.scrollTo(0, targetY);
+    }
+
+    let parent = anchorEl.parentElement;
+    while (parent && parent !== document.body && parent !== document.documentElement) {
+        if (parent.scrollHeight > parent.clientHeight) {
+            const style = window.getComputedStyle(parent);
+            if (style.overflowY === "auto" || style.overflowY === "scroll" || style.overflowY === "overlay") {
+                const pRect = parent.getBoundingClientRect();
+                const aRect = anchorEl.getBoundingClientRect();
+                const innerTarget = Math.max(0, parent.scrollTop + (aRect.top - pRect.top) - offset);
+                parent.scrollTo({ top: innerTarget, behavior: behavior });
+            }
+        }
+        parent = parent.parentElement;
     }
 }
