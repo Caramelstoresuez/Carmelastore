@@ -193,6 +193,22 @@ function injectModernCartStyles() {
             background: rgba(245, 158, 11, 0.18);
             color: #d97706;
         }
+        .caramel-order-status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+            transition: background-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .caramel-order-status-dot.is-unsynced {
+            background-color: #ef4444;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.22);
+        }
+        .caramel-order-status-dot.is-synced {
+            background-color: #22c55e;
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+        }
         .caramel-order-accordion-btn {
             width: 100%;
             display: flex;
@@ -1125,13 +1141,17 @@ function renderActiveOrdersSection() {
         const totalAmount = items.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
         const isSyncing = syncingOrderIds.has(orderIdStr);
 
+        const statusDotClass = order.syncedToSheet ? "is-synced" : "is-unsynced";
+        const statusDotTitle = order.syncedToSheet ? "تم إرسال الطلب بنجاح" : "لم يصل بعد";
+        const statusDotHtml = `<span class="caramel-order-status-dot ${statusDotClass}" title="${statusDotTitle}" aria-label="${statusDotTitle}"></span>`;
+
         let syncBadgeHtml = "";
         if (order.syncedToSheet) {
-            syncBadgeHtml = `<span class="caramel-sync-pill synced">${UI_ICONS.checkCircle} تم الإرسال للجدول</span>`;
+            syncBadgeHtml = `<span class="caramel-sync-pill synced">${UI_ICONS.checkCircle} تم إرسال الطلب بنجاح</span>`;
         } else if (isSyncing) {
             syncBadgeHtml = `<span class="caramel-sync-pill syncing"><span class="caramel-spin">${UI_ICONS.sync}</span> جاري الإرسال...</span>`;
         } else {
-            syncBadgeHtml = `<span class="caramel-sync-pill pending">${UI_ICONS.clock} بانتظار المزامنة</span>`;
+            syncBadgeHtml = `<span class="caramel-sync-pill pending">${UI_ICONS.clock} بانتظار الوصول</span>`;
         }
 
         const itemsHtml = items.map(it => {
@@ -1165,7 +1185,8 @@ function renderActiveOrdersSection() {
             <div class="order-card caramel-cart-card" data-order-id="${escapeAttrSafe(orderIdStr)}">
                 <button type="button" class="caramel-order-accordion-btn" data-order-toggle="${escapeAttrSafe(orderIdStr)}" aria-expanded="${String(isExpanded)}" onclick="toggleOrderAccordion('${escapeAttrSafe(orderIdStr)}')">
                     <div>
-                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
+                            ${statusDotHtml}
                             <strong style="font-size:14.5px;">طلب #${escapeAttrSafe(orderIdStr)}</strong>
                             <span style="padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(245,158,11,.18);color:#d97706;">قيد التنفيذ</span>
                             ${syncBadgeHtml}
@@ -1712,9 +1733,9 @@ async function retrySingleOrderSync(orderId) {
     const res = await sendOrderToGoogleSheets(order);
     renderActiveOrdersSection();
     if (res && res.ok) {
-        showSafeToast(`تم إرسال الطلب ${order.orderId} إلى الجدول بنجاح ✓`);
+        showSafeToast(`تم إرسال الطلب ${order.orderId} بنجاح ✓`);
     } else {
-        showSafeToast(`تعذر إرسال الطلب ${order.orderId} — تحقق من الاتصال`);
+        showSafeToast(`لم يصل الطلب ${order.orderId} بعد — تحقق من الاتصال`);
     }
 }
 
@@ -1744,9 +1765,9 @@ async function retryUnsyncedActiveOrders(options = {}) {
     }
 
     if (syncedCount > 0 && !silent) {
-        showSafeToast(`تم إرسال ${syncedCount} طلب معلق إلى الجدول بنجاح ✓`);
+        showSafeToast(`تم إرسال ${syncedCount} طلب معلق بنجاح ✓`);
     } else if (syncedCount === 0 && !silent) {
-        showSafeToast("تعذر إرسال الطلبات المعلقة الآن — حاول مرة أخرى");
+        showSafeToast("لم تصل الطلبات المعلقة بعد — حاول مرة أخرى");
     }
 
     return { attempted: pendingOrders.length, synced: syncedCount };
@@ -1867,9 +1888,9 @@ function checkoutOnWhatsApp(event) {
         sendOrderToGoogleSheets(newActiveOrder).then((sheetResult) => {
             renderActiveOrdersSection();
             if (sheetResult && sheetResult.ok) {
-                showSafeToast(`تم إرسال الطلب ${orderId} إلى الجدول بنجاح ✓`);
+                showSafeToast(`تم إرسال الطلب ${orderId} بنجاح ✓`);
             } else {
-                showSafeToast(`الطلب ${orderId} محفوظ في قيد التنفيذ — سنعيد محاولة الإرسال للجدول`);
+                showSafeToast(`الطلب ${orderId} محفوظ في قيد التنفيذ — سنعيد محاولة الإرسال`);
             }
         }).catch((err) => {
             console.error("[Sheet Send Error]:", err);
