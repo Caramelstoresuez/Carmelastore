@@ -636,7 +636,7 @@ function paintSpotlightSlide(kind) {
 
     container.innerHTML = `
         <div class="visual-motion-card" onclick="openImageModal('${escapeHtmlAttr(imgSrc)}', '${escapeHtmlAttr(p.id)}')">
-            <img key="${escapeHtmlAttr(p.id)}-${idx}" src="${escapeHtmlAttr(imgSrc)}" alt="${escapeHtmlAttr(p.title)}" onerror="handleProductImageError(this, '${escapeHtmlAttr(p.id)}')">
+            <img src="${escapeHtmlAttr(imgSrc)}" alt="${escapeHtmlAttr(p.title)}" onerror="handleProductImageError(this, '${escapeHtmlAttr(p.id)}')">
             <div class="visual-price-overlay">
                 <div class="visual-price-pill">${displayPrice}<span>جنيه</span></div>
                 <div class="showcase-dots-row" onclick="event.stopPropagation()">${dotsHTML}</div>
