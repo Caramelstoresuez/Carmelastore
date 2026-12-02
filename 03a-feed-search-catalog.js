@@ -131,7 +131,7 @@ if (typeof handleProductImageError !== "function") {
 
         if (retryStep <= 1 && currentSrc && !/^https?:\/\//i.test(currentSrc) && typeof GITHUB_MERCHANTS_CONFIG === "object" && GITHUB_MERCHANTS_CONFIG) {
             imgEl.setAttribute("data-retry-step", "2");
-            const cleanPath = currentSrc.replace(/^\.?\/+/ , "");
+            const cleanPath = currentSrc.replace(/^\.?\/+/, "");
             const owner = GITHUB_MERCHANTS_CONFIG.owner || "Caramelstoresuez";
             const repo = GITHUB_MERCHANTS_CONFIG.repo || "Carmelastore";
             const branch = GITHUB_MERCHANTS_CONFIG.branch || "main";
@@ -1030,6 +1030,8 @@ function scrollToMerchantBannerNow(behavior = "smooth") {
 
 function filterByMerchant(merchantName, shouldScroll = true) {
     if (!merchantName) return;
+    currentMerchant = merchantName;
+    currentCategory = "all";
     writeGlobalState("currentMerchant", merchantName);
     writeGlobalState("currentCategory", "all");
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => {
@@ -1047,6 +1049,7 @@ function filterByMerchant(merchantName, shouldScroll = true) {
 
 function clearMerchantFilter(shouldScroll = true) {
     const curCategory = readGlobalState("currentCategory", "all");
+    currentMerchant = "";
     writeGlobalState("currentMerchant", "");
     if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
     renderProducts(curCategory);
@@ -1597,6 +1600,9 @@ function filterByCategory(category, tabElement, shouldScroll = true) {
 
 function resetHomeFresh() {
     if (typeof closeAllOverlays === "function") closeAllOverlays();
+    currentMerchant = "";
+    currentCategory = "all";
+    currentMaxPrice = 0;
     writeGlobalState("currentMerchant", "");
     writeGlobalState("currentCategory", "all");
     writeGlobalState("currentMaxPrice", 0);
