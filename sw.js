@@ -1,4 +1,4 @@
-const CACHE_NAME = "caramel-store-v20261202-04";
+const CACHE_NAME = "caramel-store-v20261202-05";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -10,7 +10,6 @@ const CORE_ASSETS = [
   "./03c-modals-navigation-push-sync.js",
   "./04-modals-merchant-init.js",
   "./05-smart-rotation-recommendations.js",
-  "./store-enhancements.js",
   "./manifest.json",
   "./compressed_1795766509611.jpeg"
 ];
