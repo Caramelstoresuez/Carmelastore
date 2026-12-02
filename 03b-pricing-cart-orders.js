@@ -406,34 +406,69 @@ function buildOrderEmailParams(orderData, statusLabel, cancelReason = "لا يو
     );
     const imageNamesText = imageNames.length ? imageNames.join("، ") : "لا توجد صور";
 
-    const itemsLines = safeItems.map((it, idx) => {
-        const qty = Math.max(1, Number(it.qty) || 1);
-        const lineTotal = computeSafeItemLineTotal(it);
-        const extras = [
-            it.merchant ? `التاجر: ${it.merchant}` : "",
-            it.selectedSize ? `المقاس/الخيار: ${it.selectedSize}` : "",
-            it.selectedColor ? `اللون: ${it.selectedColor}` : "",
-            it.note ? `ملاحظة: ${it.note}` : ""
-        ].filter(Boolean).join(" | ");
-        return `${idx + 1}. ${it.title || "منتج"} × ${qty} (${fmtPrice(lineTotal)} جنيه)${extras ? ` [${extras}]` : ""}`;
-    });
+    const itemsRowsHtml = safeItems.length
+        ? safeItems.map((it, idx) => {
+            const qty = Math.max(1, Number(it.qty) || 1);
+            const lineTotal = computeSafeItemLineTotal(it);
+            const extras = [
+                it.merchant ? `التاجر: ${it.merchant}` : "",
+                it.selectedSize ? `المقاس/الخيار: ${it.selectedSize}` : "",
+                it.selectedColor ? `اللون: ${it.selectedColor}` : "",
+                it.note ? `ملاحظة: ${it.note}` : ""
+            ].filter(Boolean).join(" | ");
+            return `<div style="margin-bottom:6px;">${idx + 1}. <strong>${escapeHtmlText(it.title || "منتج")}</strong> × ${qty} (${escapeHtmlText(fmtPrice(lineTotal))} جنيه)${extras ? `<br><span style="font-size:12px;color:#4b5563;">[${escapeHtmlText(extras)}]</span>` : ""}</div>`;
+        }).join("")
+        : "<p>غير محدد</p>";
 
     const addressCombined = [
         orderData?.customerAddress || "",
         orderData?.locationUrl ? `الموقع: ${orderData.locationUrl}` : ""
     ].filter(Boolean).join(" — ");
 
+    const safeStatus = statusLabel || "طلب جديد";
+    const safeOrderId = String(orderData?.orderId || "");
+    const safeCustomerName = String(orderData?.customerName || "");
+    const safeCustomerPhone = String(orderData?.customerPhone || "");
+    const safeAddress = addressCombined || "غير محدد";
+    const safeTotalPrice = `${fmtPrice(totalAmount)} جنيه (${totalPieces} قطعة)`;
+    const safeCancelReason = cancelReason || "لا يوجد";
+
+    const formattedOrderHtml = `<div dir="rtl" style="text-align: right; font-family: Arial, Tahoma, sans-serif; line-height: 1.7; color: #1f2937;">
+  <p><strong>الحالة:</strong> ${escapeHtmlText(safeStatus)}</p>
+  <p><strong>رقم الطلب:</strong> ${escapeHtmlText(safeOrderId)}</p>
+  <p><strong>التاجر:</strong> ${escapeHtmlText(merchantName)}</p>
+
+  <hr style="border: 0; border-top: 1px solid #e5e7eb; margin: 12px 0;">
+
+  <p><strong>بيانات العميل:</strong></p>
+  <p>الاسم: ${escapeHtmlText(safeCustomerName)}</p>
+  <p>الهاتف: ${escapeHtmlText(safeCustomerPhone)}</p>
+  <p>العنوان: ${escapeHtmlText(safeAddress)}</p>
+
+  <hr style="border: 0; border-top: 1px solid #e5e7eb; margin: 12px 0;">
+
+  <p><strong>المنتجات:</strong></p>
+  <div>${itemsRowsHtml}</div>
+
+  <hr style="border: 0; border-top: 1px solid #e5e7eb; margin: 12px 0;">
+
+  <p><strong>أسماء الصور:</strong> ${escapeHtmlText(imageNamesText)}</p>
+  <p><strong>الإجمالي:</strong> ${escapeHtmlText(safeTotalPrice)}</p>
+  <p><strong>سبب الإلغاء:</strong> ${escapeHtmlText(safeCancelReason)}</p>
+</div>`;
+
     const params = {
-        order_status: statusLabel || "طلب جديد",
-        order_id: String(orderData?.orderId || ""),
+        order_status: safeStatus,
+        order_id: safeOrderId,
         merchant_name: merchantName,
-        customer_name: String(orderData?.customerName || ""),
-        customer_phone: String(orderData?.customerPhone || ""),
-        shipping_address: addressCombined || "غير محدد",
-        order_items: itemsLines.length ? itemsLines.join("\n") : "غير محدد",
+        customer_name: safeCustomerName,
+        customer_phone: safeCustomerPhone,
+        shipping_address: safeAddress,
+        order_items: itemsRowsHtml,
         image_names: imageNamesText,
-        total_price: `${fmtPrice(totalAmount)} جنيه (${totalPieces} قطعة)`,
-        cancel_reason: cancelReason || "لا يوجد"
+        total_price: safeTotalPrice,
+        cancel_reason: safeCancelReason,
+        order_html: formattedOrderHtml
     };
 
     if (EMAILJS_ORDER_CONFIG.toEmail && EMAILJS_ORDER_CONFIG.toEmail.trim()) {
