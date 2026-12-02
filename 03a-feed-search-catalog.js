@@ -131,7 +131,7 @@ if (typeof handleProductImageError !== "function") {
 
         if (retryStep <= 1 && currentSrc && !/^https?:\/\//i.test(currentSrc) && typeof GITHUB_MERCHANTS_CONFIG === "object" && GITHUB_MERCHANTS_CONFIG) {
             imgEl.setAttribute("data-retry-step", "2");
-            const cleanPath = currentSrc.replace(/^\.?\/+/ , "");
+            const cleanPath = currentSrc.replace(/^\.?\/+/, "");
             const owner = GITHUB_MERCHANTS_CONFIG.owner || "Caramelstoresuez";
             const repo = GITHUB_MERCHANTS_CONFIG.repo || "Carmelastore";
             const branch = GITHUB_MERCHANTS_CONFIG.branch || "main";
@@ -750,6 +750,29 @@ function jumpToFeedMode(mode) {
     scrollToProductsTop();
 }
 
+function getCategoryCountMap(products) {
+    const counts = { all: Array.isArray(products) ? products.length : 0 };
+    if (!Array.isArray(products)) return counts;
+    products.forEach(p => {
+        if (!p) return;
+        const cats = new Set([p.category, ...(Array.isArray(p.categories) ? p.categories : [])].filter(Boolean));
+        cats.forEach(c => {
+            counts[c] = (counts[c] || 0) + 1;
+        });
+    });
+    return counts;
+}
+
+function syncCategoryBodyMode(category = "all") {
+    const body = document.body;
+    if (!body) return;
+    Array.from(body.classList)
+        .filter(cls => cls.startsWith("cat-mode-"))
+        .forEach(cls => body.classList.remove(cls));
+    const normCat = String(category || "all").trim() || "all";
+    body.classList.add(`cat-mode-${normCat}`);
+}
+
 function renderSideCategoriesList() {
     const container = document.getElementById("sideCategoriesList");
     if (!container) return;
@@ -758,6 +781,8 @@ function renderSideCategoriesList() {
     const catSubtitles = readGlobalState("CATEGORY_SUBTITLES", {});
     const curMerchant = readGlobalState("currentMerchant", "");
     const curCategory = readGlobalState("currentCategory", "all");
+    const prods = readGlobalState("PRODUCTS", []);
+    const counts = getCategoryCountMap(prods);
 
     const keys = Object.keys(catNamesMap);
     container.innerHTML = keys.map(catKey => {
@@ -765,14 +790,16 @@ function renderSideCategoriesList() {
         const theme = catThemeMeta[catKey] || catThemeMeta.all || { bg: "#fff4ec", stroke: "#c86d2d" };
         const iconSvg = typeof buildCategoryGraphicSvg === "function" ? buildCategoryGraphicSvg(catKey, theme.stroke) : "";
         const descText = catSubtitles[catKey] || "";
+        const countVal = typeof counts[catKey] === "number" ? counts[catKey] : 0;
 
         return `
             <button type="button"
                 class="clean-cat-tile ${isActive ? "active" : ""}"
-                onclick="selectCategoryFromDrawer('${catKey}')">
+                data-category="${escapeHtmlAttr(catKey)}"
+                onclick="selectCategoryFromDrawer('${escapeHtmlAttr(catKey)}')">
                 <span class="clean-cat-top-row">
-                    <span class="clean-cat-icon-badge" style="background:${theme.bg};" aria-hidden="true">${iconSvg}</span>
-                    <span class="clean-cat-label">${escapeHtmlAttr(catNamesMap[catKey])}</span>
+                    <span class="clean-cat-icon-badge" style="background:${escapeHtmlAttr(theme.bg)};" aria-hidden="true">${iconSvg}</span>
+                    <span class="clean-cat-label">${escapeHtmlAttr(catNamesMap[catKey])} (${countVal})</span>
                 </span>
                 ${descText ? `<span class="clean-cat-desc">${escapeHtmlAttr(descText)}</span>` : ""}
             </button>
@@ -782,7 +809,8 @@ function renderSideCategoriesList() {
 
 function selectCategoryFromDrawer(catKey) {
     if (typeof closeCategoriesDrawer === "function") closeCategoriesDrawer();
-    const topTab = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${catKey}"]`);
+    const topTab = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${catKey}"]`) ||
+        document.querySelector(`.quick-top-tabs .quick-tab-item[data-category="${catKey}"]`);
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => el.classList.remove("active"));
     if (topTab) topTab.classList.add("active");
     filterByCategory(catKey, topTab || null, true);
@@ -797,7 +825,7 @@ function selectTopQuickTab(catKey, tabEl) {
 function hydrateQuickTopTabsIcons() {
     if (typeof buildCategoryGraphicSvg !== "function") return;
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(btn => {
-        const catKey = btn.getAttribute("data-quick") || "all";
+        const catKey = btn.getAttribute("data-quick") || btn.getAttribute("data-category") || "all";
         if (btn.querySelector(".quick-tab-icon")) return;
         const span = document.createElement("span");
         span.className = "quick-tab-icon";
@@ -860,8 +888,10 @@ function filterByMerchant(merchantName, shouldScroll = true) {
     if (!merchantName) return;
     writeGlobalState("currentMerchant", merchantName);
     writeGlobalState("currentCategory", "all");
+    syncCategoryBodyMode("all");
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => {
-        el.classList.toggle("active", el.getAttribute("data-quick") === "all");
+        const k = el.getAttribute("data-quick") || el.getAttribute("data-category");
+        el.classList.toggle("active", k === "all");
     });
     if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
     renderProducts("all");
@@ -876,6 +906,7 @@ function filterByMerchant(merchantName, shouldScroll = true) {
 function clearMerchantFilter(shouldScroll = true) {
     const curCategory = readGlobalState("currentCategory", "all");
     writeGlobalState("currentMerchant", "");
+    syncCategoryBodyMode(curCategory);
     if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
     renderProducts(curCategory);
     if (shouldScroll) {
@@ -1179,9 +1210,10 @@ function setupInfiniteScrollObserver() {
 
 function renderProducts(category = "all", renderOptions = {}) {
     writeGlobalState("currentCategory", category);
+    const curMerchant = readGlobalState("currentMerchant", "");
+    syncCategoryBodyMode(curMerchant ? "all" : category);
     const prods = readGlobalState("PRODUCTS", []);
     const catNamesMap = readGlobalState("CATEGORY_NAMES", {});
-    const curMerchant = readGlobalState("currentMerchant", "");
     const wlIds = readGlobalState("wishlistIds", []);
     const favMode = readGlobalState("onlyFavoritesMode", false);
     const maxPrice = readGlobalState("currentMaxPrice", 0);
@@ -1373,11 +1405,13 @@ function renderProducts(category = "all", renderOptions = {}) {
 
 function filterByCategory(category, tabElement, shouldScroll = true) {
     writeGlobalState("currentCategory", category);
+    syncCategoryBodyMode(category);
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => el.classList.remove("active"));
     if (tabElement) {
         tabElement.classList.add("active");
     } else {
-        const matchedTab = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${category}"]`);
+        const matchedTab = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${category}"]`) ||
+            document.querySelector(`.quick-top-tabs .quick-tab-item[data-category="${category}"]`);
         if (matchedTab) matchedTab.classList.add("active");
     }
 
@@ -1399,6 +1433,7 @@ function resetHomeFresh() {
     if (typeof closeAllOverlays === "function") closeAllOverlays();
     writeGlobalState("currentMerchant", "");
     writeGlobalState("currentCategory", "all");
+    syncCategoryBodyMode("all");
     writeGlobalState("currentMaxPrice", 0);
     writeGlobalState("currentSortMode", "smart");
     writeGlobalState("onlyFavoritesMode", false);
@@ -1414,7 +1449,8 @@ function resetHomeFresh() {
     if (sortSelect) sortSelect.value = "smart";
 
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => {
-        el.classList.toggle("active", el.getAttribute("data-quick") === "all");
+        const k = el.getAttribute("data-quick") || el.getAttribute("data-category");
+        el.classList.toggle("active", k === "all");
     });
     document.querySelectorAll("#feedFilterPills .feed-pill-btn").forEach(b => {
         b.classList.toggle("active", b.getAttribute("data-mode") === "for-you");
