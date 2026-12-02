@@ -568,6 +568,19 @@ function syncOrdersBadgesCount() {
     if (receivedChip) receivedChip.textContent = `${receivedCount} طلب`;
 }
 
+function escapeHtmlText(val) {
+    return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function isValidProductId(val) {
+    return val !== undefined && val !== null && String(val).trim() !== "";
+}
+
 function escapeAttrSafe(val) {
     if (typeof escapeHtmlAttr === "function") return escapeHtmlAttr(val);
     return String(val ?? "")
@@ -650,7 +663,7 @@ function openWhatsAppUrlDirect(url) {
     } catch (e) {}
 
     try {
-        window.location.href = url;
+        window.open(url, "_self", "noopener,noreferrer");
     } catch (e) {}
 }
 
@@ -1038,6 +1051,7 @@ function sendOrderCancellationToGoogleSheets(orderData, cancelReason = "") {
         cancelReason ? `سبب الإلغاء: ${cancelReason}` : ""
     ].filter(Boolean).join("\n"));
 
+    const bodyString = params.toString();
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
 
@@ -1050,10 +1064,20 @@ function sendOrderCancellationToGoogleSheets(orderData, cancelReason = "") {
         headers: {
             "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
         },
-        body: params.toString()
+        body: bodyString
     })
-        .then(() => ({ ok: true, method: "cancel_order_fetch" }))
-        .catch((err) => ({ ok: false, error: String(err?.message || err || "cancel_network_error") }))
+        .then(() => ({ ok: true, method: "cancel_order_fetch_no_cors" }))
+        .catch((err) => {
+            try {
+                if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+                    const blob = new Blob([bodyString], { type: "application/x-www-form-urlencoded;charset=UTF-8" });
+                    if (navigator.sendBeacon(webhookUrl, blob)) {
+                        return { ok: true, method: "cancel_order_beacon" };
+                    }
+                }
+            } catch (_) {}
+            return { ok: false, error: String(err?.message || err || "cancel_network_error") };
+        })
         .finally(() => {
             if (timeoutId) clearTimeout(timeoutId);
         });
@@ -1094,23 +1118,79 @@ function executeCancelActiveOrder(orderId, cancelReason = "") {
         });
 }
 
-function cancelActiveOrder(orderId) {
+function openCancelOrderReasonModal(orderId) {
     const key = String(orderId || "");
-    if (!key) return;
-
-    const reasonInput = typeof prompt === "function"
-        ? prompt(`هل تريد إلغاء الطلب #${key}؟ يمكنك كتابة سبب الإلغاء (اختياري):`, "")
-        : "";
-
-    if (reasonInput === null) {
+    if (!key || typeof document === "undefined") {
+        executeCancelActiveOrder(key, "");
         return;
     }
 
-    executeCancelActiveOrder(key, String(reasonInput || "").trim());
+    const existing = document.getElementById("caramelCancelOrderModal");
+    if (existing) existing.remove();
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "caramelCancelOrderModal";
+    backdrop.style.cssText = `
+        position: fixed; inset: 0; z-index: 99999;
+        background: rgba(15, 23, 42, 0.58); backdrop-filter: blur(3px);
+        display: flex; align-items: center; justify-content: center; padding: 16px;
+    `;
+
+    backdrop.innerHTML = `
+        <div style="width:100%;max-width:380px;background:#fff;color:#0f172a;border-radius:18px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);direction:rtl;">
+            <div style="font-size:15px;font-weight:800;margin-bottom:6px;">إلغاء الطلب #${escapeHtmlText(key)}</div>
+            <div style="font-size:12.5px;color:#475569;margin-bottom:12px;">هل أنت متأكد من إلغاء هذا الطلب؟ يمكنك إضافة سبب الإلغاء (اختياري):</div>
+            <input id="caramelCancelReasonInput" type="text" placeholder="سبب الإلغاء (اختياري)..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:11px;border:1px solid #cbd5e1;font-size:13px;margin-bottom:14px;outline:none;">
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+                <button type="button" id="caramelCancelDismissBtn" style="padding:8px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-weight:700;font-size:12.5px;cursor:pointer;">تراجع</button>
+                <button type="button" id="caramelCancelConfirmBtn" style="padding:8px 14px;border-radius:10px;border:none;background:#ef4444;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">تأكيد الإلغاء</button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(backdrop);
+    const inputEl = document.getElementById("caramelCancelReasonInput");
+    const dismissBtn = document.getElementById("caramelCancelDismissBtn");
+    const confirmBtn = document.getElementById("caramelCancelConfirmBtn");
+
+    const closeModal = () => {
+        if (backdrop && backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+    };
+
+    dismissBtn?.addEventListener("click", closeModal);
+    backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeModal();
+    });
+    confirmBtn?.addEventListener("click", () => {
+        const reasonVal = String(inputEl?.value || "").trim();
+        closeModal();
+        executeCancelActiveOrder(key, reasonVal);
+    });
+    inputEl?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            const reasonVal = String(inputEl?.value || "").trim();
+            closeModal();
+            executeCancelActiveOrder(key, reasonVal);
+        } else if (e.key === "Escape") {
+            closeModal();
+        }
+    });
+
+    setTimeout(() => inputEl?.focus(), 30);
+}
+
+function cancelActiveOrder(orderId) {
+    const key = String(orderId || "");
+    if (!key) return;
+    if (typeof document !== "undefined" && document.body) {
+        openCancelOrderReasonModal(key);
+    } else {
+        executeCancelActiveOrder(key, "");
+    }
 }
 
 function renderActiveOrdersSection() {
-    injectModernCartStyles();
     const orders = getSyncedActiveOrders();
     syncOrdersBadgesCount();
 
@@ -1246,7 +1326,6 @@ function renderActiveOrdersSection() {
 }
 
 function renderReceivedOrdersSection() {
-    injectModernCartStyles();
     const orders = getSyncedReceivedOrders();
     syncOrdersBadgesCount();
 
@@ -1341,7 +1420,6 @@ function addToCart(product, clickedBtnId = null, sourceBtnEl = null, qtyToAdd = 
 }
 
 function updateCartUI() {
-    injectModernCartStyles();
     const currentCart = getSyncedCart();
     const prods = readGlobalState("PRODUCTS", []);
     const cartItemsContainer = document.getElementById("cartItemsContainer");
@@ -1729,6 +1807,17 @@ async function testOrderWebhookNow() {
     console.log("Webhook Test Result:", res);
     showSafeToast(res && res.ok ? "تم إرسال طلب الاختبار — راجع الجوجل شيت ✓" : "فشل إرسال طلب الاختبار");
     return res;
+}
+
+function updateActiveOrderSyncFlags(orderId, patch = {}) {
+    const key = String(orderId || "");
+    if (!key) return;
+    const list = getSyncedActiveOrders();
+    const target = list.find(o => String(o.orderId) === key);
+    if (target) {
+        Object.assign(target, patch);
+        saveActiveOrders();
+    }
 }
 
 async function retrySingleOrderSync(orderId) {
@@ -2319,7 +2408,7 @@ function buildProductShareUrl(productOrId) {
     const url = new URL(window.location.href);
     url.searchParams.delete("product");
     url.searchParams.delete("item");
-    if (prodId) {
+    if (isValidProductId(prodId)) {
         url.searchParams.set("product", String(prodId));
     }
     return url.toString();
