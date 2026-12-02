@@ -144,6 +144,21 @@ function setSyncedReceivedOrders(nextOrders) {
     return receivedOrders;
 }
 
+function syncOrdersBadgesCount() {
+    const activeCount = getSyncedActiveOrders().length;
+    const receivedCount = getSyncedReceivedOrders().length;
+
+    const activeBadge = document.getElementById("activeOrdersCountBadge");
+    const pendingChip = document.getElementById("pendingOrdersPageChip");
+    const receivedBadge = document.getElementById("receivedOrdersCountBadge");
+    const receivedChip = document.getElementById("receivedOrdersPageChip");
+
+    if (activeBadge) activeBadge.textContent = String(activeCount);
+    if (pendingChip) pendingChip.textContent = `${activeCount} طلب`;
+    if (receivedBadge) receivedBadge.textContent = String(receivedCount);
+    if (receivedChip) receivedChip.textContent = `${receivedCount} طلب`;
+}
+
 function escapeAttrSafe(val) {
     if (typeof escapeHtmlAttr === "function") return escapeHtmlAttr(val);
     return String(val ?? "")
@@ -271,6 +286,7 @@ function saveActiveOrders() {
         localStorage.setItem(ACTIVE_ORDERS_STORAGE_KEY_SAFE, JSON.stringify(current));
     } catch (e) {}
     writeGlobalState("activeOrders", current);
+    syncOrdersBadgesCount();
 }
 
 function loadReceivedOrdersFromStorage() {
@@ -288,6 +304,7 @@ function saveReceivedOrders() {
         localStorage.setItem(RECEIVED_ORDERS_STORAGE_KEY_SAFE, JSON.stringify(current));
     } catch (e) {}
     writeGlobalState("receivedOrders", current);
+    syncOrdersBadgesCount();
 }
 
 setSyncedCart(loadCartFromStorage());
@@ -444,14 +461,20 @@ function switchCartOrdersTab(tabName) {
 }
 
 function renderActiveOrdersSection() {
-    const container = document.getElementById("activeOrdersList") || document.getElementById("activeOrdersSection");
+    const orders = getSyncedActiveOrders();
+    syncOrdersBadgesCount();
+
+    const container =
+        document.getElementById("activeOrdersContainer") ||
+        document.getElementById("activeOrdersList");
     if (!container) return;
 
-    const orders = getSyncedActiveOrders();
-    const fmtPrice = typeof formatPriceNumber === "function" ? formatPriceNumber : (n => String(Number(n) || 0));
+    const fmtPrice = typeof formatPriceNumber === "function"
+        ? formatPriceNumber
+        : (n => String(Number(n) || 0));
 
     if (!orders.length) {
-        container.innerHTML = `<div class="orders-empty">لا توجد طلبات قيد التنفيذ حالياً.</div>`;
+        container.innerHTML = `<div class="orders-empty" style="padding:18px;text-align:center;opacity:.8;">لا توجد طلبات قيد التنفيذ حالياً.</div>`;
         return;
     }
 
@@ -465,7 +488,7 @@ function renderActiveOrdersSection() {
             const qty = Math.max(1, Number(it.qty) || 1);
             const lineTotal = computeSafeItemLineTotal(it);
             return `
-                <div class="order-item-row">
+                <div class="order-item-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.12);">
                     <span>${escapeAttrSafe(it.title)} × ${qty}</span>
                     <strong>${fmtPrice(lineTotal)} جنيه</strong>
                 </div>
@@ -473,23 +496,23 @@ function renderActiveOrdersSection() {
         }).join("");
 
         return `
-            <div class="order-card" data-order-id="${escapeAttrSafe(order.orderId)}">
-                <div class="order-card-header">
+            <div class="order-card" data-order-id="${escapeAttrSafe(order.orderId)}" style="border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px;margin-bottom:12px;background:rgba(255,255,255,.03);">
+                <div class="order-card-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;">
                     <div>
-                        <strong>طلب #${escapeAttrSafe(order.orderId)}</strong>
-                        <div class="order-meta">${escapeAttrSafe(order.createdAtText || "")} • ${syncBadge}</div>
+                        <strong style="font-size:15px;">طلب #${escapeAttrSafe(order.orderId)}</strong>
+                        <div class="order-meta" style="font-size:12px;opacity:.8;margin-top:2px;">${escapeAttrSafe(order.createdAtText || "")} • ${syncBadge}</div>
                     </div>
-                    <span class="order-status-badge">قيد التنفيذ</span>
+                    <span class="order-status-badge" style="padding:3px 9px;border-radius:999px;font-size:12px;background:rgba(217,119,6,.18);color:#f59e0b;">قيد التنفيذ</span>
                 </div>
-                <div class="order-customer-info">
-                    <div>الاسم: ${escapeAttrSafe(order.customerName || "")}</div>
-                    <div>الهاتف: ${escapeAttrSafe(order.customerPhone || "")}</div>
+                <div class="order-customer-info" style="font-size:13px;line-height:1.6;margin-bottom:8px;padding:8px;border-radius:8px;background:rgba(0,0,0,.18);">
+                    <div>الاسم: <strong>${escapeAttrSafe(order.customerName || "")}</strong></div>
+                    <div>الهاتف: <strong>${escapeAttrSafe(order.customerPhone || "")}</strong></div>
                     ${order.customerAddress ? `<div>العنوان: ${escapeAttrSafe(order.customerAddress)}</div>` : ""}
                 </div>
-                <div class="order-items-box">${itemsHtml}</div>
-                <div class="order-card-footer">
+                <div class="order-items-box" style="margin-bottom:10px;">${itemsHtml}</div>
+                <div class="order-card-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:6px;">
                     <span>الإجمالي (${totalPieces} قطعة): <strong>${fmtPrice(totalAmount)} جنيه</strong></span>
-                    <button type="button" class="btn-secondary" onclick="sendOrderToWhatsAppById('${escapeAttrSafe(order.orderId)}')">إرسال واتساب</button>
+                    <button type="button" class="btn-secondary" style="padding:6px 12px;border-radius:8px;cursor:pointer;" onclick="sendOrderToWhatsAppById('${escapeAttrSafe(order.orderId)}')">إرسال واتساب</button>
                 </div>
             </div>
         `;
@@ -497,14 +520,20 @@ function renderActiveOrdersSection() {
 }
 
 function renderReceivedOrdersSection() {
-    const container = document.getElementById("receivedOrdersList") || document.getElementById("receivedOrdersSection");
+    const orders = getSyncedReceivedOrders();
+    syncOrdersBadgesCount();
+
+    const container =
+        document.getElementById("receivedOrdersContainer") ||
+        document.getElementById("receivedOrdersList");
     if (!container) return;
 
-    const orders = getSyncedReceivedOrders();
-    const fmtPrice = typeof formatPriceNumber === "function" ? formatPriceNumber : (n => String(Number(n) || 0));
+    const fmtPrice = typeof formatPriceNumber === "function"
+        ? formatPriceNumber
+        : (n => String(Number(n) || 0));
 
     if (!orders.length) {
-        container.innerHTML = `<div class="orders-empty">لا توجد طلبات مستلمة بعد.</div>`;
+        container.innerHTML = `<div class="orders-empty" style="padding:18px;text-align:center;opacity:.8;">لا توجد طلبات مستلمة بعد.</div>`;
         return;
     }
 
@@ -512,10 +541,10 @@ function renderReceivedOrdersSection() {
         const items = Array.isArray(order.items) ? order.items : [];
         const totalAmount = items.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
         return `
-            <div class="order-card received">
-                <div class="order-card-header">
+            <div class="order-card received" style="border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px;margin-bottom:12px;background:rgba(255,255,255,.03);">
+                <div class="order-card-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
                     <strong>طلب #${escapeAttrSafe(order.orderId)}</strong>
-                    <span>${escapeAttrSafe(order.createdAtText || "")}</span>
+                    <span style="font-size:12px;opacity:.8;">${escapeAttrSafe(order.createdAtText || "")}</span>
                 </div>
                 <div>الإجمالي: <strong>${fmtPrice(totalAmount)} جنيه</strong></div>
             </div>
@@ -654,6 +683,7 @@ function updateCartUI() {
         }
     }
 
+    syncOrdersBadgesCount();
     try { renderActiveOrdersSection(); } catch (e) {}
     try { renderReceivedOrdersSection(); } catch (e) {}
     if (typeof updateAppendModeBanner === "function") {
@@ -904,6 +934,13 @@ function buildOrderSheetPayload(orderData) {
         status: orderData.stage || "confirmed",
         createdAtText: orderData.createdAtText || "",
         timestamp: new Date().toISOString(),
+        name: orderData.customerName || "",
+        phone: orderData.customerPhone || "",
+        location: [orderData.customerAddress || "", orderData.locationUrl || ""].filter(Boolean).join(" — "),
+        details: [
+            itemsSummaryText,
+            totalAmount ? `الإجمالي: ${totalAmount} جنيه (${totalPieces} قطعة)` : ""
+        ].filter(Boolean).join("\n"),
         customerName: orderData.customerName || "",
         customerPhone: orderData.customerPhone || "",
         customerAddress: orderData.customerAddress || "",
@@ -924,21 +961,23 @@ function sendOrderToGoogleSheets(orderData) {
     }
 
     const payload = buildOrderSheetPayload(orderData);
-    const jsonBody = JSON.stringify(payload);
+    const params = new URLSearchParams();
 
-    const formParams = new URLSearchParams();
-    formParams.set("payload", jsonBody);
-    formParams.set("orderId", String(payload.orderId || ""));
-    formParams.set("status", String(payload.status || "confirmed"));
-    formParams.set("createdAtText", String(payload.createdAtText || ""));
-    formParams.set("customerName", String(payload.customerName || ""));
-    formParams.set("customerPhone", String(payload.customerPhone || ""));
-    formParams.set("customerAddress", String(payload.customerAddress || ""));
-    formParams.set("locationUrl", String(payload.locationUrl || ""));
-    formParams.set("totalPieces", String(payload.totalPieces || 0));
-    formParams.set("totalAmount", String(payload.totalAmount || 0));
-    formParams.set("merchants", String(payload.merchants || ""));
-    formParams.set("itemsSummary", String(payload.itemsSummary || ""));
+    params.set("action", String(payload.action || "create_order"));
+    params.set("orderId", String(payload.orderId || ""));
+    params.set("name", String(payload.name || ""));
+    params.set("phone", String(payload.phone || ""));
+    params.set("location", String(payload.location || ""));
+    params.set("details", String(payload.details || ""));
+    params.set("customerName", String(payload.customerName || ""));
+    params.set("customerPhone", String(payload.customerPhone || ""));
+    params.set("customerAddress", String(payload.customerAddress || ""));
+    params.set("locationUrl", String(payload.locationUrl || ""));
+    params.set("totalPieces", String(payload.totalPieces || 0));
+    params.set("totalAmount", String(payload.totalAmount || 0));
+    params.set("merchants", String(payload.merchants || ""));
+    params.set("itemsSummary", String(payload.itemsSummary || ""));
+    params.set("createdAtText", String(payload.createdAtText || ""));
 
     return fetch(webhookUrl, {
         method: "POST",
@@ -948,8 +987,8 @@ function sendOrderToGoogleSheets(orderData) {
         headers: {
             "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
         },
-        body: formParams.toString()
-    }).then(() => ({ ok: true, method: "fetch_form_no_cors" }))
+        body: params.toString()
+    }).then(() => ({ ok: true, method: "fetch_form_params" }))
       .catch((err) => ({ ok: false, error: String(err?.message || err) }));
 }
 
@@ -1095,3 +1134,5 @@ function openWhatsAppChatDirect() {
     const msg = encodeURIComponent("مرحباً متجر كارامل، أريد الاستفسار عن المنتجات والطلبات.");
     openWhatsAppUrlDirect(`https://wa.me/${getSafeWhatsAppNumber()}?text=${msg}`);
 }
+
+syncOrdersBadgesCount();
