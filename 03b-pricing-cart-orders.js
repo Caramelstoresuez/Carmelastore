@@ -3,7 +3,7 @@
 // ============================================================================
 
 const ORDERS_WEBAPP_URL = "201055436305";
-const ORDER_NOTIFICATION_EMAIL = "mo3az.3azoz@gmail.com";
+const ORDER_NOTIFICATION_EMAIL = "201055436305";
 
 // رقم الواتساب الخاص بك بالصيغة الدولية بدون علامة +
 const OWNER_WHATSAPP_NUMBER = "201055436305";
