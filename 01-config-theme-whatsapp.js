@@ -13,7 +13,7 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
     versionTag: "v20261202-02",
-    defaultDeepLinkTimeoutMs: 1400,
+    defaultDeepLinkTimeoutMs: 2000,
     maxMessageLength: 3800
 });
 
@@ -58,8 +58,11 @@ function applyCaramelThemeTokens(customTokens = {}) {
 }
 
 function resolveDefaultWhatsAppNumber() {
-    if (typeof WHATSAPP_NUMBER === "string" && WHATSAPP_NUMBER.trim()) {
-        const cleaned = WHATSAPP_NUMBER.replace(/\D/g, "");
+    const globalWa = (typeof globalThis !== "undefined" && typeof globalThis.WHATSAPP_NUMBER === "string")
+        ? globalThis.WHATSAPP_NUMBER
+        : "";
+    if (globalWa && globalWa.trim()) {
+        const cleaned = globalWa.replace(/\D/g, "");
         if (cleaned) return cleaned;
     }
     if (typeof window !== "undefined") {
