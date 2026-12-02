@@ -2,7 +2,7 @@
 // MODULE 1: CONFIG, BRANDING, THEME, ICONS & WHATSAPP DEEP-LINKS (UPDATED: 2026-12-02)
 // ============================================================================
 
-const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201055439305";
+const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201055436305";
 const GOOGLE_SHEETS_ORDER_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzdRbUQoo2arDZswKlgaByznjFuP51WfOr5rrTz3fDs-Y7o8fnu93VgB1C7wBDyFHY/exec";
 
 const CARAMEL_BRAND_CONFIG = Object.freeze({
@@ -13,7 +13,7 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultCurrency: "جنيه",
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
-    versionTag: "v20261202-06",
+    versionTag: "v20261202-07",
     defaultDeepLinkTimeoutMs: 1400,
     maxMessageLength: 3800,
     orderWebhookUrl: GOOGLE_SHEETS_ORDER_WEBHOOK_URL,
@@ -21,36 +21,36 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
 });
 
 const CARAMEL_LIGHT_TOKENS = Object.freeze({
-    "--caramel-bg": "#faf8f5",
+    "--caramel-bg": "#f7f4ef",
     "--caramel-surface": "#ffffff",
-    "--caramel-surface-elevated": "#fffdf9",
-    "--caramel-surface-soft": "#f4efe8",
-    "--caramel-text": "#1c1917",
-    "--caramel-text-muted": "#57534e",
-    "--caramel-border": "rgba(28, 25, 23, 0.10)",
-    "--caramel-shadow": "0 10px 26px rgba(28, 25, 23, 0.06)",
-    "--caramel-glass-bg": "rgba(255, 253, 249, 0.86)"
+    "--caramel-surface-elevated": "#fffefb",
+    "--caramel-surface-soft": "#f1ece4",
+    "--caramel-text": "#191512",
+    "--caramel-text-muted": "#5e554c",
+    "--caramel-border": "rgba(25, 21, 18, 0.08)",
+    "--caramel-shadow": "0 10px 24px -12px rgba(25, 21, 18, 0.12)",
+    "--caramel-glass-bg": "rgba(255, 254, 251, 0.88)"
 });
 
 const CARAMEL_DARK_TOKENS = Object.freeze({
-    "--caramel-bg": "#121110",
-    "--caramel-surface": "#1c1917",
-    "--caramel-surface-elevated": "#26221f",
-    "--caramel-surface-soft": "#2e2925",
-    "--caramel-text": "#fafaf9",
-    "--caramel-text-muted": "#a8a29e",
-    "--caramel-border": "rgba(250, 250, 249, 0.11)",
-    "--caramel-shadow": "0 14px 32px rgba(0, 0, 0, 0.45)",
-    "--caramel-glass-bg": "rgba(24, 21, 19, 0.86)"
+    "--caramel-bg": "#110f0d",
+    "--caramel-surface": "#1a1714",
+    "--caramel-surface-elevated": "#231f1b",
+    "--caramel-surface-soft": "#2b2621",
+    "--caramel-text": "#faf7f2",
+    "--caramel-text-muted": "#b5a99c",
+    "--caramel-border": "rgba(250, 247, 242, 0.09)",
+    "--caramel-shadow": "0 14px 30px -12px rgba(0, 0, 0, 0.48)",
+    "--caramel-glass-bg": "rgba(21, 18, 15, 0.88)"
 });
 
 const CARAMEL_THEME_TOKENS = Object.freeze({
-    "--caramel-accent": "#d97706",
-    "--caramel-accent-soft": "rgba(217, 119, 6, 0.15)",
-    "--caramel-accent-strong": "#b45309",
+    "--caramel-accent": "#c89666",
+    "--caramel-accent-soft": "rgba(200, 150, 102, 0.15)",
+    "--caramel-accent-strong": "#9e6d40",
     "--caramel-whatsapp-green": "#25d366",
     "--caramel-whatsapp-dark": "#128c7e",
-    "--caramel-surface-radius": "18px",
+    "--caramel-surface-radius": "20px",
     ...CARAMEL_DARK_TOKENS
 });
 
@@ -105,7 +105,12 @@ function getCaramelColorModeKey() {
     const legacyKey = typeof THEME_STORAGE_KEY === "string" && THEME_STORAGE_KEY.trim()
         ? THEME_STORAGE_KEY.trim()
         : "";
-    return legacyKey || `${CARAMEL_BRAND_CONFIG.storagePrefix}color_mode`; }  function getSavedCaramelColorMode() { const modeKey = getCaramelColorModeKey(); const legacyKey = `${CARAMEL_BRAND_CONFIG.storagePrefix}color_mode`;
+    return legacyKey || `${CARAMEL_BRAND_CONFIG.storagePrefix}color_mode`;
+}
+
+function getSavedCaramelColorMode() {
+    const modeKey = getCaramelColorModeKey();
+    const legacyKey = `${CARAMEL_BRAND_CONFIG.storagePrefix}color_mode`;
     try {
         const primary = window.localStorage.getItem(modeKey);
         if (primary === "light" || primary === "dark") return primary;
@@ -161,13 +166,35 @@ function setCaramelColorMode(mode, persist = true) {
     }
     if (persist) {
         const modeKey = getCaramelColorModeKey();
-        const legacyKey = `${CARAMEL_BRAND_CONFIG.storagePrefix}color_mode`; try { window.localStorage.setItem(modeKey, normalized); if (modeKey !== legacyKey) { window.localStorage.setItem(legacyKey, normalized); } } catch (_) {} } syncCaramelThemeToggleButtons(normalized); return normalized; }  function toggleCaramelColorMode() { const current = (typeof document !== "undefined" && document.documentElement && document.documentElement.getAttribute("data-caramel-theme")) \vert{}\vert{} getSavedCaramelColorMode(); return setCaramelColorMode(current === "dark" ? "light" : "dark", true); }  function sanitizePhoneNumber(rawPhone) { const digits = String(rawPhone \vert{}\vert{} "").replace(/\D/g, ""); if (!digits) return ""; const normalized = digits.startsWith("00") && digits.length > 10 ? digits.slice(2) : digits; if (normalized.length === 11 && normalized.startsWith("01")) { return `2${normalized}`;
+        const legacyKey = `${CARAMEL_BRAND_CONFIG.storagePrefix}color_mode`;
+        try {
+            window.localStorage.setItem(modeKey, normalized);
+            if (modeKey !== legacyKey) {
+                window.localStorage.setItem(legacyKey, normalized);
+            }
+        } catch (_) {}
+    }
+    syncCaramelThemeToggleButtons(normalized);
+    return normalized;
+}
+
+function toggleCaramelColorMode() {
+    const current = (typeof document !== "undefined" && document.documentElement && document.documentElement.getAttribute("data-caramel-theme")) || getSavedCaramelColorMode();
+    return setCaramelColorMode(current === "dark" ? "light" : "dark", true);
+}
+
+function sanitizePhoneNumber(rawPhone) {
+    const digits = String(rawPhone || "").replace(/\D/g, "");
+    if (!digits) return "";
+    const normalized = digits.startsWith("00") && digits.length > 10 ? digits.slice(2) : digits;
+    if (normalized.length === 11 && normalized.startsWith("01")) {
+        return `2${normalized}`;
     }
     return normalized;
 }
 
 function resolveDefaultWhatsAppNumber() {
-    const fallbackClean = sanitizePhoneNumber(DEFAULT_WHATSAPP_FALLBACK_NUMBER) || "201055439305";
+    const fallbackClean = sanitizePhoneNumber(DEFAULT_WHATSAPP_FALLBACK_NUMBER) || "201055436305";
     if (typeof WHATSAPP_NUMBER === "string" && WHATSAPP_NUMBER.trim()) {
         const cleaned = sanitizePhoneNumber(WHATSAPP_NUMBER);
         if (cleaned) return cleaned;
@@ -202,9 +229,92 @@ function getCaramelBrandInfo() {
     return {
         ...CARAMEL_BRAND_CONFIG,
         whatsappNumber: activeNumber,
-        whatsappDisplay: `+${activeNumber}`, orderWebhookUrl: resolveOrderWebhookUrl() }; }  function clampWhatsAppTextLength(text, maxLen = CARAMEL_BRAND_CONFIG.maxMessageLength) { const str = String(text \vert{}\vert{} ""); if (!maxLen \vert{}\vert{} str.length <= maxLen) return str; const suffix = "\n...\n(تم اختصار النص لتوافق حدود الإرسال)"; return `${str.slice(0, Math.max(0, maxLen - suffix.length))}${suffix}`; }  function parseWhatsAppInput(input) { const fallbackPhone = sanitizePhoneNumber(resolveDefaultWhatsAppNumber());  if (!input) { return { phone: fallbackPhone, text: "", rawUrl: "" }; }  if (typeof input === "object") { const phone = sanitizePhoneNumber(input.phone \vert{}\vert{} input.number \vert{}\vert{} input.waNumber) \vert{}\vert{} fallbackPhone; const rawText = typeof input.text === "string" ? input.text : (typeof input.message === "string" ? input.message : (typeof input.body === "string" ? input.body : "")); return { phone, text: clampWhatsAppTextLength(rawText), rawUrl: typeof input.url === "string" ? input.url : "" }; }  const rawStr = String(input).trim(); if (!rawStr) { return { phone: fallbackPhone, text: "", rawUrl: "" }; }  const digitsOnly = rawStr.replace(/\D/g, ""); if (/^\+?\d[\d\s\-().]{6,}$/.test(rawStr) && digitsOnly.length >= 8) { return { phone: sanitizePhoneNumber(digitsOnly) \vert{}\vert{} fallbackPhone, text: "", rawUrl: "" }; }  try { let parsableUrl = rawStr; if (/^whatsapp:\/\//i.test(parsableUrl)) { parsableUrl = parsableUrl.replace(/^whatsapp:\/\//i, "https://whatsapp.com/"); } else if (/^intent:\/\//i.test(parsableUrl)) { const intentMatch = parsableUrl.match(/^intent:([^#]+)/i); parsableUrl = intentMatch ? `https://whatsapp.com${intentMatch[1]}` : "https://api.whatsapp.com/send";
+        whatsappDisplay: `+${activeNumber}`,
+        orderWebhookUrl: resolveOrderWebhookUrl()
+    };
+}
+
+function clampWhatsAppTextLength(text, maxLen = CARAMEL_BRAND_CONFIG.maxMessageLength) {
+    const str = String(text || "");
+    if (!maxLen || str.length <= maxLen) return str;
+    const suffix = "\n...\n(تم اختصار النص لتوافق حدود الإرسال)";
+    return `${str.slice(0, Math.max(0, maxLen - suffix.length))}${suffix}`;
+}
+
+function parseWhatsAppInput(input) {
+    const fallbackPhone = sanitizePhoneNumber(resolveDefaultWhatsAppNumber());
+
+    if (!input) {
+        return { phone: fallbackPhone, text: "", rawUrl: "" };
+    }
+
+    if (typeof input === "object") {
+        const phone = sanitizePhoneNumber(input.phone || input.number || input.waNumber) || fallbackPhone;
+        const rawText = typeof input.text === "string" ? input.text : (typeof input.message === "string" ? input.message : (typeof input.body === "string" ? input.body : ""));
+        return { phone, text: clampWhatsAppTextLength(rawText), rawUrl: typeof input.url === "string" ? input.url : "" };
+    }
+
+    const rawStr = String(input).trim();
+    if (!rawStr) {
+        return { phone: fallbackPhone, text: "", rawUrl: "" };
+    }
+
+    const digitsOnly = rawStr.replace(/\D/g, "");
+    if (/^\+?\d[\d\s\-().]{6,}$/.test(rawStr) && digitsOnly.length >= 8) {
+        return { phone: sanitizePhoneNumber(digitsOnly) || fallbackPhone, text: "", rawUrl: "" };
+    }
+
+    try {
+        let parsableUrl = rawStr;
+        if (/^whatsapp:\/\//i.test(parsableUrl)) {
+            parsableUrl = parsableUrl.replace(/^whatsapp:\/\//i, "https://whatsapp.com/");
+        } else if (/^intent:\/\//i.test(parsableUrl)) {
+            const intentMatch = parsableUrl.match(/^intent:([^#]+)/i);
+            parsableUrl = intentMatch ? `https://whatsapp.com${intentMatch[1]}` : "https://api.whatsapp.com/send";
         } else if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(parsableUrl)) {
-            parsableUrl = `https://${parsableUrl}`; }  const parsed = new URL(parsableUrl); const host = (parsed.hostname \vert{}\vert{} "").toLowerCase(); const pathSegments = parsed.pathname.replace(/^\/+\vert{}\/+$/g, "").split("/").filter(Boolean);  let candidatePhone = ""; if (host === "wa.me" && pathSegments.length > 0) { candidatePhone = pathSegments[0]; } else if (pathSegments.length > 0 && /^\d{7,}$/.test(pathSegments[0].replace(/\D/g, ""))) { candidatePhone = pathSegments[0]; }  const queryPhone = (parsed.searchParams.get("phone") \vert{}\vert{} "").trim(); const phone = sanitizePhoneNumber(queryPhone \vert{}\vert{} candidatePhone) \vert{}\vert{} fallbackPhone; const rawText = parsed.searchParams.get("text") \vert{}\vert{} parsed.searchParams.get("body") \vert{}\vert{} "";  return { phone, text: clampWhatsAppTextLength(rawText), rawUrl: rawStr }; } catch (e) { const queryTextMatch = rawStr.match(/[?&](?:text\vert{}body)=([^&]+)/i); let recoveredText = ""; if (queryTextMatch && queryTextMatch[1]) { try { recoveredText = decodeURIComponent(queryTextMatch[1].replace(/\+/g, " ")); } catch (_) { recoveredText = queryTextMatch[1]; } } return { phone: fallbackPhone, text: clampWhatsAppTextLength(recoveredText), rawUrl: rawStr }; } }  function buildWhatsAppDeepLink(urlOrConfig) { const { phone, text, rawUrl } = parseWhatsAppInput(urlOrConfig);  const params = new URLSearchParams(); if (phone) params.set("phone", phone); if (text) params.set("text", text); const queryString = params.toString();  const apiUrl = queryString ? `https://api.whatsapp.com/send?${queryString}`
+            parsableUrl = `https://${parsableUrl}`;
+        }
+
+        const parsed = new URL(parsableUrl);
+        const host = (parsed.hostname || "").toLowerCase();
+        const pathSegments = parsed.pathname.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
+
+        let candidatePhone = "";
+        if (host === "wa.me" && pathSegments.length > 0) {
+            candidatePhone = pathSegments[0];
+        } else if (pathSegments.length > 0 && /^\d{7,}$/.test(pathSegments[0].replace(/\D/g, ""))) {
+            candidatePhone = pathSegments[0];
+        }
+
+        const queryPhone = (parsed.searchParams.get("phone") || "").trim();
+        const phone = sanitizePhoneNumber(queryPhone || candidatePhone) || fallbackPhone;
+        const rawText = parsed.searchParams.get("text") || parsed.searchParams.get("body") || "";
+
+        return { phone, text: clampWhatsAppTextLength(rawText), rawUrl: rawStr };
+    } catch (e) {
+        const queryTextMatch = rawStr.match(/[?&](?:text|body)=([^&]+)/i);
+        let recoveredText = "";
+        if (queryTextMatch && queryTextMatch[1]) {
+            try {
+                recoveredText = decodeURIComponent(queryTextMatch[1].replace(/\+/g, " "));
+            } catch (_) {
+                recoveredText = queryTextMatch[1];
+            }
+        }
+        return { phone: fallbackPhone, text: clampWhatsAppTextLength(recoveredText), rawUrl: rawStr };
+    }
+}
+
+function buildWhatsAppDeepLink(urlOrConfig) {
+    const { phone, text, rawUrl } = parseWhatsAppInput(urlOrConfig);
+
+    const params = new URLSearchParams();
+    if (phone) params.set("phone", phone);
+    if (text) params.set("text", text);
+    const queryString = params.toString();
+
+    const apiUrl = queryString
+        ? `https://api.whatsapp.com/send?${queryString}`
         : "https://api.whatsapp.com/send";
 
     const webUrl = phone
@@ -212,7 +322,10 @@ function getCaramelBrandInfo() {
         : apiUrl;
 
     const schemeUrl = queryString
-        ? `whatsapp://send?${queryString}` : "whatsapp://send";  const intentQuery = queryString ? `?${queryString}` : "";
+        ? `whatsapp://send?${queryString}`
+        : "whatsapp://send";
+
+    const intentQuery = queryString ? `?${queryString}` : "";
     const intentUrl = `intent://send${intentQuery}#Intent;scheme=whatsapp;package=com.whatsapp;S.browser_fallback_url=${encodeURIComponent(apiUrl)};end`;
 
     return {
