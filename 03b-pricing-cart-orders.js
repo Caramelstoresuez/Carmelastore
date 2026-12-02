@@ -3,10 +3,8 @@
 // ============================================================================
 
 const OWNER_WHATSAPP_NUMBER = "201055436305";
-const EMAILJS_ORDER_CONFIG = {
-    publicKey: "IzLe1tmNOoEEIDMS0",
-    serviceId: "service_0shq8oo",
-    templateId: "template_fv6rhjk",
+const GOOGLE_APPS_SCRIPT_ORDER_CONFIG = {
+    webAppUrl: "https://script.google.com/macros/s/AKfycbwIQz-HuqSNZiO50fWLnpws3GhI5KPL4FlyodUgs-VaiVledygZkDVzfpj0IapbHkM0vw/exec",
     toEmail: "caramelstore030@gmail.com"
 };
 
@@ -31,7 +29,6 @@ let activeOrders = [];
 let receivedOrders = [];
 let isCheckoutSubmitting = false;
 let isSyncingPendingOrders = false;
-let isEmailJsInitialized = false;
 const syncingOrderIds = new Set();
 const expandedOrderIds = new Set();
 
@@ -382,7 +379,7 @@ function extractImageFileNameFromSrc(src) {
     return decodeURIComponent(parts[parts.length - 1] || "").trim();
 }
 
-function buildOrderEmailParams(orderData, statusLabel, cancelReason = "لا يوجد") {
+function buildOrderAppsScriptPayload(orderData, statusLabel, cancelReason = "لا يوجد") {
     const fmtPrice = typeof formatPriceNumber === "function"
         ? formatPriceNumber
         : (n => String(Number(n) || 0));
@@ -419,6 +416,20 @@ function buildOrderEmailParams(orderData, statusLabel, cancelReason = "لا يو
             return `<div style="margin-bottom:6px;">${idx + 1}. <strong>${escapeHtmlText(it.title || "منتج")}</strong> × ${qty} (${escapeHtmlText(fmtPrice(lineTotal))} جنيه)${extras ? `<br><span style="font-size:12px;color:#4b5563;">[${escapeHtmlText(extras)}]</span>` : ""}</div>`;
         }).join("")
         : "<p>غير محدد</p>";
+
+    const itemsPlainText = safeItems.length
+        ? safeItems.map((it, idx) => {
+            const qty = Math.max(1, Number(it.qty) || 1);
+            const lineTotal = computeSafeItemLineTotal(it);
+            const extras = [
+                it.merchant ? `التاجر: ${it.merchant}` : "",
+                it.selectedSize ? `المقاس/الخيار: ${it.selectedSize}` : "",
+                it.selectedColor ? `اللون: ${it.selectedColor}` : "",
+                it.note ? `ملاحظة: ${it.note}` : ""
+            ].filter(Boolean).join(" | ");
+            return `${idx + 1}. ${it.title || "منتج"} × ${qty} (${fmtPrice(lineTotal)} جنيه)${extras ? ` [${extras}]` : ""}`;
+        }).join("\n")
+        : "غير محدد";
 
     const addressCombined = [
         orderData?.customerAddress || "",
@@ -457,100 +468,56 @@ function buildOrderEmailParams(orderData, statusLabel, cancelReason = "لا يو
   <p><strong>سبب الإلغاء:</strong> ${escapeHtmlText(safeCancelReason)}</p>
 </div>`;
 
-    const params = {
+    return {
+        to_email: (GOOGLE_APPS_SCRIPT_ORDER_CONFIG.toEmail || "caramelstore030@gmail.com").trim(),
         order_status: safeStatus,
         order_id: safeOrderId,
         merchant_name: merchantName,
         customer_name: safeCustomerName,
         customer_phone: safeCustomerPhone,
         shipping_address: safeAddress,
-        order_items: itemsRowsHtml,
+        order_items_text: itemsPlainText,
+        order_items_html: itemsRowsHtml,
         image_names: imageNamesText,
         total_price: safeTotalPrice,
         cancel_reason: safeCancelReason,
         order_html: formattedOrderHtml
     };
-
-    if (EMAILJS_ORDER_CONFIG.toEmail && EMAILJS_ORDER_CONFIG.toEmail.trim()) {
-        params.to_email = EMAILJS_ORDER_CONFIG.toEmail.trim();
-        params.reply_to = EMAILJS_ORDER_CONFIG.toEmail.trim();
-    }
-
-    return params;
-}
-
-function loadEmailJsSdkIfNeeded() {
-    if (typeof window !== "undefined" && window.emailjs && typeof window.emailjs.send === "function") {
-        return Promise.resolve(window.emailjs);
-    }
-
-    if (typeof document === "undefined") {
-        return Promise.reject(new Error("no_document"));
-    }
-
-    return new Promise((resolve, reject) => {
-        const existingScript = document.getElementById("emailjsBrowserSdkScript") ||
-            document.querySelector('script[src*="emailjs"]');
-
-        const finishCheck = () => {
-            if (window.emailjs && typeof window.emailjs.send === "function") {
-                resolve(window.emailjs);
-            } else {
-                reject(new Error("emailjs_sdk_unavailable_after_load"));
-            }
-        };
-
-        if (existingScript) {
-            if (window.emailjs && typeof window.emailjs.send === "function") {
-                resolve(window.emailjs);
-                return;
-            }
-            existingScript.addEventListener("load", finishCheck, { once: true });
-            existingScript.addEventListener("error", () => reject(new Error("emailjs_script_load_failed")), { once: true });
-            setTimeout(() => {
-                if (window.emailjs && typeof window.emailjs.send === "function") {
-                    resolve(window.emailjs);
-                }
-            }, 1200);
-            return;
-        }
-
-        const script = document.createElement("script");
-        script.id = "emailjsBrowserSdkScript";
-        script.src = "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js";
-        script.async = true;
-        script.onload = finishCheck;
-        script.onerror = () => reject(new Error("emailjs_script_load_failed"));
-        document.head.appendChild(script);
-    });
 }
 
 function sendOrderNotificationEmail(orderData, statusLabel, cancelReason = "لا يوجد") {
-    if (!orderData || !EMAILJS_ORDER_CONFIG.serviceId || !EMAILJS_ORDER_CONFIG.templateId || !EMAILJS_ORDER_CONFIG.publicKey) {
-        return Promise.resolve({ ok: false, error: "missing_emailjs_config" });
+    const endpoint = String(GOOGLE_APPS_SCRIPT_ORDER_CONFIG.webAppUrl || "").trim();
+    if (!orderData || !endpoint || typeof fetch !== "function") {
+        return Promise.resolve({ ok: false, error: "missing_apps_script_web_app_url" });
     }
 
-    const params = buildOrderEmailParams(orderData, statusLabel, cancelReason);
+    const payload = buildOrderAppsScriptPayload(orderData, statusLabel, cancelReason);
 
-    return loadEmailJsSdkIfNeeded()
-        .then((sdkObj) => {
+    return fetch(endpoint, {
+        method: "POST",
+        headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify(payload)
+    })
+        .then(async (res) => {
+            if (!res.ok) {
+                throw new Error(`apps_script_http_${res.status}`);
+            }
+            let parsed = null;
             try {
-                if (!isEmailJsInitialized && typeof sdkObj.init === "function") {
-                    sdkObj.init({ publicKey: EMAILJS_ORDER_CONFIG.publicKey });
-                    isEmailJsInitialized = true;
-                }
+                const txt = await res.text();
+                parsed = txt ? JSON.parse(txt) : null;
             } catch (_) {}
 
-            return sdkObj.send(
-                EMAILJS_ORDER_CONFIG.serviceId,
-                EMAILJS_ORDER_CONFIG.templateId,
-                params
-            );
+            if (parsed && parsed.ok === false) {
+                throw new Error(String(parsed.error || "apps_script_failed"));
+            }
+            return { ok: true, response: parsed || { status: res.status } };
         })
-        .then((res) => ({ ok: true, response: res }))
         .catch((err) => {
-            const detailedErr = err?.text || err?.message || (typeof err === "string" ? err : JSON.stringify(err)) || "emailjs_error";
-            console.error("[EmailJS Order Notify Error]:", err, "Details:", detailedErr, "Params:", params);
+            const detailedErr = err?.message || (typeof err === "string" ? err : JSON.stringify(err)) || "apps_script_error";
+            console.error("[Apps Script Email Error]:", err, "Details:", detailedErr, "Payload:", payload);
             return { ok: false, error: String(detailedErr) };
         });
 }
@@ -1003,12 +970,12 @@ function executeCancelActiveOrder(orderId, cancelReason = "") {
     renderActiveOrdersSection();
 
     const reasonText = cancelReason || "إلغاء من العميل";
-    showSafeToast(`تم إلغاء الطلب ${key} — جاري إرسال الإشعار عبر EmailJS...`);
+    showSafeToast(`تم إلغاء الطلب ${key} — جاري إرسال الإشعار عبر الإيميل...`);
 
     sendOrderNotificationEmail(cancelledOrder, "إلغاء طلب", reasonText)
         .then((res) => {
             if (res && res.ok) {
-                showSafeToast(`تم إرسال إشعار إلغاء الطلب ${key} عبر EmailJS ✓`);
+                showSafeToast(`تم إرسال إشعار إلغاء الطلب ${key} عبر الإيميل ✓`);
             } else {
                 showSafeToast(`تم إلغاء الطلب ${key} محلياً`);
             }
@@ -1125,7 +1092,7 @@ function renderActiveOrdersSection() {
         const emailOk = Boolean(order.emailSent);
         const statusDotClass = emailOk ? "is-synced" : "is-unsynced";
         const statusDotTitle = emailOk
-            ? "تم إرسال الطلب عبر EmailJS"
+            ? "تم إرسال الطلب عبر الإيميل"
             : "لم يصل الطلب بعد — اضغط لإعادة الإرسال";
         const statusDotHtml = `<span class="caramel-order-status-dot ${statusDotClass}" title="${statusDotTitle}" aria-label="${statusDotTitle}"></span>`;
 
@@ -1678,7 +1645,7 @@ async function retryUnsyncedActiveOrders(options = {}) {
     }
 
     if (syncedCount > 0 && !silent) {
-        showSafeToast(`تم إرسال ${syncedCount} طلب معلق عبر EmailJS بنجاح ✓`);
+        showSafeToast(`تم إرسال ${syncedCount} طلب معلق عبر الإيميل بنجاح ✓`);
     } else if (syncedCount === 0 && !silent) {
         showSafeToast("لم تصل الطلبات المعلقة بعد — حاول مرة أخرى");
     }
@@ -1807,7 +1774,7 @@ function checkoutOnWhatsApp(event) {
                 renderActiveOrdersSection();
 
                 if (emailOk) {
-                    showSafeToast(`تم إرسال الطلب ${orderId} عبر EmailJS بنجاح ✓`);
+                    showSafeToast(`تم إرسال الطلب ${orderId} عبر الإيميل بنجاح ✓`);
                 } else {
                     showSafeToast(`لم يصل إيميل الطلب ${orderId} — اضغط إعادة إرسال من الكارت`);
                 }
