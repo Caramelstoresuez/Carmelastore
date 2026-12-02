@@ -466,6 +466,11 @@ function switchCartOrdersTab(tabName) {
     if (receivedSec) receivedSec.classList.toggle("is-hidden", nextTab !== "received");
 
     syncCartTabFooterVisibility();
+    if (nextTab === "pending" && typeof renderActiveOrdersSection === "function") {
+        renderActiveOrdersSection();
+    } else if (nextTab === "received" && typeof renderReceivedOrdersSection === "function") {
+        renderReceivedOrdersSection();
+    }
 }
 
 function addToCart(product, clickedBtnId = null, sourceBtnEl = null, qtyToAdd = 1, selectedSize = "", selectedColor = "", note = "", customImg = "") {
@@ -689,6 +694,113 @@ function copyOrderSummaryText() {
     } else if (typeof showCaramelToast === "function") {
         showCaramelToast("تم تجهيز ملخص الطلب");
     }
+}
+
+function formatOrderMoney(amount) {
+    const num = Number(amount) || 0;
+    return typeof formatPriceNumber === "function" ? formatPriceNumber(num) : num.toLocaleString("ar-EG");
+}
+
+function syncOrdersBadgesAndChips() {
+    const activeList = Array.isArray(activeOrders) ? activeOrders : [];
+    const receivedList = Array.isArray(receivedOrders) ? receivedOrders : [];
+
+    const activeBadge = document.getElementById("activeOrdersCountBadge");
+    const pendingChip = document.getElementById("pendingOrdersPageChip");
+    const receivedBadge = document.getElementById("receivedOrdersCountBadge");
+    const receivedChip = document.getElementById("receivedOrdersPageChip");
+
+    if (activeBadge) activeBadge.textContent = String(activeList.length);
+    if (pendingChip) pendingChip.textContent = `${activeList.length} طلب`;
+    if (receivedBadge) receivedBadge.textContent = String(receivedList.length);
+    if (receivedChip) receivedChip.textContent = `${receivedList.length} طلب`;
+}
+
+function buildOrderCardHtml(order, isReceived = false) {
+    const items = Array.isArray(order.items) ? order.items : [];
+    const totalAmount = items.reduce((sum, it) => {
+        const qty = Math.max(1, Number(it.qty) || 1);
+        const price = Number(it.price) || 0;
+        const line = it.lineTotal !== undefined ? Number(it.lineTotal) : (qty * price);
+        return sum + (Number.isNaN(line) ? 0 : line);
+    }, 0);
+
+    const itemsHtml = items.map(it => {
+        const qty = Math.max(1, Number(it.qty) || 1);
+        const line = it.lineTotal !== undefined ? Number(it.lineTotal) : (qty * (Number(it.price) || 0));
+        const metaParts = [
+            it.selectedSize ? `المواصفات: ${it.selectedSize}` : "",
+            it.selectedColor ? `اللون: ${it.selectedColor}` : "",
+            it.note ? `ملاحظة: ${it.note}` : ""
+        ].filter(Boolean).join(" • ");
+
+        return `
+            <div class="order-item-row" style="padding:6px 0;border-bottom:1px dashed rgba(0,0,0,0.08);">
+                <div><strong>${escapeHtmlAttr(it.title || "منتج")}</strong> × ${qty} — <strong>${formatOrderMoney(line)} جنيه</strong></div>
+                ${metaParts ? `<div style="font-size:12px;opacity:0.8;">${escapeHtmlAttr(metaParts)}</div>` : ""}
+            </div>
+        `;
+    }).join("");
+
+    const actionBtnHtml = !isReceived
+        ? `<button type="button" class="orders-tab-action-btn primary" onclick="markOrderAsReceived('${escapeHtmlAttr(order.orderId)}')" style="margin-top:8px;">تأكيد استلام الطلب</button>`
+        : `<span style="display:inline-block;margin-top:6px;font-size:12px;color:#15803d;">تم الاستلام</span>`;
+
+    return `
+        <div class="order-card" data-order-id="${escapeHtmlAttr(order.orderId)}" style="border:1px solid rgba(0,0,0,0.12);border-radius:12px;padding:10px;margin-bottom:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>رقم الطلب: ${escapeHtmlAttr(order.orderId)}</strong>
+                <span style="font-size:12px;opacity:0.75;">${escapeHtmlAttr(order.createdAtText || "")}</span>
+            </div>
+            <div style="font-size:12px;margin-top:4px;opacity:0.85;">
+                ${escapeHtmlAttr(order.customerName || "")} ${order.customerPhone ? `• ${escapeHtmlAttr(order.customerPhone)}` : ""}
+            </div>
+            ${order.customerAddress ? `<div style="font-size:12px;opacity:0.8;">العنوان: ${escapeHtmlAttr(order.customerAddress)}</div>` : ""}
+            <div style="margin-top:6px;">${itemsHtml}</div>
+            <div style="margin-top:8px;font-weight:700;">الإجمالي: ${formatOrderMoney(totalAmount)} جنيه</div>
+            ${actionBtnHtml}
+        </div>
+    `;
+}
+
+function renderActiveOrdersSection() {
+    syncOrdersBadgesAndChips();
+    const container = document.getElementById("activeOrdersContainer");
+    if (!container) return;
+
+    const list = Array.isArray(activeOrders) ? activeOrders : [];
+    if (!list.length) {
+        container.innerHTML = `<div class="cart-empty">لا توجد طلبات قيد التنفيذ حالياً.</div>`;
+        return;
+    }
+    container.innerHTML = list.map(ord => buildOrderCardHtml(ord, false)).join("");
+}
+
+function renderReceivedOrdersSection() {
+    syncOrdersBadgesAndChips();
+    const container = document.getElementById("receivedOrdersContainer");
+    if (!container) return;
+
+    const list = Array.isArray(receivedOrders) ? receivedOrders : [];
+    if (!list.length) {
+        container.innerHTML = `<div class="cart-empty">لا توجد أوردرات مستلمة بعد.</div>`;
+        return;
+    }
+    container.innerHTML = list.map(ord => buildOrderCardHtml(ord, true)).join("");
+}
+
+function markOrderAsReceived(orderId) {
+    const idx = activeOrders.findIndex(o => String(o.orderId) === String(orderId));
+    if (idx === -1) return;
+    const [moved] = activeOrders.splice(idx, 1);
+    moved.stage = "received";
+    moved.updatedAtText = new Date().toLocaleString("ar-EG", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
+    receivedOrders.unshift(moved);
+    saveActiveOrders();
+    saveReceivedOrders();
+    renderActiveOrdersSection();
+    renderReceivedOrdersSection();
+    if (typeof showCaramelToast === "function") showCaramelToast(`تم نقل الطلب ${orderId} إلى المستلمة`);
 }
 
 function checkoutOnWhatsApp() {
