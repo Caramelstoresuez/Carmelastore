@@ -208,13 +208,10 @@ function syncHeaderStickyOffsets() {
 }
 
 function syncThemeIcon() {
-    const isDark = document.body.classList.contains("dark-theme");
-    const iconSvg = document.getElementById("themeIconSvg");
-    if (!iconSvg) return;
-    if (isDark) {
-        iconSvg.innerHTML = `<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l1.41 1.41M19.07 4.93l1.41 1.41"></path>`;
-    } else {
-        iconSvg.innerHTML = `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
+    const isDark = document.body.classList.contains("dark-theme")
+        || document.documentElement.getAttribute("data-caramel-theme") === "dark";
+    if (typeof syncCaramelThemeToggleButtons === "function") {
+        syncCaramelThemeToggleButtons(isDark ? "dark" : "light");
     }
 }
 
@@ -244,26 +241,24 @@ function syncBrandLogos() {
 }
 
 function initThemeMode() {
-    try {
-        const storageKey = typeof THEME_STORAGE_KEY === "string" ? THEME_STORAGE_KEY : "caramel_theme_mode_v1";
-        const saved = localStorage.getItem(storageKey);
-        if (saved === "dark") {
-            document.body.classList.add("dark-theme");
-            document.documentElement.classList.add("boot-dark-root");
-        } else {
-            document.documentElement.classList.remove("boot-dark-root");
-        }
-    } catch (e) {}
+    const mode = typeof getSavedCaramelColorMode === "function"
+        ? getSavedCaramelColorMode()
+        : "dark";
+    if (typeof setCaramelColorMode === "function") {
+        setCaramelColorMode(mode, false);
+    } else {
+        const isDark = mode === "dark";
+        document.body.classList.toggle("dark-theme", isDark);
+        document.documentElement.classList.toggle("boot-dark-root", isDark);
+    }
     syncThemeIcon();
 }
 
 function toggleThemeMode() {
-    const isDark = document.body.classList.toggle("dark-theme");
-    document.documentElement.classList.toggle("boot-dark-root", isDark);
-    try {
-        const storageKey = typeof THEME_STORAGE_KEY === "string" ? THEME_STORAGE_KEY : "caramel_theme_mode_v1";
-        localStorage.setItem(storageKey, isDark ? "dark" : "light");
-    } catch (e) {}
+    const nextMode = typeof toggleCaramelColorMode === "function"
+        ? toggleCaramelColorMode()
+        : (document.body.classList.toggle("dark-theme") ? "dark" : "light");
+    const isDark = nextMode === "dark";
     syncThemeIcon();
     if (typeof renderSideCategoriesList === "function") renderSideCategoriesList();
     showCaramelToast(isDark ? "تم تفعيل المظهر الليلي" : "تم تفعيل المظهر النهاري");
@@ -375,7 +370,7 @@ function toggleProductFavorite(productId, btnEl, event) {
     if (window.onlyFavoritesMode && !added && typeof renderProducts === "function") {
         renderProducts(currentCategory);
     }
-    showCaramelToast(added ? "تمت الإضافة إلى المفضلة ♥" : "تمت الإزالة من المفضلة");
+    showCaramelToast(added ? "تمت الإضافة إلى المفضلة" : "تمت الإزالة من المفضلة");
 }
 
 function toggleFavoritesFilter() {
@@ -758,6 +753,7 @@ function attachCardSwipeSupport(cardEl) {
 }
 
 function hydrateCardsInteractivity(rootEl = document) {
+    if (typeof hydrateCaramelIcons === "function") hydrateCaramelIcons(rootEl);
     rootEl.querySelectorAll(".product-card").forEach(attachCardSwipeSupport);
 }
 
@@ -949,7 +945,7 @@ function showCaramelToast(message) {
 
 const APP_BUILD_VERSION = typeof CARAMEL_BRAND_CONFIG !== "undefined" && CARAMEL_BRAND_CONFIG.versionTag
     ? CARAMEL_BRAND_CONFIG.versionTag
-    : "v20261202-02";
+    : "v20261202-04";
 const APPLIED_BUILD_KEY = "caramel_applied_build_version_v1";
 let pendingUpdateAvailable = false;
 
@@ -1179,31 +1175,31 @@ function buildCategoryGraphicSvg(catKey, customStroke = "") {
     const s = customStroke || (CATEGORY_THEME_META[catKey]?.stroke || "#996738");
     switch (catKey) {
         case "trends":
-            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4c1.5 4.2 5.5 6.5 5.5 11.5a5.5 5.5 0 1 1-11 0c0-2.1.9-3.9 2.2-5.4.3 2.1 1.6 3.2 2.8 3.2-.6-3.1-.4-6.1.5-9.3z"></path></svg>`;
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4c1.5 4.2 5.5 6.5 5.5 11.5a5.5 5.5 0 1 1-11 0c0-2.1.9-3.9 2.2-5.4.3 2.1 1.6 3.2 2.8 3.2-.6-3.1-.4-6.1.5-9.3z"></path></svg>`;
         case "appliances":
-            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 4L8 18h8l-2 10 10-14h-8l2-10z"></path></svg>`;
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 4L8 18h8l-2 10 10-14h-8l2-10z"></path></svg>`;
         case "phones":
-            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.5" y="4.5" width="13" height="23" rx="2.8"></rect><path d="M14 7.5h4"></path><circle cx="16" cy="24" r="1" fill="${s}" stroke="none"></circle></svg>`;
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9.5" y="4.5" width="13" height="23" rx="2.8"></rect><path d="M14 7.5h4"></path><circle cx="16" cy="24" r="1" fill="${s}" stroke="none"></circle></svg>`;
         case "jewelry":
-            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7l7 5 7-5"></path><circle cx="16" cy="18.5" r="7"></circle><path d="M16 14.5l2.2 2.2-2.2 2.2-2.2-2.2 2.2-2.2z"></path></svg>`;
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7l7 5 7-5"></path><circle cx="16" cy="18.5" r="7"></circle><path d="M16 14.5l2.2 2.2-2.2 2.2-2.2-2.2 2.2-2.2z"></path></svg>`;
         case "school":
-            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="16" height="22" rx="2.5"></rect><path d="M10 11h8M10 15h6"></path><path d="M22 8l4 4-8 8-4 1 1-4 7-9z"></path></svg>`;
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="16" height="22" rx="2.5"></rect><path d="M10 11h8M10 15h6"></path><path d="M22 8l4 4-8 8-4 1 1-4 7-9z"></path></svg>`;
         case "home":
-            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14.5L16 5.5l11 9V26a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 5 26V14.5z"></path><path d="M13 27.5v-8h6v8"></path></svg>`;
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14.5L16 5.5l11 9V26a1.5 1.5 0 0 1-1.5 1.5h-19A1.5 1.5 0 0 1 5 26V14.5z"></path><path d="M13 27.5v-8h6v8"></path></svg>`;
         case "kids":
-            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="17" r="9.5"></circle><circle cx="13" cy="15.5" r="1.2" fill="${s}" stroke="none"></circle><circle cx="19" cy="15.5" r="1.2" fill="${s}" stroke="none"></circle><path d="M12.5 19.5c1.1 1.5 2.2 2.2 3.5 2.2s2.4-.7 3.5-2.2"></path><path d="M16 7.5c1.2-2 3-2 3.8-0.8"></path></svg>`;
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="17" r="9.5"></circle><circle cx="13" cy="15.5" r="1.2" fill="${s}" stroke="none"></circle><circle cx="19" cy="15.5" r="1.2" fill="${s}" stroke="none"></circle><path d="M12.5 19.5c1.1 1.5 2.2 2.2 3.5 2.2s2.4-.7 3.5-2.2"></path><path d="M16 7.5c1.2-2 3-2 3.8-0.8"></path></svg>`;
         case "tafse":
-            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7h16"></path><path d="M11 7v10c0 3 2.2 4.5 5 4.5s5-1.5 5-4.5V7"></path><path d="M12.5 21.5v5.5M16 21.5v6M19.5 21.5v5.5"></path></svg>`;
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7h16"></path><path d="M11 7v10c0 3 2.2 4.5 5 4.5s5-1.5 5-4.5V7"></path><path d="M12.5 21.5v5.5M16 21.5v6M19.5 21.5v5.5"></path></svg>`;
         case "men":
-            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7l5 3 5-3 4 4.5-3.5 3.5V26h-11V15L7 11.5 11 7z"></path></svg>`;
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 7l5 3 5-3 4 4.5-3.5 3.5V26h-11V15L7 11.5 11 7z"></path></svg>`;
         case "women":
-            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="13" r="6.5"></circle><path d="M16 19.5v8M12.5 24.5h7"></path></svg>`;
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="16" cy="13" r="6.5"></circle><path d="M16 19.5v8M12.5 24.5h7"></path></svg>`;
         case "perfume":
-            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="13" y="4.5" width="6" height="3.5" rx="1"></rect><rect x="9.5" y="10.5" width="13" height="16.5" rx="4.5"></rect><path d="M13 18.5h6"></path></svg>`;
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="13" y="4.5" width="6" height="3.5" rx="1"></rect><rect x="9.5" y="10.5" width="13" height="16.5" rx="4.5"></rect><path d="M13 18.5h6"></path></svg>`;
         case "gifts":
-            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="14" width="19" height="12.5" rx="2"></rect><rect x="5" y="10.5" width="22" height="4" rx="1.5"></rect><path d="M16 10.5v16"></path><path d="M16 10.5c-1.8-3.5-6.2-3.8-6.2-1 0 1.8 3.5 1.4 6.2 1zm0 0c1.8-3.5 6.2-3.8 6.2-1 0 1.8-3.5 1.4-6.2 1z"></path></svg>`;
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6.5" y="14" width="19" height="12.5" rx="2"></rect><rect x="5" y="10.5" width="22" height="4" rx="1.5"></rect><path d="M16 10.5v16"></path><path d="M16 10.5c-1.8-3.5-6.2-3.8-6.2-1 0 1.8 3.5 1.4 6.2 1zm0 0c1.8-3.5 6.2-3.8 6.2-1 0 1.8-3.5 1.4-6.2 1z"></path></svg>`;
         default:
-            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="2"></rect><rect x="18" y="5.5" width="8.5" height="8.5" rx="2"></rect><rect x="5.5" y="18" width="8.5" height="8.5" rx="2"></rect><rect x="18" y="18" width="8.5" height="8.5" rx="2"></rect></svg>`;
+            return `<svg viewBox="0 0 32 32" fill="none" stroke="${s}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8.5" height="8.5" rx="2"></rect><rect x="18" y="5.5" width="8.5" height="8.5" rx="2"></rect><rect x="5.5" y="18" width="8.5" height="8.5" rx="2"></rect><rect x="18" y="18" width="8.5" height="8.5" rx="2"></rect></svg>`;
     }
 }
 
@@ -1735,6 +1731,7 @@ function renderSmartSearchSuggestions() {
     const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").trim().toLowerCase());
     const recent = getSavedSearchHistory();
     const defaults = ["عطر", "هاند ميد", "مطبخ", "كشكول", "هدية"];
+    const clockIcon = (typeof CARAMEL_MODERN_ICONS !== "undefined" && CARAMEL_MODERN_ICONS.clock) || "";
 
     if (!cachedSearchSuggestionChips || cachedSuggestionCatalogSize !== PRODUCTS.length) {
         const dynamicChips = buildDynamicSuggestionTerms(normFn, defaults);
@@ -1747,12 +1744,12 @@ function renderSmartSearchSuggestions() {
     );
 
     const chips = [
-        ...recent.map(term => ({ label: `🕒 ${term}`, term })),
-        ...filteredCatalogChips.map(term => ({ label: term, term }))
+        ...recent.map(term => ({ icon: clockIcon, term, isRecent: true })),
+        ...filteredCatalogChips.map(term => ({ icon: "", term, isRecent: false }))
     ];
 
     container.innerHTML = chips.map(item =>
-        `<button type="button" class="search-suggest-chip" onclick="applyQuickSearch('${escapeHtmlAttr(item.term)}')">${escapeHtml(item.label)}</button>`
+        `<button type="button" class="search-suggest-chip${item.isRecent ? " is-recent" : ""}" onclick="applyQuickSearch('${escapeHtmlAttr(item.term)}')">${item.icon ? `<span class="chip-icon" aria-hidden="true">${item.icon}</span>` : ""}<span>${escapeHtml(item.term)}</span></button>`
     ).join("");
 }
 
