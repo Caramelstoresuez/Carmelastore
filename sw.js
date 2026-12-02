@@ -9,6 +9,8 @@ const CORE_ASSETS = [
   "./03b-pricing-cart-orders.js",
   "./03c-modals-navigation-push-sync.js",
   "./04-modals-merchant-init.js",
+  "./05-smart-rotation-recommendations.js",
+  "./store-enhancements.js",
   "./manifest.json",
   "./compressed_1795766509611.jpeg"
 ];
