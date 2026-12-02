@@ -3,6 +3,7 @@
 // ============================================================================
 
 const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201055439305";
+const GOOGLE_SHEETS_ORDER_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzdRbUQoo2arDZswKlgaByznjFuP51WfOr5rrTz3fDs-Y7o8fnu93VgB1C7wBDyFHY/exec";
 
 const CARAMEL_BRAND_CONFIG = Object.freeze({
     brandName: "كارامل ستور",
@@ -12,9 +13,11 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultCurrency: "جنيه",
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
-    versionTag: "v20261202-02",
+    versionTag: "v20261202-03",
     defaultDeepLinkTimeoutMs: 1400,
-    maxMessageLength: 3800
+    maxMessageLength: 3800,
+    orderWebhookUrl: GOOGLE_SHEETS_ORDER_WEBHOOK_URL,
+    autoOpenWhatsAppOnCheckout: false
 });
 
 const CARAMEL_THEME_TOKENS = Object.freeze({
@@ -86,12 +89,25 @@ function resolveDefaultWhatsAppNumber() {
     return fallbackClean;
 }
 
+function resolveOrderWebhookUrl() {
+    if (typeof window !== "undefined") {
+        if (typeof window.GOOGLE_SHEETS_ORDER_WEBHOOK_URL === "string" && window.GOOGLE_SHEETS_ORDER_WEBHOOK_URL.trim()) {
+            return window.GOOGLE_SHEETS_ORDER_WEBHOOK_URL.trim();
+        }
+        if (window.CARAMEL_CONFIG && typeof window.CARAMEL_CONFIG.orderWebhookUrl === "string" && window.CARAMEL_CONFIG.orderWebhookUrl.trim()) {
+            return window.CARAMEL_CONFIG.orderWebhookUrl.trim();
+        }
+    }
+    return CARAMEL_BRAND_CONFIG.orderWebhookUrl || GOOGLE_SHEETS_ORDER_WEBHOOK_URL;
+}
+
 function getCaramelBrandInfo() {
     const activeNumber = sanitizePhoneNumber(resolveDefaultWhatsAppNumber()) || DEFAULT_WHATSAPP_FALLBACK_NUMBER;
     return {
         ...CARAMEL_BRAND_CONFIG,
         whatsappNumber: activeNumber,
-        whatsappDisplay: `+${activeNumber}`
+        whatsappDisplay: `+${activeNumber}`,
+        orderWebhookUrl: resolveOrderWebhookUrl()
     };
 }
 
@@ -339,11 +355,13 @@ function launchWhatsAppTarget(urlOrConfig, options = {}) {
 
 if (typeof window !== "undefined") {
     window.DEFAULT_WHATSAPP_FALLBACK_NUMBER = DEFAULT_WHATSAPP_FALLBACK_NUMBER;
+    window.GOOGLE_SHEETS_ORDER_WEBHOOK_URL = GOOGLE_SHEETS_ORDER_WEBHOOK_URL;
     window.CARAMEL_BRAND_CONFIG = CARAMEL_BRAND_CONFIG;
     window.CARAMEL_THEME_TOKENS = CARAMEL_THEME_TOKENS;
     window.applyCaramelThemeTokens = applyCaramelThemeTokens;
     window.getCaramelBrandInfo = getCaramelBrandInfo;
     window.resolveDefaultWhatsAppNumber = resolveDefaultWhatsAppNumber;
+    window.resolveOrderWebhookUrl = resolveOrderWebhookUrl;
     window.sanitizePhoneNumber = sanitizePhoneNumber;
     window.buildWhatsAppDeepLink = buildWhatsAppDeepLink;
     window.launchWhatsAppTarget = launchWhatsAppTarget;
