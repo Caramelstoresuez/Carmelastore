@@ -33,7 +33,7 @@ function getWhatsAppContactNumber() {
     }
     return typeof DEFAULT_WHATSAPP_FALLBACK_NUMBER === "string" && DEFAULT_WHATSAPP_FALLBACK_NUMBER.trim()
         ? DEFAULT_WHATSAPP_FALLBACK_NUMBER.replace(/\D/g, "")
-        : "201055436305";
+        : "201055439305";
 }
 
 function normalizeMerchantLogoKey(name) {
@@ -945,7 +945,7 @@ function showCaramelToast(message) {
 
 const APP_BUILD_VERSION = typeof CARAMEL_BRAND_CONFIG !== "undefined" && CARAMEL_BRAND_CONFIG.versionTag
     ? CARAMEL_BRAND_CONFIG.versionTag
-    : "v20261202-04";
+    : "v20261202-06";
 const APPLIED_BUILD_KEY = "caramel_applied_build_version_v1";
 let pendingUpdateAvailable = false;
 
