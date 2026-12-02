@@ -1777,3 +1777,131 @@ function shareCurrentMerchantPage() {
         launchWhatsAppTarget(`https://wa.me/?text=${encodeURIComponent(shareText)}`);
     }
 }
+function resolveSizeOptionLabel(sz) {
+    if (!sz) return "";
+    if (typeof sz === "string") return sz.trim();
+    if (typeof sz === "object") {
+        return String(sz.label || sz.name || sz.title || sz.value || sz.size || "").trim();
+    }
+    return String(sz).trim();
+}
+
+function extractWholesaleAndQtyConfig(product) {
+    if (!product || typeof product !== "object") return { qtyOptions: [], tiers: [] };
+
+    const basePrice = Number(product.price) || 0;
+    const qtyOptions = [];
+    const tiers = [];
+
+    const rawQtyList = product.qtyOptions || product.quantities || product.packOptions || product.countOptions;
+    if (Array.isArray(rawQtyList)) {
+        rawQtyList.forEach(entry => {
+            if (typeof entry === "number") {
+                const q = Math.max(1, Math.floor(entry));
+                qtyOptions.push({ qty: q, label: `${q} قطع`, price: basePrice });
+            } else if (typeof entry === "string") {
+                const qMatch = entry.match(/\d+/);
+                const q = qMatch ? Math.max(1, parseInt(qMatch[0], 10)) : 1;
+                const p = parseNumericPrice(entry);
+                qtyOptions.push({ qty: q, label: entry.trim(), price: p > 0 ? p : basePrice });
+            } else if (entry && typeof entry === "object") {
+                const q = Math.max(1, Number(entry.qty ?? entry.count ?? entry.minQty ?? 1) || 1);
+                const p = parseNumericPrice(entry.price ?? entry.unitPrice ?? entry.cost ?? basePrice) || basePrice;
+                const lbl = String(entry.label || entry.name || entry.title || `${q} قطع`).trim();
+                qtyOptions.push({ qty: q, label: lbl, price: p });
+                tiers.push({ minQty: q, price: p, label: lbl });
+            }
+        });
+    }
+
+    const rawWholesale = product.wholesale || product.tiers || product.wholesaleTiers || product.bulk;
+    if (Array.isArray(rawWholesale)) {
+        rawWholesale.forEach(t => {
+            if (!t || typeof t !== "object") return;
+            const minQty = Math.max(1, Number(t.minQty ?? t.fromQty ?? t.qty ?? t.count ?? 1) || 1);
+            const p = parseNumericPrice(t.price ?? t.unitPrice ?? t.wholesalePrice ?? t.cost ?? basePrice) || basePrice;
+            const lbl = String(t.label || t.name || t.title || `جملة من ${minQty} (${p} جنيه)`).trim();
+            tiers.push({ minQty, price: p, label: lbl });
+            if (!qtyOptions.some(qo => qo.qty === minQty)) {
+                qtyOptions.push({ qty: minQty, label: lbl, price: p });
+            }
+        });
+    } else if (rawWholesale && typeof rawWholesale === "object") {
+        const minQty = Math.max(1, Number(rawWholesale.minQty ?? rawWholesale.qty ?? rawWholesale.count ?? 1) || 1);
+        const p = parseNumericPrice(rawWholesale.price ?? rawWholesale.unitPrice ?? rawWholesale.wholesalePrice ?? basePrice) || basePrice;
+        const lbl = String(rawWholesale.label || `جملة من ${minQty} (${p} جنيه)`).trim();
+        tiers.push({ minQty, price: p, label: lbl });
+        if (!qtyOptions.some(qo => qo.qty === minQty)) {
+            qtyOptions.push({ qty: minQty, label: lbl, price: p });
+        }
+    }
+
+    tiers.sort((a, b) => a.minQty - b.minQty);
+    return { qtyOptions, tiers };
+}
+
+const _origGetProductVariantConfig = getProductVariantConfig;
+getProductVariantConfig = function(product) {
+    const cfg = _origGetProductVariantConfig(product) || {};
+    const { qtyOptions, tiers } = extractWholesaleAndQtyConfig(product);
+
+    if (qtyOptions.length && (!cfg.sizes || !cfg.sizes.length)) {
+        cfg.sizes = qtyOptions;
+        cfg.sizeHeading = product.qtyLabel || product.wholesaleLabel || "اختر العدد / الجملة:";
+        cfg.shortTag = product.qtyShortTag || "العدد";
+    }
+    if (tiers.length) {
+        cfg.wholesaleTiers = tiers;
+    }
+
+    const hasSizes = Array.isArray(cfg.sizes) && cfg.sizes.length > 0;
+    const hasColors = Array.isArray(cfg.colors) && cfg.colors.length > 0;
+    const hasTiers = Array.isArray(cfg.wholesaleTiers) && cfg.wholesaleTiers.length > 0;
+    return (hasSizes || hasColors || hasTiers) ? cfg : null;
+};
+
+function resolveUnitPriceWithVariant(product, selectedSize = "") {
+    if (!product) return 0;
+    const base = Number(product.price) || 0;
+    if (!selectedSize) return base;
+    const cfg = getProductVariantConfig(product);
+    if (cfg && Array.isArray(cfg.sizes)) {
+        const matched = cfg.sizes.find(s => resolveSizeOptionLabel(s) === String(selectedSize).trim());
+        if (matched && typeof matched === "object" && Number(matched.price) > 0) {
+            return Number(matched.price);
+        }
+    }
+    return base;
+}
+
+function resolveEffectiveUnitPriceForQty(product, selectedSize = "", qty = 1, fallbackUnitPrice = null) {
+    if (!product) return Number(fallbackUnitPrice) || 0;
+    const safeQty = Math.max(1, Number(qty) || 1);
+    let unit = resolveUnitPriceWithVariant(product, selectedSize);
+    if (!unit && fallbackUnitPrice !== null) unit = Number(fallbackUnitPrice) || 0;
+
+    const { tiers } = extractWholesaleAndQtyConfig(product);
+    for (const tier of tiers) {
+        if (safeQty >= tier.minQty && tier.price > 0) {
+            unit = tier.price;
+        }
+    }
+    return unit;
+}
+
+function computeLineTotalForItem(product, selectedSize = "", qty = 1) {
+    const safeQty = Math.max(1, Number(qty) || 1);
+    const unit = resolveEffectiveUnitPriceForQty(product, selectedSize, safeQty);
+    return Number((unit * safeQty).toFixed(2));
+}
+
+function getCartItemLineTotal(item) {
+    if (!item) return 0;
+    const safeQty = Math.max(1, Number(item.qty) || 1);
+    const prods = typeof readGlobalState === "function" ? readGlobalState("PRODUCTS", []) : [];
+    const product = Array.isArray(prods) ? prods.find(p => p.id === item.id) : null;
+    if (product) {
+        return computeLineTotalForItem(product, item.selectedSize, safeQty);
+    }
+    return Number(((Number(item.price) || 0) * safeQty).toFixed(2));
+}
