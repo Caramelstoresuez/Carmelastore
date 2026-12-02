@@ -4,6 +4,7 @@
 
 const ORDERS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzqaasBDtIE7ZmiZKn5dcllM25mol-9xhghQzFzjmk2ImxvY0KoEAB8SucGrAvGqhtQpA/exec";
 const ORDER_NOTIFICATION_EMAIL = "mo3az.3azoz@gmail.com";
+const OWNER_WHATSAPP_NUMBER = "201055436305";
 
 const CART_STORAGE_KEY_SAFE = typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim()
     ? CART_STORAGE_KEY
@@ -175,6 +176,9 @@ if (typeof getCartTotals !== "function") {
 
 if (typeof getSafeWhatsAppNumber !== "function") {
     function getSafeWhatsAppNumber() {
+        if (typeof OWNER_WHATSAPP_NUMBER === "string" && OWNER_WHATSAPP_NUMBER.trim()) {
+            return OWNER_WHATSAPP_NUMBER.replace(/\D/g, "");
+        }
         if (typeof resolveDefaultWhatsAppNumber === "function") {
             const resolved = resolveDefaultWhatsAppNumber();
             if (resolved) return resolved;
@@ -182,7 +186,7 @@ if (typeof getSafeWhatsAppNumber !== "function") {
         if (typeof WHATSAPP_NUMBER === "string" && WHATSAPP_NUMBER.trim()) {
             return WHATSAPP_NUMBER.replace(/\D/g, "");
         }
-        return "201000000000";
+        return "201055436305";
     }
 }
 
@@ -260,6 +264,57 @@ function formatEnrichedOrderItems(items = []) {
             imageNames
         };
     });
+}
+
+function buildWhatsAppOrderMessage(order) {
+    const prods = readGlobalState("PRODUCTS", []);
+    const fmtPrice = typeof formatPriceNumber === "function" ? formatPriceNumber : (n => String(n));
+    const items = Array.isArray(order.items) ? order.items : [];
+
+    const totalPieces = items.reduce((sum, it) => sum + Math.max(1, Number(it.qty) || 1), 0);
+    const totalAmount = items.reduce((sum, it) => {
+        const qty = Math.max(1, Number(it.qty) || 1);
+        const price = Number(it.price) || 0;
+        const line = it.lineTotal !== undefined ? Number(it.lineTotal) : (qty * price);
+        return sum + (Number.isNaN(line) ? 0 : line);
+    }, 0);
+
+    const lines = items.map((item, idx) => {
+        const optionTag = typeof resolveCartOptionShortTag === "function"
+            ? resolveCartOptionShortTag(prods.find(p => p.id === item.id))
+            : "المقاس";
+        const unitPrice = Number(item.price) || 0;
+        const lineTotal = item.lineTotal !== undefined ? Number(item.lineTotal) : (item.qty * unitPrice);
+        const extras = [
+            item.selectedSize ? `${optionTag}: ${item.selectedSize}` : "",
+            item.selectedColor ? `اللون: ${item.selectedColor}` : "",
+            item.note ? `ملاحظة: ${item.note}` : ""
+        ].filter(Boolean).join(" | ");
+
+        return `${idx + 1}. ${item.title} (${item.qty} × ${fmtPrice(unitPrice)} ج = ${fmtPrice(lineTotal)} ج)${extras ? `\n   ${extras}` : ""}`;
+    });
+
+    const msgLines = [
+        "طلب جديد - متجر كارامل",
+        `رقم الطلب: ${order.orderId}`,
+        `التاريخ: ${order.createdAtText}`,
+        "------------------------",
+        ...lines,
+        "------------------------",
+        `عدد القطع: ${totalPieces}`,
+        `الإجمالي: ${fmtPrice(totalAmount)} جنيه`,
+        `الاسم: ${order.customerName}`,
+        `الهاتف: ${order.customerPhone}`
+    ];
+
+    if (order.customerAddress) {
+        msgLines.push(`العنوان: ${order.customerAddress}`);
+    }
+    if (order.locationUrl) {
+        msgLines.push(`الموقع: ${order.locationUrl}`);
+    }
+
+    return msgLines.join("\n");
 }
 
 async function sendOrderToGoogleSheetsAndEmail(orderPayload = {}) {
@@ -716,6 +771,15 @@ function syncOrdersBadgesAndChips() {
     if (receivedChip) receivedChip.textContent = `${receivedList.length} طلب`;
 }
 
+function resendOrderOnWhatsApp(orderId) {
+    const order = activeOrders.find(o => String(o.orderId) === String(orderId))
+        || receivedOrders.find(o => String(o.orderId) === String(orderId));
+    if (!order) return;
+    const orderText = buildWhatsAppOrderMessage(order);
+    const waUrl = `https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encodeURIComponent(orderText)}`;
+    safeLaunchWhatsApp(waUrl);
+}
+
 function buildOrderCardHtml(order, isReceived = false) {
     const items = Array.isArray(order.items) ? order.items : [];
     const totalAmount = items.reduce((sum, it) => {
@@ -743,7 +807,10 @@ function buildOrderCardHtml(order, isReceived = false) {
     }).join("");
 
     const actionBtnHtml = !isReceived
-        ? `<button type="button" class="orders-tab-action-btn primary" onclick="markOrderAsReceived('${escapeHtmlAttr(order.orderId)}')" style="margin-top:8px;">تأكيد استلام الطلب</button>`
+        ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <button type="button" class="orders-tab-action-btn primary" onclick="markOrderAsReceived('${escapeHtmlAttr(order.orderId)}')">تأكيد استلام الطلب</button>
+            <button type="button" class="orders-tab-action-btn" onclick="resendOrderOnWhatsApp('${escapeHtmlAttr(order.orderId)}')">إرسال عبر واتساب</button>
+           </div>`
         : `<span style="display:inline-block;margin-top:6px;font-size:12px;color:#15803d;">تم الاستلام</span>`;
 
     return `
@@ -857,7 +924,11 @@ function checkoutOnWhatsApp() {
     saveCart();
     updateCartUI();
     switchCartOrdersTab("pending");
-    if (typeof showCaramelToast === "function") showCaramelToast(`تم تسجيل الطلب ${orderId} بنجاح ✓`);
+    if (typeof showCaramelToast === "function") showCaramelToast(`تم تسجيل الطلب ${orderId} وجاري فتح واتساب ✓`);
+
+    const orderText = buildWhatsAppOrderMessage(newActiveOrder);
+    const waUrl = `https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${encodeURIComponent(orderText)}`;
+    safeLaunchWhatsApp(waUrl);
 
     sendOrderToGoogleSheetsAndEmail({
         orderId,
@@ -868,16 +939,10 @@ function checkoutOnWhatsApp() {
         items: snapshotItems,
         action: "new_order",
         statusLabel: "طلب جديد مؤكد"
-    }).then(res => {
-        if (!res || !res.ok) {
-            if (typeof showCaramelToast === "function") {
-                showCaramelToast(`تم حفظ الطلب ${orderId} محلياً، ويمكنك إرساله عبر واتساب للتأكيد`);
-            }
-        }
-    });
+    }).catch(() => {});
 }
 
 function openWhatsAppChatDirect() {
     const msg = encodeURIComponent("مرحباً متجر كارامل، أريد الاستفسار عن المنتجات والطلبات.");
-    safeLaunchWhatsApp(`https://wa.me/${getSafeWhatsAppNumber()}?text=${msg}`);
+    safeLaunchWhatsApp(`https://wa.me/${OWNER_WHATSAPP_NUMBER}?text=${msg}`);
 }
