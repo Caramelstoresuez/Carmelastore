@@ -63,20 +63,32 @@
     display: block;
 }
 </style>
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
+(function() {
+  var appId = "YOUR-ONESIGNAL-APP-ID";
+  var safariId = "YOUR-SAFARI-WEB-ID-IF-ANY";
+  if (!appId || appId.indexOf("YOUR-") === 0) {
+    window.__caramelOneSignalUnconfigured = true;
+    return;
+  }
+  var s = document.createElement("script");
+  s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
+  s.defer = true;
+  document.head.appendChild(s);
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
-    await OneSignal.init({
-      appId: "YOUR-ONESIGNAL-APP-ID",
-      safari_web_id: "YOUR-SAFARI-WEB-ID-IF-ANY",
-      notifyButton: {
-        enable: false,
-      },
+    var cfg = {
+      appId: appId,
+      notifyButton: { enable: false },
       serviceWorkerParam: { scope: "/Carmelastore/" },
       serviceWorkerPath: "Carmelastore/OneSignalSDKWorker.js"
-    });
+    };
+    if (safariId && safariId.indexOf("YOUR-") !== 0) {
+      cfg.safari_web_id = safariId;
+    }
+    await OneSignal.init(cfg);
   });
+})();
 </script>
 </head>
 <body>
