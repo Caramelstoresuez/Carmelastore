@@ -304,9 +304,9 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
         <span>الرئيسية</span>
     </button>
-    <button type="button" class="bottom-nav-btn" id="navCatsBtn" onclick="pulseBottomNavButton('navCatsBtn'); openCategoriesDrawer();">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-        <span>الأقسام</span>
+    <button type="button" class="bottom-nav-btn" id="navMerchantsBtn" onclick="pulseBottomNavButton('navMerchantsBtn'); openMerchantsDrawer();">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1-5h16l1 5"></path><path d="M5 9v11h14V9"></path><path d="M9 20v-6h6v6"></path></svg>
+        <span>التجار</span>
     </button>
     <button type="button" class="bottom-nav-btn" id="navSearchBtn" onclick="pulseBottomNavButton('navSearchBtn'); openGlobalSearchBar();">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
@@ -321,7 +321,7 @@
 
 <!-- Drawers Backdrops -->
 <div class="drawer-backdrop" id="cartBackdrop" onclick="closeCart()"></div>
-<div class="drawer-backdrop" id="catsBackdrop" onclick="closeCategoriesDrawer()"></div>
+<div class="drawer-backdrop" id="catsBackdrop" onclick="closeCategoriesDrawer(); closeMerchantsDrawer();"></div>
 
 <!-- Cart & Orders Drawer -->
 <aside class="cart-drawer" id="cartDrawer" aria-label="سلة المشتريات والطلبات">
@@ -429,6 +429,15 @@
         <button type="button" class="close-drawer-btn" onclick="closeCategoriesDrawer()" aria-label="إغلاق">✕</button>
     </div>
     <div class="cats-drawer-body" id="sideCategoriesList"></div>
+</aside>
+
+<!-- Merchants Drawer -->
+<aside class="cats-drawer" id="merchantsDrawer" aria-label="تجار المتجر">
+    <div class="drawer-header">
+        <h3>تجار المتجر</h3>
+        <button type="button" class="close-drawer-btn" onclick="closeMerchantsDrawer()" aria-label="إغلاق">✕</button>
+    </div>
+    <div class="cats-drawer-body" id="sideMerchantsList"></div>
 </aside>
 
 <!-- Image & Product Preview Modal -->
