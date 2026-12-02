@@ -22,7 +22,8 @@ function getStorefrontBaseUrl() {
 
 function getWhatsAppContactNumber() {
     if (typeof resolveDefaultWhatsAppNumber === "function") {
-        return resolveDefaultWhatsAppNumber();
+        const resolved = String(resolveDefaultWhatsAppNumber() || "").replace(/\D/g, "");
+        if (resolved) return resolved;
     }
     if (typeof WHATSAPP_NUMBER === "string" && WHATSAPP_NUMBER.trim()) {
         const cleaned = typeof sanitizePhoneNumber === "function"
@@ -30,9 +31,9 @@ function getWhatsAppContactNumber() {
             : WHATSAPP_NUMBER.replace(/\D/g, "");
         if (cleaned) return cleaned;
     }
-    return typeof DEFAULT_WHATSAPP_FALLBACK_NUMBER === "string"
-        ? DEFAULT_WHATSAPP_FALLBACK_NUMBER
-        : "201055439305";
+    return typeof DEFAULT_WHATSAPP_FALLBACK_NUMBER === "string" && DEFAULT_WHATSAPP_FALLBACK_NUMBER.trim()
+        ? DEFAULT_WHATSAPP_FALLBACK_NUMBER.replace(/\D/g, "")
+        : "201055436305";
 }
 
 function normalizeMerchantLogoKey(name) {
