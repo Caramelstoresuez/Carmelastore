@@ -102,7 +102,8 @@
       "price": 1150,
       "category": "men",
       "categories": [
-        "men"
+        "men",
+        "trends"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795883325538.webp",
@@ -118,7 +119,8 @@
       "price": 500,
       "category": "kids",
       "categories": [
-        "kids"
+        "kids",
+        "trends"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795883325214.webp",
@@ -150,7 +152,8 @@
       "price": 1150,
       "category": "men",
       "categories": [
-        "men"
+        "men",
+        "trends"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795883324990.webp",
@@ -854,7 +857,8 @@
       "price": 180,
       "category": "home",
       "categories": [
-        "home"
+        "home",
+        "trends"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525681467.webp",
@@ -1030,7 +1034,8 @@
       "category": "home",
       "categories": [
         "home",
-        "kids"
+        "kids",
+        "trends"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1795525680554.webp",
@@ -1745,7 +1750,8 @@
       "category": "home",
       "categories": [
         "home",
-        "gifts"
+        "gifts",
+        "trends"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1796246516329.webp",
@@ -1976,7 +1982,8 @@
       "price": 300,
       "category": "kids",
       "categories": [
-        "kids"
+        "kids",
+        "trends"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1796246508527.webp",
@@ -2088,7 +2095,8 @@
       "price": 270,
       "category": "kids",
       "categories": [
-        "kids"
+        "kids",
+        "trends"
       ],
       "merchant": "شيرين غريب",
       "img": "Shren/compressed_1796246512726.webp",
