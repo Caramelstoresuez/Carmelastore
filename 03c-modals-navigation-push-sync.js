@@ -2,6 +2,88 @@
 // 03c-modals-navigation-push-sync.js — MODALS, NAVIGATION, PUSH & LIVE SYNC
 // ============================================================================
 
+const MODAL_ICONS = {
+    bagAdd: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>`,
+    prevArrow: `<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>`,
+    nextArrow: `<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>`,
+    shareLink: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>`,
+    whatsapp: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>`
+};
+
+function injectModalIconStyles() {
+    if (typeof document === "undefined" || document.getElementById("caramelModalIconStyles")) return;
+    const style = document.createElement("style");
+    style.id = "caramelModalIconStyles";
+    style.textContent = `
+        .option-confirm-btn,
+        .preview-action-btn,
+        .preview-nav-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+        }
+        .option-confirm-btn .add-cart-icon,
+        .preview-action-btn .preview-btn-icon,
+        .preview-nav-btn svg {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+        .option-confirm-btn svg,
+        .preview-action-btn svg,
+        .preview-nav-btn svg {
+            width: 100%;
+            height: 100%;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.1;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+    `;
+    document.head.appendChild(style);
+}
+
+function hydrateModalStaticIcons() {
+    injectModalIconStyles();
+
+    const prevBtn = document.getElementById("previewPrevBtn");
+    const nextBtn = document.getElementById("previewNextBtn");
+    if (prevBtn && !prevBtn.querySelector("svg")) {
+        prevBtn.innerHTML = MODAL_ICONS.prevArrow;
+    }
+    if (nextBtn && !nextBtn.querySelector("svg")) {
+        nextBtn.innerHTML = MODAL_ICONS.nextArrow;
+    }
+
+    const optionConfirmBtn = document.querySelector("#productOptionModal .option-confirm-btn");
+    if (optionConfirmBtn && !optionConfirmBtn.querySelector(".add-cart-icon")) {
+        optionConfirmBtn.innerHTML = `<span class="add-cart-icon">${MODAL_ICONS.bagAdd}</span><span>تأكيد وإضافة للسلة</span>`;
+    }
+
+    const copyLinkBtn = document.getElementById("previewCopyLinkBtn");
+    if (copyLinkBtn && !copyLinkBtn.querySelector(".preview-btn-icon")) {
+        const label = (copyLinkBtn.textContent || "مشاركة الرابط").trim();
+        copyLinkBtn.innerHTML = `<span class="preview-btn-icon">${MODAL_ICONS.shareLink}</span><span>${escapeHtmlAttr(label)}</span>`;
+    }
+
+    const addBtn = document.getElementById("previewAddToCartBtn");
+    if (addBtn && !addBtn.querySelector(".preview-btn-icon")) {
+        const label = (addBtn.textContent || "أضف للسلة").trim();
+        addBtn.innerHTML = `<span class="preview-btn-icon">${MODAL_ICONS.bagAdd}</span><span>${escapeHtmlAttr(label)}</span>`;
+    }
+
+    const waBtn = document.getElementById("previewWhatsAppBtn");
+    if (waBtn && !waBtn.querySelector(".preview-btn-icon")) {
+        const label = (waBtn.textContent || "طلب عبر واتساب").trim();
+        waBtn.innerHTML = `<span class="preview-btn-icon">${MODAL_ICONS.whatsapp}</span><span>${escapeHtmlAttr(label)}</span>`;
+    }
+}
+
 function getOverlayStackSafe() {
     if (typeof window.overlayStack === "undefined" || !Array.isArray(window.overlayStack)) {
         window.overlayStack = [];
@@ -235,6 +317,7 @@ function openCurrentCardPreview(imgBoxEl, productId) {
 }
 
 function syncPreviewGalleryUI() {
+    hydrateModalStaticIcons();
     const prods = readGlobalState("PRODUCTS", []);
     const pState = readGlobalState("previewModalState", { productId: "", imgs: [], idx: 0 });
     const modalImg = document.getElementById("modalImagePreview");
@@ -313,6 +396,7 @@ function selectPreviewThumb(idx, event) {
 }
 
 function openImageModal(src, productId = "") {
+    hydrateModalStaticIcons();
     const prods = readGlobalState("PRODUCTS", []);
     const catNamesMap = readGlobalState("CATEGORY_NAMES", {});
 
@@ -503,6 +587,7 @@ function selectOptionModalThumb(idx) {
 }
 
 function handleAddOrSelectOptions(productId, clickedBtnId, sourceBtnEl = null, preferredImg = "") {
+    hydrateModalStaticIcons();
     const prods = readGlobalState("PRODUCTS", []);
     const product = prods.find(p => p.id === productId);
     if (!product) return;
@@ -627,793 +712,8 @@ function closeProductOptionModal(fromPopState = false) {
     if (!fromPopState) removeOverlayState("option");
 }
 
-function addToCart(product, clickedBtnId = null, sourceBtnEl = null, qtyToAdd = 1, selectedSize = "", selectedColor = "", note = "", customImg = "") {
-    if (!product) return;
-    if (typeof trackProductInterest === "function") trackProductInterest(product, 3, true);
-    const currentCart = getCartSafe();
-    const addQty = Math.max(1, Number(qtyToAdd) || 1);
-    const chosenImg = normalizeProductImageUrl(customImg || product.img);
-
-    const unitPrice = typeof resolveEffectiveUnitPriceForQty === "function"
-        ? resolveEffectiveUnitPriceForQty(product, selectedSize, addQty)
-        : (Number(product.price) || 0);
-    const itemKey = `${product.id}__${selectedSize || ""}__${selectedColor || ""}__${chosenImg}`;
-    const existingItem = currentCart.find(item => (item.cartKey || item.id) === itemKey && (item.note || "") === (note || ""));
-    if (existingItem) {
-        existingItem.qty = (Number(existingItem.qty) || 1) + addQty;
-        existingItem.price = typeof resolveEffectiveUnitPriceForQty === "function"
-            ? resolveEffectiveUnitPriceForQty(product, selectedSize, existingItem.qty, existingItem.price)
-            : existingItem.price;
-        if (chosenImg) existingItem.img = chosenImg;
-    } else {
-        currentCart.push({
-            id: product.id,
-            cartKey: itemKey,
-            title: product.title,
-            price: unitPrice,
-            img: chosenImg,
-            merchant: product.merchant || "متجر كارامل",
-            qty: addQty,
-            selectedSize: selectedSize || "",
-            selectedColor: selectedColor || "",
-            note: note || ""
-        });
-    }
-
-    setCartSafe(currentCart);
-    if (typeof saveCart === "function") saveCart();
-    updateCartUI();
-
-    const btn = sourceBtnEl || (clickedBtnId ? document.getElementById(clickedBtnId) : null);
-    if (btn) {
-        const origText = btn.textContent;
-        btn.textContent = "✓ تمت الإضافة";
-        btn.classList.add("added");
-        setTimeout(() => { btn.textContent = origText; btn.classList.remove("added"); }, 1100);
-    }
-    if (typeof showCaramelToast === "function") {
-        showCaramelToast(`تمت إضافة "${product.title}" إلى السلة`);
-    }
-}
-
-function updateCartUI() {
-    const currentCart = getCartSafe();
-    const prods = readGlobalState("PRODUCTS", []);
-    const cartItemsContainer = document.getElementById("cartItemsContainer");
-    const cartTotalAmount = document.getElementById("cartTotalAmount");
-    const bottomCartCount = document.getElementById("bottomCartCount");
-    const distinctCountEl = document.getElementById("cartDistinctCount");
-    const totalPiecesEl = document.getElementById("cartTotalPieces");
-    const currentCartBadge = document.getElementById("currentCartCountBadge");
-    const currentCartChip = document.getElementById("currentCartPageChip");
-
-    const totals = typeof getCartTotals === "function"
-        ? getCartTotals()
-        : {
-            distinctCount: currentCart.length,
-            totalPieces: currentCart.reduce((acc, it) => acc + (Number(it.qty) || 1), 0),
-            totalAmount: currentCart.reduce((acc, it) => acc + ((Number(it.price) || 0) * (Number(it.qty) || 1)), 0)
-        };
-    const { distinctCount, totalPieces, totalAmount } = totals;
-
-    if (bottomCartCount) {
-        bottomCartCount.textContent = String(totalPieces);
-        bottomCartCount.classList.toggle("visible", totalPieces > 0);
-    }
-    if (currentCartBadge) currentCartBadge.textContent = String(totalPieces);
-    if (currentCartChip) currentCartChip.textContent = `${totalPieces} قطعة`;
-    if (distinctCountEl) distinctCountEl.textContent = String(distinctCount);
-    if (totalPiecesEl) totalPiecesEl.textContent = String(totalPieces);
-    if (cartTotalAmount) cartTotalAmount.textContent = `${formatPriceNumber(totalAmount)} جنيه`;
-
-    if (cartItemsContainer) {
-        if (currentCart.length === 0) {
-            cartItemsContainer.innerHTML = `<div class="cart-empty">سلتك فارغة حالياً — أضف منتجات لبدء طلبك.</div>`;
-        } else {
-            cartItemsContainer.innerHTML = currentCart.map((item, index) => {
-                const product = prods.find(p => p.id === item.id);
-                const variantCfg = typeof getProductVariantConfig === "function" ? getProductVariantConfig(product) : null;
-                const safeQty = Math.max(1, Number(item.qty) || 1);
-                const itemTotal = typeof getCartItemLineTotal === "function"
-                    ? getCartItemLineTotal(item)
-                    : ((Number(item.price) || 0) * safeQty);
-                const displayUnitPrice = Number((itemTotal / safeQty).toFixed(2));
-                const safeImg = normalizeProductImageUrl(item.img);
-
-                let sizeSelectHtml = "";
-                if (variantCfg?.sizes?.length) {
-                    const shortTag = variantCfg.shortTag || (typeof resolveCartOptionShortTag === "function" ? resolveCartOptionShortTag(product) : "المقاس");
-                    const opts = variantCfg.sizes.map(sz => {
-                        const lbl = resolveSizeOptionLabel(sz);
-                        return `<option value="${escapeHtmlAttr(lbl)}" ${item.selectedSize === lbl ? "selected" : ""}>${escapeHtmlAttr(lbl)}</option>`;
-                    }).join("");
-                    sizeSelectHtml = `<select class="cart-option-select" onchange="updateCartItemOption(${index}, 'size', this.value)" aria-label="${escapeHtmlAttr(shortTag)}"><option value="">${escapeHtmlAttr(shortTag)}</option>${opts}</select>`;
-                }
-
-                let colorSelectHtml = "";
-                if (variantCfg?.colors?.length) {
-                    const opts = variantCfg.colors.map(col => `<option value="${escapeHtmlAttr(col)}" ${item.selectedColor === col ? "selected" : ""}>${escapeHtmlAttr(col)}</option>`).join("");
-                    colorSelectHtml = `<select class="cart-option-select" onchange="updateCartItemOption(${index}, 'color', this.value)" aria-label="اللون"><option value="">اللون</option>${opts}</select>`;
-                }
-
-                const optionsRowHtml = (sizeSelectHtml || colorSelectHtml) ? `<div class="cart-item-options">${sizeSelectHtml}${colorSelectHtml}</div>` : "";
-                const noteInputHtml = `<input type="text" class="cart-item-note-input" value="${escapeHtmlAttr(item.note || "")}" placeholder="ملاحظة لهذا المنتج (اختياري)..." onchange="updateCartItemOption(${index}, 'note', this.value)">`;
-
-                return `
-                    <div class="cart-item">
-                        <div class="cart-item-top">
-                            ${safeImg ? `<img src="${escapeHtmlAttr(safeImg)}" alt="${escapeHtmlAttr(item.title)}" onerror="handleProductImageError(this, '${escapeHtmlAttr(item.id)}')">` : ""}
-                            <div class="cart-item-info">
-                                <div class="cart-item-title">${escapeHtmlAttr(item.title)}</div>
-                                <div class="cart-item-price">${formatPriceNumber(itemTotal)} جنيه</div>
-                                <div class="cart-item-sub">${safeQty} × ${formatPriceNumber(displayUnitPrice)} جنيه</div>
-                            </div>
-                            <div class="qty-controls">
-                                <button type="button" class="qty-btn" onclick="changeQty(${index}, 1)">+</button>
-                                <span class="qty-val">${item.qty}</span>
-                                <button type="button" class="qty-btn" onclick="changeQty(${index}, -1)">-</button>
-                                <button type="button" class="remove-item-btn" onclick="removeItem(${index})" aria-label="حذف">✕</button>
-                            </div>
-                        </div>
-                        ${optionsRowHtml}
-                        ${noteInputHtml}
-                    </div>
-                `;
-            }).join("");
-        }
-    }
-
-    if (typeof renderActiveOrdersSection === "function") renderActiveOrdersSection();
-    if (typeof renderReceivedOrdersSection === "function") renderReceivedOrdersSection();
-    if (typeof updateAppendModeBanner === "function") updateAppendModeBanner();
-    if (typeof syncCartTabFooterVisibility === "function") syncCartTabFooterVisibility();
-}
-
-function syncCartItemWholesaleOrUnitPrice(item) {
-    if (!item) return;
-    const prods = readGlobalState("PRODUCTS", []);
-    const qty = Math.max(1, Number(item.qty) || 1);
-    const product = Array.isArray(prods) ? prods.find(p => p.id === item.id) : null;
-    if (product && typeof resolveEffectiveUnitPriceForQty === "function") {
-        item.price = resolveEffectiveUnitPriceForQty(product, item.selectedSize, qty, item.price);
-    }
-}
-
-function updateCartItemOption(index, field, value) {
-    const currentCart = getCartSafe();
-    const item = currentCart[index];
-    if (!item) return;
-    if (field === "size") {
-        item.selectedSize = value;
-        syncCartItemWholesaleOrUnitPrice(item);
-    } else if (field === "color") item.selectedColor = value;
-    else if (field === "note") item.note = value;
-    setCartSafe(currentCart);
-    if (typeof saveCart === "function") saveCart();
-    updateCartUI();
-}
-
-function changeQty(index, delta) {
-    const currentCart = getCartSafe();
-    if (!currentCart[index]) return;
-    const newQty = (Number(currentCart[index].qty) || 1) + delta;
-    if (newQty <= 0) currentCart.splice(index, 1);
-    else {
-        currentCart[index].qty = newQty;
-        syncCartItemWholesaleOrUnitPrice(currentCart[index]);
-    }
-    setCartSafe(currentCart);
-    if (typeof saveCart === "function") saveCart();
-    updateCartUI();
-}
-
-function removeItem(index) {
-    const currentCart = getCartSafe();
-    if (!currentCart[index]) return;
-    currentCart.splice(index, 1);
-    setCartSafe(currentCart);
-    if (typeof saveCart === "function") saveCart();
-    updateCartUI();
-}
-
-function clearCart() {
-    const currentCart = getCartSafe();
-    if (!currentCart.length) return;
-    if (typeof openConfirmModal === "function") {
-        openConfirmModal("تفريغ السلة", "هل تريد تفريغ جميع المنتجات من السلة الحالية؟", () => {
-            setCartSafe([]);
-            if (typeof saveCart === "function") saveCart();
-            updateCartUI();
-            if (typeof showCaramelToast === "function") showCaramelToast("تم تفريغ السلة");
-        }, "تفريغ");
-    } else {
-        setCartSafe([]);
-        if (typeof saveCart === "function") saveCart();
-        updateCartUI();
-    }
-}
-
-function buildOrderSummaryText(currentCart, name = "", phone = "", addr = "") {
-    const prods = readGlobalState("PRODUCTS", []);
-    const { totalPieces, totalAmount } = typeof getCartTotals === "function"
-        ? getCartTotals()
-        : {
-            totalPieces: currentCart.reduce((acc, it) => acc + (Number(it.qty) || 1), 0),
-            totalAmount: currentCart.reduce((acc, it) => acc + ((Number(it.price) || 0) * (Number(it.qty) || 1)), 0)
-        };
-    const lines = currentCart.map((item, i) => {
-        const optionTag = typeof resolveCartOptionShortTag === "function"
-            ? resolveCartOptionShortTag(prods.find(p => p.id === item.id))
-            : "المقاس";
-        const opts = [
-            item.selectedSize ? `${optionTag}: ${item.selectedSize}` : "",
-            item.selectedColor ? `لون: ${item.selectedColor}` : "",
-            item.note ? `ملاحظة: ${item.note}` : ""
-        ].filter(Boolean).join(" | ");
-        return `${i + 1}. ${item.title} (${item.qty} × ${formatPriceNumber(item.price)} ج)${opts ? ` — ${opts}` : ""}`;
-    });
-    let summary = `ملخص طلب متجر كارامل:\n${lines.join("\n")}\nعدد القطع: ${totalPieces}\nالإجمالي: ${formatPriceNumber(totalAmount)} جنيه`;
-    if (name) summary += `\nالاسم: ${name}`;
-    if (phone) summary += `\nالهاتف: ${phone}`;
-    if (addr) summary += `\nالعنوان: ${addr}`;
-    return summary;
-}
-
-function copyOrderSummaryText() {
-    const currentCart = getCartSafe();
-    if (!currentCart.length) {
-        if (typeof showCaramelToast === "function") showCaramelToast("السلة فارغة — أضف منتجات أولاً");
-        return;
-    }
-    const name = (document.getElementById("checkoutCustomerName")?.value || "").trim();
-    const phone = (document.getElementById("checkoutCustomerPhone")?.value || "").trim();
-    const addr = (document.getElementById("checkoutCustomerAddress")?.value || "").trim();
-    const summary = buildOrderSummaryText(currentCart, name, phone, addr);
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(summary)
-            .then(() => { if (typeof showCaramelToast === "function") showCaramelToast("تم نسخ ملخص الطلب ✓"); })
-            .catch(() => { if (typeof showCaramelToast === "function") showCaramelToast("تعذر النسخ التلقائي"); });
-    } else if (typeof showCaramelToast === "function") {
-        showCaramelToast("تم تجهيز ملخص الطلب");
-    }
-}
-
-function sendOrderViaWhatsAppLink(orderObj) {
-    if (!orderObj) return;
-    const waNum = typeof getSafeWhatsAppNumber === "function" ? getSafeWhatsAppNumber() : "";
-    if (!waNum) return;
-    const summary = buildOrderSummaryText(
-        orderObj.items || [],
-        orderObj.customerName || "",
-        orderObj.customerPhone || "",
-        orderObj.customerAddress || ""
-    );
-    const fullMsg = `رقم الطلب: ${orderObj.orderId}\n${summary}${orderObj.locationUrl ? `\nالموقع: ${orderObj.locationUrl}` : ""}`;
-    const url = `https://wa.me/${waNum}?text=${encodeURIComponent(fullMsg)}`;
-    if (typeof safeLaunchWhatsApp === "function") safeLaunchWhatsApp(url);
-    else window.open(url, "_blank", "noopener,noreferrer");
-}
-
-function checkoutOnWhatsApp() {
-    const currentCart = getCartSafe();
-    if (!currentCart.length) {
-        if (typeof showCaramelToast === "function") showCaramelToast("سلتك فارغة! أضف منتجات أولاً.");
-        return;
-    }
-
-    const nameInput = document.getElementById("checkoutCustomerName");
-    const phoneInput = document.getElementById("checkoutCustomerPhone");
-    const addrInput = document.getElementById("checkoutCustomerAddress");
-    const customerName = nameInput?.value.trim() || "";
-    const customerPhone = phoneInput?.value.trim() || "";
-    const customerAddress = addrInput?.value.trim() || "";
-
-    if (!customerName || !customerPhone) {
-        if (typeof toggleProfileEditorPanel === "function") toggleProfileEditorPanel(true);
-        if (typeof showCaramelToast === "function") showCaramelToast("برجاء إدخال الاسم ورقم التواصل أولاً");
-        if (!customerName && nameInput) nameInput.focus();
-        else if (!customerPhone && phoneInput) phoneInput.focus();
-        return;
-    }
-
-    if (typeof saveCustomerProfileInputs === "function") {
-        saveCustomerProfileInputs(customerName, customerPhone, customerAddress);
-    }
-    const orderId = typeof generateOrderNumber === "function"
-        ? generateOrderNumber()
-        : `CR-${Date.now().toString().slice(-6)}`;
-    const nowText = new Date().toLocaleString("ar-EG", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
-    const coords = typeof window.customerLocationCoords !== "undefined" ? window.customerLocationCoords : null;
-    const locationUrl = coords ? `https://maps.google.com/?q=${coords.lat},${coords.lng}` : "";
-    const snapshotItems = currentCart.map(item => ({ ...item }));
-
-    const newActiveOrder = {
-        orderId,
-        createdAtText: nowText,
-        updatedAtText: nowText,
-        stage: "confirmed",
-        sentAt: Date.now(),
-        customerName,
-        customerPhone,
-        customerAddress,
-        locationUrl,
-        items: snapshotItems
-    };
-
-    const nextOrders = getActiveOrdersSafe();
-    nextOrders.unshift(newActiveOrder);
-    setActiveOrdersSafe(nextOrders);
-
-    const expandedSet = readGlobalState("expandedOrderIds", new Set());
-    if (expandedSet && typeof expandedSet.add === "function") {
-        expandedSet.add(orderId);
-        writeGlobalState("expandedOrderIds", expandedSet);
-    }
-    if (typeof saveActiveOrders === "function") saveActiveOrders();
-
-    setCartSafe([]);
-    if (typeof saveCart === "function") saveCart();
-    updateCartUI();
-    if (typeof switchCartOrdersTab === "function") switchCartOrdersTab("pending");
-    if (typeof showCaramelToast === "function") showCaramelToast(`تم تسجيل الطلب ${orderId} بنجاح ✓`);
-
-    if (typeof sendOrderToGoogleSheetsAndEmail === "function") {
-        sendOrderToGoogleSheetsAndEmail({
-            orderId,
-            customerName,
-            customerPhone,
-            customerAddress,
-            locationUrl,
-            items: snapshotItems,
-            action: "new_order",
-            statusLabel: "طلب جديد مؤكد"
-        }).then(res => {
-            if (!res || !res.ok) {
-                if (typeof showCaramelToast === "function") {
-                    showCaramelToast(`تم حفظ الطلب ${orderId} محلياً، ويمكنك إرساله عبر واتساب للتأكيد`);
-                }
-            }
-        });
-    }
-}
-
-function openWhatsAppChatDirect() {
-    const msg = encodeURIComponent("مرحباً متجر كارامل، أريد الاستفسار عن المنتجات والطلبات.");
-    const url = `https://wa.me/${getSafeWhatsAppNumber()}?text=${msg}`;
-    if (typeof safeLaunchWhatsApp === "function") safeLaunchWhatsApp(url);
-    else window.open(url, "_blank", "noopener,noreferrer");
-}
-
-const PUSH_SUBSCRIBED_KEY = "caramel_push_subscribed_v1";
-const PUSH_PILL_COLLAPSED_KEY = "caramel_push_pill_collapsed_v1";
-let pushPillHideTimer = null;
-
-function buildPushCheckIconSvg() {
-    return `<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
-}
-
-function buildPushBellIconSvg() {
-    return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>`;
-}
-
-function isUserPushSubscribed() {
-    try { return localStorage.getItem(PUSH_SUBSCRIBED_KEY) === "1"; } catch (e) { return false; }
-}
-
-function setUserPushSubscribed(val) {
-    try {
-        if (val) localStorage.setItem(PUSH_SUBSCRIBED_KEY, "1");
-        else localStorage.removeItem(PUSH_SUBSCRIBED_KEY);
-    } catch (e) {}
-}
-
-function isPushPillCollapsed() {
-    try { return localStorage.getItem(PUSH_PILL_COLLAPSED_KEY) === "1"; } catch (e) { return false; }
-}
-
-function setPushPillCollapsed(val) {
-    try {
-        if (val) localStorage.setItem(PUSH_PILL_COLLAPSED_KEY, "1");
-        else localStorage.removeItem(PUSH_PILL_COLLAPSED_KEY);
-    } catch (e) {}
-}
-
-function schedulePushPillAutoHide(delayMs = 1500) {
-    clearTimeout(pushPillHideTimer);
-    pushPillHideTimer = setTimeout(() => {
-        const btn = document.getElementById("caramelPushBtn");
-        if (!btn || !isUserPushSubscribed()) return;
-        setPushPillCollapsed(true);
-        btn.classList.add("circle-check-only", "hiding-smooth");
-        setTimeout(() => {
-            btn.classList.remove("visible", "hiding-smooth");
-        }, 420);
-    }, delayMs);
-}
-
-function getNativeNotificationPermission() {
-    if (typeof Notification !== "undefined" && Notification.permission) {
-        return Notification.permission;
-    }
-    return "default";
-}
-
-function syncPushButtonState() {
-    const btn = document.getElementById("caramelPushBtn");
-    const txt = document.getElementById("caramelPushBtnText");
-    const iconEl = document.getElementById("caramelPushIcon");
-    if (!btn || !txt) return;
-
-    const nativePerm = getNativeNotificationPermission();
-    const hasPerm = nativePerm === "granted";
-    const subscribed = isUserPushSubscribed() || hasPerm;
-
-    if (subscribed) {
-        if (!isUserPushSubscribed() && hasPerm) setUserPushSubscribed(true);
-        txt.textContent = "تم تفعيل الإشعارات ✓";
-        if (iconEl) iconEl.innerHTML = buildPushCheckIconSvg();
-        if (isPushPillCollapsed()) {
-            btn.classList.remove("visible", "circle-check-only", "hiding-smooth");
-        } else {
-            btn.classList.add("visible");
-            btn.classList.remove("circle-check-only", "hiding-smooth");
-            schedulePushPillAutoHide(1500);
-        }
-    } else {
-        clearTimeout(pushPillHideTimer);
-        setPushPillCollapsed(false);
-        txt.textContent = "فعّل إشعارات العروض";
-        if (iconEl) iconEl.innerHTML = buildPushBellIconSvg();
-        btn.classList.add("visible");
-        btn.classList.remove("circle-check-only", "hiding-smooth");
-    }
-}
-
-async function ensureOneSignalSubscription(OneSignal) {
-    if (!OneSignal) return false;
-    const permGranted = Boolean(
-        OneSignal.Notifications?.permission ||
-        OneSignal.Notifications?.permissionNative ||
-        getNativeNotificationPermission() === "granted"
-    );
-
-    if (!permGranted && OneSignal.Notifications?.requestPermission) {
-        await OneSignal.Notifications.requestPermission();
-    }
-
-    const afterPerm = Boolean(
-        OneSignal.Notifications?.permission ||
-        OneSignal.Notifications?.permissionNative ||
-        getNativeNotificationPermission() === "granted"
-    );
-
-    if (afterPerm && OneSignal.User?.PushSubscription) {
-        if (!OneSignal.User.PushSubscription.optedIn && typeof OneSignal.User.PushSubscription.optIn === "function") {
-            await OneSignal.User.PushSubscription.optIn();
-        }
-        return true;
-    }
-    return afterPerm;
-}
-
-async function enableCaramelPush() {
-    if (getNativeNotificationPermission() === "denied") {
-        showCaramelToast("الإشعارات محظورة من إعدادات المتصفح أو الجهاز — فعّلها من الإعدادات أولاً");
-        return;
-    }
-
-    if (Array.isArray(window.OneSignalDeferred) || (window.OneSignal && typeof window.OneSignal === "object")) {
-        let handledByOneSignal = false;
-        const oneSignalPromise = new Promise(resolve => {
-            const runWithOS = async (OneSignal) => {
-                handledByOneSignal = true;
-                try {
-                    const isOptedIn = Boolean(OneSignal?.User?.PushSubscription?.optedIn);
-                    const hasPerm = Boolean(OneSignal?.Notifications?.permission || getNativeNotificationPermission() === "granted");
-                    if (isOptedIn && hasPerm) {
-                        setUserPushSubscribed(true);
-                        setPushPillCollapsed(false);
-                        syncPushButtonState();
-                        showCaramelToast("الإشعارات مفعّلة بالفعل ✓");
-                        resolve(true);
-                        return;
-                    }
-                    const ok = await ensureOneSignalSubscription(OneSignal);
-                    if (ok) {
-                        setUserPushSubscribed(true);
-                        setPushPillCollapsed(false);
-                        syncPushButtonState();
-                        showCaramelToast("تم تفعيل إشعارات متجر كارامل بنجاح!");
-                        resolve(true);
-                    } else if (getNativeNotificationPermission() === "denied") {
-                        showCaramelToast("تم رفض الإشعارات من المتصفح");
-                        resolve(false);
-                    } else {
-                        resolve(false);
-                    }
-                } catch (osErr) {
-                    resolve(false);
-                }
-            };
-
-            if (window.OneSignal && typeof window.OneSignal.Notifications !== "undefined") {
-                runWithOS(window.OneSignal);
-            } else if (window.OneSignalDeferred) {
-                window.OneSignalDeferred.push(runWithOS);
-            } else {
-                resolve(false);
-            }
-        });
-
-        const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(false), 3500));
-        const osResult = await Promise.race([oneSignalPromise, timeoutPromise]);
-        if (osResult || handledByOneSignal) return;
-    }
-
-    if (!("Notification" in window)) {
-        showCaramelToast("المتصفح لا يدعم الإشعارات — افتح الموقع في Safari أو Chrome أو أضفه للشاشة الرئيسية");
-        return;
-    }
-
-    try {
-        const permission = await Notification.requestPermission();
-        if (permission === "granted") {
-            setUserPushSubscribed(true);
-            setPushPillCollapsed(false);
-            syncPushButtonState();
-            showCaramelToast("تم تفعيل إشعارات متجر كارامل بنجاح!");
-        } else if (permission === "denied") {
-            showCaramelToast("تم رفض الإشعارات من إعدادات المتصفح");
-        } else {
-            showCaramelToast("لم يتم تأكيد إذن الإشعارات");
-        }
-    } catch (e) {
-        showCaramelToast("تعذر طلب إذن الإشعارات حالياً");
-    }
-}
-
-const LIVE_SYNC_INTERVAL_MS = 60000;
-let liveSyncInFlight = false;
-let liveSyncQueued = false;
-let lastKnownCatalogSig = "";
-let hasBaselineCatalogSig = false;
-let __lastUserScrollActivityTs = 0;
-
-if (typeof window !== "undefined") {
-    const markScrollActivity = () => {
-        __lastUserScrollActivityTs = Date.now();
-    };
-    window.addEventListener("scroll", markScrollActivity, { passive: true });
-    window.addEventListener("touchmove", markScrollActivity, { passive: true });
-    window.addEventListener("wheel", markScrollActivity, { passive: true });
-}
-
-function isUserActivelyScrolling() {
-    return (Date.now() - __lastUserScrollActivityTs) < 2500;
-}
-
-function getCatalogChangeSignature(list) {
-    if (!Array.isArray(list) || !list.length) return "empty";
-    return list.map(p => {
-        const imgs = Array.isArray(p.images)
-            ? p.images.join(",")
-            : (Array.isArray(p.imgs) ? p.imgs.join(",") : (p.img || ""));
-        const sold = Array.isArray(p.soldOutImages) ? p.soldOutImages.join(",") : "";
-        const cats = Array.isArray(p.categories) ? p.categories.join(",") : (p.category || "");
-        return `${p.id}|${p.title}|${p.price}|${p.priceLabel || ""}|${cats}|${p.merchant || ""}|${imgs}|${sold}`;
-    }).join("||");
-}
-
-function isModalOrDrawerBlockingRender() {
-    return isAnyOverlayOpen();
-}
-
-async function runLiveCatalogSync(forceNow = false) {
-    if (typeof loadMerchantProductsFromJson !== "function") return;
-
-    if (liveSyncInFlight) {
-        liveSyncQueued = true;
-        return;
-    }
-
-    if (!forceNow && (isModalOrDrawerBlockingRender() || isUserActivelyScrolling())) {
-        liveSyncQueued = true;
-        return;
-    }
-
-    liveSyncInFlight = true;
-    try {
-        const beforeProds = readGlobalState("PRODUCTS", []);
-        const beforeIds = new Set(beforeProds.map(p => String(p.id)));
-        const prevSig = hasBaselineCatalogSig ? lastKnownCatalogSig : getCatalogChangeSignature(beforeProds);
-
-        await loadMerchantProductsFromJson(false);
-
-        if (typeof rebuildSearchIndex === "function") {
-            rebuildSearchIndex();
-        }
-        if (typeof bumpCatalogStateVersion === "function") {
-            bumpCatalogStateVersion();
-        }
-
-        const afterProds = readGlobalState("PRODUCTS", []);
-        const nextSig = getCatalogChangeSignature(afterProds);
-        lastKnownCatalogSig = nextSig;
-        if (nextSig !== "empty") {
-            hasBaselineCatalogSig = true;
-        }
-        liveSyncQueued = false;
-
-        if (prevSig !== "empty" && nextSig !== "empty" && nextSig !== prevSig) {
-            const addedItems = afterProds.filter(p => !beforeIds.has(String(p.id)));
-            const curCat = readGlobalState("currentCategory", "all");
-
-            if (typeof renderSpotlightBoxes === "function") {
-                renderSpotlightBoxes();
-            }
-            if (typeof renderProducts === "function" && !isModalOrDrawerBlockingRender() && !isUserActivelyScrolling()) {
-                renderProducts(curCat, { preserveScroll: true });
-            }
-
-            if (typeof showCaramelToast === "function") {
-                if (addedItems.length > 0) {
-                    showCaramelToast(
-                        addedItems.length === 1
-                            ? `تمت إضافة منتج جديد: ${addedItems[0].title}`
-                            : `تمت إضافة ${addedItems.length} منتجات جديدة للمتجر`
-                    );
-                } else {
-                    showCaramelToast("تم تحديث المنتجات تلقائياً");
-                }
-            }
-        }
-    } catch (err) {
-    } finally {
-        liveSyncInFlight = false;
-        if (liveSyncQueued && !isModalOrDrawerBlockingRender() && !isUserActivelyScrolling()) {
-            liveSyncQueued = false;
-            setTimeout(() => runLiveCatalogSync(true), 600);
-        }
-    }
-}
-
-function initLiveCatalogSync() {
-    const initialProds = readGlobalState("PRODUCTS", []);
-    if (Array.isArray(initialProds) && initialProds.length > 0) {
-        lastKnownCatalogSig = getCatalogChangeSignature(initialProds);
-        hasBaselineCatalogSig = true;
-    }
-
-    setInterval(() => {
-        if (document.visibilityState === "visible" && !isUserActivelyScrolling()) {
-            runLiveCatalogSync(false);
-        }
-    }, LIVE_SYNC_INTERVAL_MS);
-
-    document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible") {
-            runLiveCatalogSync(false);
-        }
-    });
-
-    window.addEventListener("online", () => {
-        runLiveCatalogSync(true);
-    });
-
-    setTimeout(() => {
-        if (document.visibilityState === "visible" && !isUserActivelyScrolling()) {
-            runLiveCatalogSync(false);
-        }
-    }, 8000);
-}
-
 if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initLiveCatalogSync, { once: true });
+    document.addEventListener("DOMContentLoaded", hydrateModalStaticIcons, { once: true });
 } else {
-    initLiveCatalogSync();
-}
-
-function buildProductShareUrl(productOrId) {
-    const prodId = typeof productOrId === "object" && productOrId !== null
-        ? productOrId.id
-        : productOrId;
-    const url = new URL(window.location.href);
-    url.searchParams.delete("product");
-    url.searchParams.delete("item");
-    if (prodId) {
-        url.searchParams.set("product", String(prodId));
-    }
-    return url.toString();
-}
-
-async function copyTextToClipboardSafe(text) {
-    if (!text) return false;
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
-        try {
-            await navigator.clipboard.writeText(text);
-            return true;
-        } catch (e) {}
-    }
-    try {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-        return true;
-    } catch (e) {
-        return false;
-    }
-}
-
-async function shareProductLink(productId, event = null) {
-    if (event) {
-        event.preventDefault();
-        event.stopPropagation();
-    }
-    const prods = readGlobalState("PRODUCTS", []);
-    const prod = Array.isArray(prods) ? prods.find(p => String(p.id) === String(productId)) : null;
-    const shareUrl = buildProductShareUrl(productId);
-    const shareTitle = prod?.title ? `${prod.title} — متجر كارامل` : "منتج من متجر كارامل";
-    const shareText = prod?.title
-        ? `${prod.title}${prod.price ? ` (${formatPriceNumber(prod.priceLabel || prod.price)} جنيه)` : ""} — ${shareUrl}`
-        : shareUrl;
-
-    if (navigator.share) {
-        try {
-            await navigator.share({
-                title: shareTitle,
-                text: prod?.title ? `${prod.title} — متجر كارامل` : shareTitle,
-                url: shareUrl
-            });
-            return;
-        } catch (err) {
-            if (err && err.name === "AbortError") return;
-        }
-    }
-
-    const copied = await copyTextToClipboardSafe(shareUrl);
-    if (typeof showCaramelToast === "function") {
-        showCaramelToast(copied ? "تم نسخ رابط المنتج ✓" : shareText);
-    }
-}
-
-if (typeof copyProductShareLink !== "function") {
-    function copyProductShareLink(productId, event = null) {
-        return shareProductLink(productId, event);
-    }
-}
-
-let __handledSharedProductUrl = false;
-function openSharedProductFromUrlIfPresent() {
-    if (__handledSharedProductUrl) return;
-    const prods = readGlobalState("PRODUCTS", []);
-    if (!Array.isArray(prods) || prods.length === 0) return;
-
-    try {
-        const params = new URLSearchParams(window.location.search);
-        const sharedId = params.get("product") || params.get("item") || "";
-        if (!sharedId) return;
-
-        const targetProd = prods.find(p => String(p.id) === String(sharedId));
-        if (!targetProd) return;
-
-        __handledSharedProductUrl = true;
-        if (typeof openImageModal === "function") {
-            setTimeout(() => {
-                openImageModal(targetProd.img || "", targetProd.id);
-            }, 180);
-        }
-    } catch (e) {}
-}
-
-if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(openSharedProductFromUrlIfPresent, 350), { once: true });
-} else {
-    setTimeout(openSharedProductFromUrlIfPresent, 350);
+    hydrateModalStaticIcons();
 }
