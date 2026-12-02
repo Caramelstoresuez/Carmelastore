@@ -21,7 +21,7 @@ const CUSTOMER_PROFILE_KEY_SAFE = (typeof CUSTOMER_PROFILE_KEY === "string" && C
 
 // حماية من الإرسال المتكرر السريع (Rate Limiting محلي)
 const ORDER_RATE_LIMIT_KEY = "caramel_last_order_ts_v1";
-const ORDER_COOLDOWN_MS = 15000; // 15 ثانية كحد أدنى بين كل طلب وآخر
+const ORDER_COOLDOWN_MS = 10000; // 10 ثوانٍ كحد أدنى بين كل طلب وآخر
 
 let cart = [];
 let activeOrders = [];
@@ -50,6 +50,41 @@ if (typeof writeGlobalState !== "function") {
             }
         } catch (e) {}
     }
+}
+
+function showSafeToast(message) {
+    try {
+        if (typeof showCaramelToast === "function") {
+            showCaramelToast(message);
+            return;
+        }
+    } catch (_) {}
+    try {
+        console.log("[Caramel Toast]:", message);
+    } catch (_) {}
+}
+
+function generateSafeOrderId() {
+    try {
+        if (typeof generateOrderNumber === "function") {
+            const generated = generateOrderNumber();
+            if (generated) return String(generated);
+        }
+    } catch (_) {}
+    const rnd = Math.floor(1000 + Math.random() * 9000);
+    return `ORD-${Date.now().toString().slice(-6)}-${rnd}`;
+}
+
+function computeSafeItemLineTotal(item) {
+    const qty = Math.max(1, Number(item?.qty) || 1);
+    const fallbackTotal = qty * (Number(item?.price) || 0);
+    try {
+        if (typeof getCartItemLineTotal === "function") {
+            const val = Number(getCartItemLineTotal(item));
+            if (Number.isFinite(val) && val >= 0) return val;
+        }
+    } catch (_) {}
+    return Number.isFinite(fallbackTotal) ? fallbackTotal : 0;
 }
 
 // دوال توحيد المزامنة بين المتغيرات المحلية و window و localStorage
@@ -154,7 +189,6 @@ function getOrdersGoogleSheetsWebhookUrl() {
 function openWhatsAppUrlDirect(url) {
     if (!url) return;
 
-    // 1. محاولة الفتح المباشر في نافذة جديدة أو نفس النافذة بأمان
     try {
         const opened = window.open(url, "_blank", "noopener,noreferrer");
         if (opened && !opened.closed) {
@@ -163,7 +197,6 @@ function openWhatsAppUrlDirect(url) {
         }
     } catch (e) {}
 
-    // 2. بديل رابط مؤقت يضغط تلقائياً (أكثر توافقاً مع متصفحات الموبايل و PWA)
     try {
         const a = document.createElement("a");
         a.href = url;
@@ -178,7 +211,6 @@ function openWhatsAppUrlDirect(url) {
         return;
     } catch (e) {}
 
-    // 3. تحويل مباشر كخيار أخير
     try {
         window.location.href = url;
     } catch (e) {}
@@ -255,7 +287,6 @@ function clearCartStateCompletely() {
         localStorage.setItem(CART_STORAGE_KEY_SAFE, "[]");
     } catch (e) {}
 
-    // تنظيف أي مفاتيح قديمة أو احتياطية للسلة إن وجدت
     try {
         const extraKeys = ["caramel_cart", "cart", "caramel_cart_items"];
         extraKeys.forEach(k => {
@@ -282,7 +313,6 @@ function saveCart() {
     }
 }
 
-// دالة موحدة لبناء مفتاح العنصر داخل السلة
 function buildCartItemKey(id, selectedSize = "", selectedColor = "", img = "") {
     const normImg = typeof normalizeProductImageUrl === "function"
         ? normalizeProductImageUrl(img)
@@ -330,14 +360,14 @@ function saveCustomerProfileFromPanel() {
     const addrVal = (addrInput?.value || "").trim();
 
     if (!nameVal && !phoneVal) {
-        if (typeof showCaramelToast === "function") showCaramelToast("اكتب الاسم أو رقم التواصل أولاً");
+        showSafeToast("اكتب الاسم أو رقم التواصل أولاً");
         return;
     }
 
     saveCustomerProfileInputs(nameVal, phoneVal, addrVal);
     syncMyDataButtonBadge();
     toggleProfileEditorPanel(false);
-    if (typeof showCaramelToast === "function") showCaramelToast("تم حفظ بياناتك بنجاح");
+    showSafeToast("تم حفظ بياناتك بنجاح");
 }
 
 function loadCustomerProfileToInputs() {
@@ -375,7 +405,7 @@ function syncCartTabFooterVisibility() {
 function switchCartOrdersTab(tabName) {
     let nextTab = "cart";
     if (tabName === "received") nextTab = "received";
-    else if (tabName === "pending") nextTab = "pending";
+    else if (tabName === "pending" || tabName === "active") nextTab = "pending";
     writeGlobalState("activeCartOrdersTab", nextTab);
 
     const cartBtn = document.getElementById("tabBtnCurrentCart");
@@ -392,6 +422,13 @@ function switchCartOrdersTab(tabName) {
     if (currentCartSec) currentCartSec.classList.toggle("is-hidden", nextTab !== "cart");
     if (pendingSec) pendingSec.classList.toggle("is-hidden", nextTab !== "pending");
     if (receivedSec) receivedSec.classList.toggle("is-hidden", nextTab !== "received");
+
+    if (typeof renderActiveOrdersSection === "function") {
+        try { renderActiveOrdersSection(); } catch (e) {}
+    }
+    if (typeof renderReceivedOrdersSection === "function") {
+        try { renderReceivedOrdersSection(); } catch (e) {}
+    }
 
     syncCartTabFooterVisibility();
 }
@@ -441,7 +478,7 @@ function addToCart(product, clickedBtnId = null, sourceBtnEl = null, qtyToAdd = 
         btn.classList.add("added");
         setTimeout(() => { btn.textContent = origText; btn.classList.remove("added"); }, 1100);
     }
-    if (typeof showCaramelToast === "function") showCaramelToast(`تمت إضافة "${product.title}" إلى السلة`);
+    showSafeToast(`تمت إضافة "${product.title}" إلى السلة`);
 }
 
 function updateCartUI() {
@@ -457,13 +494,7 @@ function updateCartUI() {
 
     const distinctCount = currentCart.length;
     const totalPieces = currentCart.reduce((s, it) => s + (Math.max(1, Number(it.qty) || 1)), 0);
-    const totalAmount = currentCart.reduce((s, it) => {
-        const safeQty = Math.max(1, Number(it.qty) || 1);
-        const lineTotal = typeof getCartItemLineTotal === "function"
-            ? getCartItemLineTotal(it)
-            : (safeQty * (Number(it.price) || 0));
-        return s + (Number(lineTotal) || 0);
-    }, 0);
+    const totalAmount = currentCart.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
 
     const fmtPrice = typeof formatPriceNumber === "function" ? formatPriceNumber : (n => String(Number(n) || 0));
     const normImg = typeof normalizeProductImageUrl === "function" ? normalizeProductImageUrl : (u => u || "");
@@ -486,9 +517,7 @@ function updateCartUI() {
                 const product = Array.isArray(prods) ? prods.find(p => p.id === item.id) : null;
                 const variantCfg = typeof getProductVariantConfig === "function" ? getProductVariantConfig(product) : null;
                 const safeQty = Math.max(1, Number(item.qty) || 1);
-                const itemTotal = typeof getCartItemLineTotal === "function"
-                    ? getCartItemLineTotal(item)
-                    : (safeQty * (Number(item.price) || 0));
+                const itemTotal = computeSafeItemLineTotal(item);
                 const displayUnitPrice = Number((itemTotal / safeQty).toFixed(2));
                 const safeImg = normImg(item.img);
 
@@ -570,11 +599,9 @@ function updateCartItemOption(index, field, value) {
         item.note = value;
     }
 
-    // تحديث مفتاح العنصر الموحد بعد تغيير المقاس أو اللون
     const updatedKey = buildCartItemKey(item.id, item.selectedSize, item.selectedColor, item.img);
     item.cartKey = updatedKey;
 
-    // البحث عن عنصر مطابق في السلة (نفس المفتاح ونفس الملاحظة) لدمج الكميات تلقائياً
     const duplicateIndex = currentCart.findIndex((other, idx) =>
         idx !== index &&
         (other.cartKey || buildCartItemKey(other.id, other.selectedSize, other.selectedColor, other.img)) === updatedKey &&
@@ -586,9 +613,7 @@ function updateCartItemOption(index, field, value) {
         targetItem.qty = (Number(targetItem.qty) || 1) + (Number(item.qty) || 1);
         syncCartItemWholesaleOrUnitPrice(targetItem);
         currentCart.splice(index, 1);
-        if (typeof showCaramelToast === "function") {
-            showCaramelToast("تم دمج الكمية مع المنتج المطابق في السلة");
-        }
+        showSafeToast("تم دمج الكمية مع المنتج المطابق في السلة");
     } else {
         syncCartItemWholesaleOrUnitPrice(item);
     }
@@ -625,7 +650,7 @@ function clearCart() {
         openConfirmModal("تفريغ السلة", "هل تريد تفريغ جميع المنتجات من السلة الحالية؟", () => {
             clearCartStateCompletely();
             updateCartUI();
-            if (typeof showCaramelToast === "function") showCaramelToast("تم تفريغ السلة");
+            showSafeToast("تم تفريغ السلة");
         }, "تفريغ");
     } else {
         clearCartStateCompletely();
@@ -649,19 +674,11 @@ function buildWhatsAppOrderMessage({
 
     const safeItems = Array.isArray(items) ? items : [];
     const totalPieces = safeItems.reduce((sum, it) => sum + (Math.max(1, Number(it.qty) || 1)), 0);
-    const totalAmount = safeItems.reduce((sum, it) => {
-        const qty = Math.max(1, Number(it.qty) || 1);
-        const lineTotal = typeof getCartItemLineTotal === "function"
-            ? getCartItemLineTotal(it)
-            : (qty * (Number(it.price) || 0));
-        return sum + (Number(lineTotal) || 0);
-    }, 0);
+    const totalAmount = safeItems.reduce((sum, it) => sum + computeSafeItemLineTotal(it), 0);
 
     const lines = safeItems.map((item, idx) => {
         const qty = Math.max(1, Number(item.qty) || 1);
-        const lineTotal = typeof getCartItemLineTotal === "function"
-            ? getCartItemLineTotal(item)
-            : (qty * (Number(item.price) || 0));
+        const lineTotal = computeSafeItemLineTotal(item);
         const unitPrice = Number((lineTotal / qty).toFixed(2));
         const productRef = Array.isArray(prods) ? prods.find(p => p.id === item.id) : null;
         const optionTag = typeof resolveCartOptionShortTag === "function"
@@ -701,7 +718,7 @@ function sendOrderToWhatsAppById(orderId) {
     const curReceived = getSyncedReceivedOrders();
     const order = curActive.find(o => o.orderId === orderId) || curReceived.find(o => o.orderId === orderId);
     if (!order) {
-        if (typeof showCaramelToast === "function") showCaramelToast("تعذر العثور على بيانات الطلب");
+        showSafeToast("تعذر العثور على بيانات الطلب");
         return;
     }
     const waText = buildWhatsAppOrderMessage(order);
@@ -712,7 +729,7 @@ function sendOrderToWhatsAppById(orderId) {
 function copyOrderSummaryText() {
     const currentCart = getSyncedCart();
     if (!currentCart.length) {
-        if (typeof showCaramelToast === "function") showCaramelToast("السلة فارغة — أضف منتجات أولاً");
+        showSafeToast("السلة فارغة — أضف منتجات أولاً");
         return;
     }
     const prods = readGlobalState("PRODUCTS", []);
@@ -721,13 +738,7 @@ function copyOrderSummaryText() {
     const addr = (document.getElementById("checkoutCustomerAddress")?.value || "").trim();
     const fmtPrice = typeof formatPriceNumber === "function" ? formatPriceNumber : (n => String(Number(n) || 0));
     const totalPieces = currentCart.reduce((s, it) => s + (Math.max(1, Number(it.qty) || 1)), 0);
-    const totalAmount = currentCart.reduce((s, it) => {
-        const safeQty = Math.max(1, Number(it.qty) || 1);
-        const lineTotal = typeof getCartItemLineTotal === "function"
-            ? getCartItemLineTotal(it)
-            : (safeQty * (Number(it.price) || 0));
-        return s + (Number(lineTotal) || 0);
-    }, 0);
+    const totalAmount = currentCart.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
 
     const lines = currentCart.map((item, i) => {
         const optionTag = typeof resolveCartOptionShortTag === "function"
@@ -747,10 +758,10 @@ function copyOrderSummaryText() {
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(summary)
-            .then(() => { if (typeof showCaramelToast === "function") showCaramelToast("تم نسخ ملخص الطلب ✓"); })
-            .catch(() => { if (typeof showCaramelToast === "function") showCaramelToast("تعذر النسخ التلقائي"); });
-    } else if (typeof showCaramelToast === "function") {
-        showCaramelToast("تم تجهيز ملخص الطلب");
+            .then(() => showSafeToast("تم نسخ ملخص الطلب ✓"))
+            .catch(() => showSafeToast("تعذر النسخ التلقائي"));
+    } else {
+        showSafeToast("تم تجهيز ملخص الطلب");
     }
 }
 
@@ -764,9 +775,7 @@ function buildOrderSheetPayload(orderData) {
 
     const normalizedItems = safeItems.map((item) => {
         const qty = Math.max(1, Number(item.qty) || 1);
-        const lineTotal = typeof getCartItemLineTotal === "function"
-            ? getCartItemLineTotal(item)
-            : (qty * (Number(item.price) || 0));
+        const lineTotal = computeSafeItemLineTotal(item);
         const unitPrice = Number((lineTotal / qty).toFixed(2));
         const productRef = Array.isArray(prods) ? prods.find(p => p.id === item.id) : null;
         const optionTag = typeof resolveCartOptionShortTag === "function"
@@ -822,56 +831,50 @@ function buildOrderSheetPayload(orderData) {
     };
 }
 
-async function sendOrderToGoogleSheets(orderData) {
+function sendOrderToGoogleSheets(orderData) {
     const webhookUrl = getOrdersGoogleSheetsWebhookUrl();
     if (!webhookUrl || !orderData) {
-        return { ok: false, error: "missing_webhook_or_order" };
+        return Promise.resolve({ ok: false, error: "missing_webhook_or_order" });
     }
 
     const payload = buildOrderSheetPayload(orderData);
     const jsonBody = JSON.stringify(payload);
 
-    // 1. المحاولة الأساسية عبر fetch بـ text/plain لتجنب مشاكل CORS Preflight مع Google Apps Script
-    try {
-        await fetch(webhookUrl, {
-            method: "POST",
-            mode: "no-cors",
-            cache: "no-cache",
-            keepalive: true,
-            headers: {
-                "Content-Type": "text/plain;charset=utf-8"
-            },
-            body: jsonBody
-        });
-        return { ok: true, method: "fetch_no_cors" };
-    } catch (err) {
-        // 2. بديل sendBeacon لضمان وصول الطلب حتى عند إغلاق الصفحة أو التبويب
-        try {
-            if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-                const blob = new Blob([jsonBody], { type: "text/plain;charset=utf-8" });
-                const queued = navigator.sendBeacon(webhookUrl, blob);
-                if (queued) {
-                    return { ok: true, method: "beacon" };
-                }
-            }
-        } catch (_) {}
+    // 1. إرسال عبر fetch بـ no-cors و text/plain لضمان التوافق مع Google Apps Script
+    const fetchPromise = fetch(webhookUrl, {
+        method: "POST",
+        mode: "no-cors",
+        cache: "no-cache",
+        keepalive: true,
+        headers: {
+            "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: jsonBody
+    }).then(() => ({ ok: true, method: "fetch_no_cors" }));
 
-        return { ok: false, error: String(err?.message || err) };
-    }
+    // 2. إرسال موازٍ عبر sendBeacon كطبقة أمان إضافية
+    try {
+        if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+            const blob = new Blob([jsonBody], { type: "text/plain;charset=utf-8" });
+            navigator.sendBeacon(webhookUrl, blob);
+        }
+    } catch (_) {}
+
+    return fetchPromise.catch((err) => ({
+        ok: false,
+        error: String(err?.message || err)
+    }));
 }
 
-async function checkoutOnWhatsApp() {
+function checkoutOnWhatsApp() {
     if (isCheckoutSubmitting) return;
 
-    // فحص الحماية من تكرار الطلبات السريع (Rate Limiting)
     try {
         const lastTs = Number(localStorage.getItem(ORDER_RATE_LIMIT_KEY) || 0);
         const now = Date.now();
         if (lastTs && (now - lastTs) < ORDER_COOLDOWN_MS) {
             const waitSec = Math.ceil((ORDER_COOLDOWN_MS - (now - lastTs)) / 1000);
-            if (typeof showCaramelToast === "function") {
-                showCaramelToast(`تم إرسال طلب للتو — انتظر ${waitSec} ثانية قبل إرسال طلب جديد`);
-            }
+            showSafeToast(`تم إرسال طلب للتو — انتظر ${waitSec} ثانية قبل إرسال طلب جديد`);
             return;
         }
     } catch (e) {}
@@ -879,7 +882,7 @@ async function checkoutOnWhatsApp() {
     const syncedCart = getSyncedCart();
     const currentCart = Array.isArray(syncedCart) && syncedCart.length ? syncedCart : loadCartFromStorage();
     if (!currentCart.length) {
-        if (typeof showCaramelToast === "function") showCaramelToast("سلتك فارغة! أضف منتجات أولاً.");
+        showSafeToast("سلتك فارغة! أضف منتجات أولاً.");
         return;
     }
 
@@ -891,7 +894,6 @@ async function checkoutOnWhatsApp() {
     let customerPhone = (phoneInput?.value || "").trim();
     let customerAddress = (addrInput?.value || "").trim();
 
-    // استرجاع البيانات المحفوظة تلقائياً إذا كانت الحقول فارغة
     if (!customerName || !customerPhone) {
         try {
             const rawProf = localStorage.getItem(CUSTOMER_PROFILE_KEY_SAFE);
@@ -915,17 +917,16 @@ async function checkoutOnWhatsApp() {
 
     if (!customerName || !customerPhone) {
         toggleProfileEditorPanel(true);
-        if (typeof showCaramelToast === "function") showCaramelToast("برجاء إدخال الاسم ورقم التواصل أولاً");
+        showSafeToast("برجاء إدخال الاسم ورقم التواصل أولاً");
         if (!customerName && nameInput) nameInput.focus();
         else if (!customerPhone && phoneInput) phoneInput.focus();
         return;
     }
 
-    // التحقق الأساسي من صحة رقم الهاتف قبل الإرسال
     const cleanPhoneDigits = customerPhone.replace(/\D/g, "");
     if (cleanPhoneDigits.length < 10) {
         toggleProfileEditorPanel(true);
-        if (typeof showCaramelToast === "function") showCaramelToast("برجاء إدخال رقم هاتف صحيح (11 رقم)");
+        showSafeToast("برجاء إدخال رقم هاتف صحيح (11 رقم)");
         if (phoneInput) phoneInput.focus();
         return;
     }
@@ -936,7 +937,7 @@ async function checkoutOnWhatsApp() {
         try { localStorage.setItem(ORDER_RATE_LIMIT_KEY, String(Date.now())); } catch (e) {}
         saveCustomerProfileInputs(customerName, customerPhone, customerAddress);
 
-        const orderId = typeof generateOrderNumber === "function" ? generateOrderNumber() : `ORD-${Date.now()}`;
+        const orderId = generateSafeOrderId();
         const nowText = new Date().toLocaleString("ar-EG", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
         const coords = readGlobalState("customerLocationCoords", null);
         const locationUrl = (coords && coords.lat !== undefined && coords.lng !== undefined)
@@ -958,6 +959,7 @@ async function checkoutOnWhatsApp() {
             items: snapshotItems
         };
 
+        // 1. إضافة الطلب فوراً لقائمة قيد التنفيذ وحفظه قبل أي عملية أخرى
         const curActive = getSyncedActiveOrders();
         curActive.unshift(newActiveOrder);
         setSyncedActiveOrders(curActive);
@@ -969,29 +971,23 @@ async function checkoutOnWhatsApp() {
             writeGlobalState("expandedOrderIds", expandedSet);
         }
 
-        // 1. تفريغ السلة فوراً وتحديث الواجهة والانتقال لتبويب الطلبات الجارية
+        // 2. تفريغ السلة وتحديث الواجهة والانتقال لتبويب قيد التنفيذ مباشرة
         clearCartStateCompletely();
-        updateCartUI();
         switchCartOrdersTab("pending");
+        updateCartUI();
 
-        if (typeof showCaramelToast === "function") {
-            showCaramelToast(`جاري تسجيل وتأكيد الطلب ${orderId}...`);
-        }
+        showSafeToast(`تم تسجيل الطلب ${orderId} في قيد التنفيذ — جاري الإرسال للجدول...`);
 
-        // 2. إرسال بيانات الطلب تلقائياً إلى Google Sheets بدون فتح واتساب
-        const sheetResult = await sendOrderToGoogleSheets(newActiveOrder);
-
-        if (sheetResult && sheetResult.ok) {
-            newActiveOrder.syncedToSheet = true;
-            saveActiveOrders();
-            if (typeof showCaramelToast === "function") {
-                showCaramelToast(`تم تأكيد الطلب ${orderId} وإرساله بنجاح ✓`);
+        // 3. إرسال البيانات إلى Google Sheets في الخلفية بدون حجب أو إخفاء الطلب
+        sendOrderToGoogleSheets(newActiveOrder).then((sheetResult) => {
+            if (sheetResult && sheetResult.ok) {
+                newActiveOrder.syncedToSheet = true;
+                saveActiveOrders();
+                showSafeToast(`تم إرسال الطلب ${orderId} إلى الجدول بنجاح ✓`);
+            } else {
+                showSafeToast(`الطلب ${orderId} محفوظ في قيد التنفيذ — تحقق من اتصال الإنترنت أو إعدادات السكربت`);
             }
-        } else {
-            if (typeof showCaramelToast === "function") {
-                showCaramelToast(`تم حفظ الطلب ${orderId} في طلباتك — تعذر الاتصال بالجدول حالياً`);
-            }
-        }
+        });
     } finally {
         setTimeout(() => {
             isCheckoutSubmitting = false;
