@@ -1175,7 +1175,7 @@ function renderActiveOrdersSection() {
             `;
         }).join("");
 
-        const retryBtnHtml = !order.syncedToSheet
+        const retryBtnHtml = (!order.syncedToSheet || !order.emailSent)
             ? `<button type="button" class="caramel-action-pill-btn" onclick="retrySingleOrderSync('${escapeAttrSafe(orderIdStr)}')">
                 <span class="${isSyncing ? "caramel-spin" : ""}">${UI_ICONS.sync}</span>
                 <span>${isSyncing ? "جاري الإرسال..." : "إعادة إرسال للجدول"}</span>
