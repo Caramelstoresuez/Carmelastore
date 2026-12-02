@@ -5,6 +5,12 @@
 const OWNER_WHATSAPP_NUMBER = "201055436305";
 const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbySR6ttKN4pmRJ8EmSZabEcqtdtYdcE_6VHEr2SsGM9GUhabOfTlh0wuDTwNI9bGYZkPQ/exec";
 
+const EMAILJS_ORDER_CONFIG = {
+    publicKey: "IzLe1tmNOoEEIDMS0",
+    serviceId: "service_0shq8oo",
+    templateId: "template_fv6rhjk"
+};
+
 const CART_STORAGE_KEY_SAFE = (typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim())
     ? CART_STORAGE_KEY.trim()
     : "caramel_cart_v1";
@@ -273,7 +279,6 @@ function injectModernCartStyles() {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
         }
-        /* Modern Smooth Buttons & Tactile Micro-interactions */
         .caramel-icon-btn,
         .caramel-action-pill-btn,
         .caramel-order-accordion-btn {
@@ -352,6 +357,127 @@ function computeSafeItemLineTotal(item) {
         }
     } catch (_) {}
     return Number.isFinite(fallbackTotal) ? fallbackTotal : 0;
+}
+
+function extractImageFileNameFromSrc(src) {
+    if (!src) return "";
+    const clean = String(src).split("?")[0].split("#")[0];
+    const parts = clean.split("/");
+    return decodeURIComponent(parts[parts.length - 1] || "").trim();
+}
+
+function buildOrderEmailParams(orderData, statusLabel, cancelReason = "لا يوجد") {
+    const fmtPrice = typeof formatPriceNumber === "function"
+        ? formatPriceNumber
+        : (n => String(Number(n) || 0));
+
+    const safeItems = Array.isArray(orderData?.items) ? orderData.items : [];
+    const totalPieces = safeItems.reduce((sum, it) => sum + (Math.max(1, Number(it.qty) || 1)), 0);
+    const totalAmount = safeItems.reduce((sum, it) => sum + computeSafeItemLineTotal(it), 0);
+
+    const merchants = Array.from(
+        new Set(safeItems.map(it => String(it.merchant || "").trim()).filter(Boolean))
+    );
+    const merchantName = merchants.length ? merchants.join("، ") : "متجر كارامل";
+
+    const imageNames = Array.from(
+        new Set(
+            safeItems.flatMap(it => {
+                const list = Array.isArray(it.images) && it.images.length ? it.images : [it.img];
+                return list.map(extractImageFileNameFromSrc).filter(Boolean);
+            })
+        )
+    );
+    const imageNamesText = imageNames.length ? imageNames.join("، ") : "لا توجد صور";
+
+    const itemsLines = safeItems.map((it, idx) => {
+        const qty = Math.max(1, Number(it.qty) || 1);
+        const lineTotal = computeSafeItemLineTotal(it);
+        const extras = [
+            it.merchant ? `التاجر: ${it.merchant}` : "",
+            it.selectedSize ? `المقاس/الخيار: ${it.selectedSize}` : "",
+            it.selectedColor ? `اللون: ${it.selectedColor}` : "",
+            it.note ? `ملاحظة: ${it.note}` : ""
+        ].filter(Boolean).join(" | ");
+        return `${idx + 1}. ${it.title || "منتج"} × ${qty} (${fmtPrice(lineTotal)} جنيه)${extras ? ` [${extras}]` : ""}`;
+    });
+
+    const addressCombined = [
+        orderData?.customerAddress || "",
+        orderData?.locationUrl ? `الموقع: ${orderData.locationUrl}` : ""
+    ].filter(Boolean).join(" — ");
+
+    return {
+        order_status: statusLabel,
+        order_id: String(orderData?.orderId || ""),
+        merchant_name: merchantName,
+        customer_name: String(orderData?.customerName || ""),
+        customer_phone: String(orderData?.customerPhone || ""),
+        shipping_address: addressCombined || "غير محدد",
+        order_items: itemsLines.length ? itemsLines.join("<br>") : "غير محدد",
+        image_names: imageNamesText,
+        total_price: `${fmtPrice(totalAmount)} جنيه (${totalPieces} قطعة)`,
+        cancel_reason: cancelReason || "لا يوجد"
+    };
+}
+
+function sendOrderNotificationEmail(orderData, statusLabel, cancelReason = "لا يوجد") {
+    if (!orderData || !EMAILJS_ORDER_CONFIG.serviceId || !EMAILJS_ORDER_CONFIG.templateId) {
+        return Promise.resolve({ ok: false, error: "missing_emailjs_config" });
+    }
+
+    const params = buildOrderEmailParams(orderData, statusLabel, cancelReason);
+
+    const sendViaSdk = (sdkObj) => {
+        if (!sdkObj || typeof sdkObj.send !== "function") {
+            return Promise.reject(new Error("emailjs_sdk_unavailable"));
+        }
+        try {
+            if (typeof sdkObj.init === "function") {
+                sdkObj.init({ publicKey: EMAILJS_ORDER_CONFIG.publicKey });
+            }
+        } catch (_) {}
+        return sdkObj.send(
+            EMAILJS_ORDER_CONFIG.serviceId,
+            EMAILJS_ORDER_CONFIG.templateId,
+            params,
+            { publicKey: EMAILJS_ORDER_CONFIG.publicKey }
+        );
+    };
+
+    const existingSdk = (typeof window !== "undefined" && window.emailjs) ? window.emailjs : null;
+    const sdkPromise = existingSdk
+        ? sendViaSdk(existingSdk)
+        : new Promise((resolve, reject) => {
+            if (typeof document === "undefined") {
+                reject(new Error("no_document"));
+                return;
+            }
+            const existingScript = document.getElementById("emailjsBrowserSdkScript");
+            if (existingScript) {
+                existingScript.addEventListener("load", () => {
+                    sendViaSdk(window.emailjs).then(resolve).catch(reject);
+                }, { once: true });
+                existingScript.addEventListener("error", () => reject(new Error("emailjs_script_load_failed")), { once: true });
+                return;
+            }
+            const script = document.createElement("script");
+            script.id = "emailjsBrowserSdkScript";
+            script.src = "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js";
+            script.async = true;
+            script.onload = () => {
+                sendViaSdk(window.emailjs).then(resolve).catch(reject);
+            };
+            script.onerror = () => reject(new Error("emailjs_script_load_failed"));
+            document.head.appendChild(script);
+        });
+
+    return sdkPromise
+        .then(() => ({ ok: true }))
+        .catch((err) => {
+            console.warn("[EmailJS Order Notify]:", err);
+            return { ok: false, error: String(err?.message || err || "emailjs_error") };
+        });
 }
 
 function getSyncedCart() {
@@ -933,9 +1059,12 @@ function executeCancelActiveOrder(orderId, cancelReason = "") {
     expandedOrderIds.delete(key);
     renderActiveOrdersSection();
 
-    showSafeToast(`تم إلغاء الطلب ${key} — جاري إرسال الإشعار للجدول...`);
+    const reasonText = cancelReason || "إلغاء من العميل";
+    showSafeToast(`تم إلغاء الطلب ${key} — جاري إرسال الإشعار...`);
 
-    sendOrderCancellationToGoogleSheets(cancelledOrder, cancelReason)
+    sendOrderNotificationEmail(cancelledOrder, "إلغاء طلب", reasonText).catch(() => {});
+
+    sendOrderCancellationToGoogleSheets(cancelledOrder, reasonText)
         .then((res) => {
             if (res && res.ok) {
                 showSafeToast(`تم تسجيل إلغاء الطلب ${key} في الجدول ✓`);
@@ -1731,7 +1860,9 @@ function checkoutOnWhatsApp(event) {
         switchCartOrdersTab("pending");
         updateCartUI();
 
-        showSafeToast(`تم تسجيل الطلب ${orderId} في قيد التنفيذ — جاري الإرسال للجدول...`);
+        showSafeToast(`تم تسجيل الطلب ${orderId} في قيد التنفيذ — جاري الإرسال...`);
+
+        sendOrderNotificationEmail(newActiveOrder, "طلب جديد", "لا يوجد").catch(() => {});
 
         sendOrderToGoogleSheets(newActiveOrder).then((sheetResult) => {
             renderActiveOrdersSection();
