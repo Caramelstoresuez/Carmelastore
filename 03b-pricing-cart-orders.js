@@ -22,6 +22,7 @@ const CUSTOMER_PROFILE_KEY_SAFE = typeof CUSTOMER_PROFILE_KEY === "string" && CU
 let cart = [];
 let activeOrders = [];
 let receivedOrders = [];
+let isCheckoutSubmitting = false;
 
 if (typeof window !== "undefined") {
     window.customerLocationCoords = window.customerLocationCoords ?? null;
@@ -871,10 +872,13 @@ function markOrderAsReceived(orderId) {
 }
 
 function checkoutOnWhatsApp() {
+    if (isCheckoutSubmitting) return;
     if (!cart.length) {
         if (typeof showCaramelToast === "function") showCaramelToast("سلتك فارغة! أضف منتجات أولاً.");
         return;
     }
+    isCheckoutSubmitting = true;
+    setTimeout(() => { isCheckoutSubmitting = false; }, 1200);
 
     const nameInput = document.getElementById("checkoutCustomerName");
     const phoneInput = document.getElementById("checkoutCustomerPhone");
@@ -939,6 +943,10 @@ function checkoutOnWhatsApp() {
         items: snapshotItems,
         action: "new_order",
         statusLabel: "طلب جديد مؤكد"
+    }).then(res => {
+        if (res && !res.ok && typeof showCaramelToast === "function") {
+            showCaramelToast("تم إرسال الطلب عبر واتساب — يُرجى مراجعة المزامنة");
+        }
     }).catch(() => {});
 }
 
