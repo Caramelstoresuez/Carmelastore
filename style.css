@@ -1624,19 +1624,22 @@ body.dark-theme .my-data-top-btn.has-data { color: #4ade80; }
 }
 
 /* ============================================================================
-   BENTO TILES FOR CATEGORIES DRAWER
+   BENTO TILES FOR CATEGORIES DRAWER (CLEAN, SPACIOUS & UNIFIED)
    ============================================================================ */
 .cats-drawer-body {
     flex: 1;
     overflow-y: auto;
-    padding: 14px;
+    padding: 16px 14px 24px;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 11px;
+    gap: 12px;
     align-content: start;
 }
 
-.clean-cat-tile {
+.cats-drawer-body .clean-cat-tile,
+.cats-drawer-body .side-cat-btn,
+.cats-drawer-body .category-tile,
+.cats-drawer-body > button {
     position: relative;
     display: flex;
     flex-direction: column;
@@ -1644,29 +1647,50 @@ body.dark-theme .my-data-top-btn.has-data { color: #4ade80; }
     justify-content: center;
     text-align: center;
     gap: 8px;
-    padding: 14px 10px;
-    min-height: 114px;
+    padding: 15px 11px;
+    min-height: 118px;
+    width: 100%;
     border-radius: 20px;
     border: 1px solid var(--caramel-border);
     background: var(--surface-soft);
     color: var(--caramel-text);
     font-family: 'Cairo', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 800;
+    line-height: 1.25;
     cursor: pointer;
-    transition: transform 0.2s var(--ease-smooth), border-color 0.2s ease, background-color 0.2s ease;
+    box-shadow: 0 6px 16px -10px rgba(0, 0, 0, 0.14);
+    transition: transform 0.2s var(--ease-smooth), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.clean-cat-tile:hover {
+body.dark-theme .cats-drawer-body .clean-cat-tile,
+body.dark-theme .cats-drawer-body .side-cat-btn,
+body.dark-theme .cats-drawer-body .category-tile,
+body.dark-theme .cats-drawer-body > button {
+    background: var(--surface-elevated);
+    box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.55);
+}
+
+.cats-drawer-body .clean-cat-tile:hover,
+.cats-drawer-body .side-cat-btn:hover,
+.cats-drawer-body .category-tile:hover,
+.cats-drawer-body > button:hover {
     transform: translateY(-2px);
     border-color: var(--border-gold);
 }
 
-.clean-cat-tile.active {
+.cats-drawer-body .clean-cat-tile.active,
+.cats-drawer-body .side-cat-btn.active,
+.cats-drawer-body .category-tile.active,
+.cats-drawer-body > button.active,
+.cats-drawer-body > button[aria-pressed="true"] {
     background: linear-gradient(145deg, #e8c39b 0%, #b8814a 100%);
     color: #14100d;
     border-color: transparent;
+    box-shadow: 0 10px 22px -8px var(--accent-glow);
 }
 
-.clean-cat-top-row {
+.cats-drawer-body .clean-cat-top-row {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1675,9 +1699,11 @@ body.dark-theme .my-data-top-btn.has-data { color: #4ade80; }
     width: 100%;
 }
 
-.clean-cat-icon-badge {
+.cats-drawer-body .clean-cat-icon-badge,
+.cats-drawer-body > button > svg:first-child {
     width: 44px;
     height: 44px;
+    padding: 10px;
     border-radius: 15px;
     display: inline-flex;
     align-items: center;
@@ -1687,29 +1713,37 @@ body.dark-theme .my-data-top-btn.has-data { color: #4ade80; }
     border: 1px solid var(--caramel-border);
     flex-shrink: 0;
 }
-body.dark-theme .clean-cat-icon-badge {
+
+body.dark-theme .cats-drawer-body .clean-cat-icon-badge,
+body.dark-theme .cats-drawer-body > button > svg:first-child {
+    background: var(--surface-soft);
     color: var(--caramel-light);
 }
 
-.clean-cat-tile.active .clean-cat-icon-badge {
+.cats-drawer-body .clean-cat-tile.active .clean-cat-icon-badge,
+.cats-drawer-body > button.active .clean-cat-icon-badge,
+.cats-drawer-body > button.active > svg:first-child {
     background: #16120f;
     color: #f3d4b1;
     border-color: transparent;
 }
 
-.clean-cat-icon-badge svg {
+.cats-drawer-body .clean-cat-icon-badge svg,
+.cats-drawer-body > button > svg:first-child {
     width: 21px;
     height: 21px;
+    stroke: currentColor;
+    fill: none;
     stroke-width: 2;
 }
 
-.clean-cat-label {
+.cats-drawer-body .clean-cat-label {
     font-size: 0.82rem;
     font-weight: 800;
     line-height: 1.25;
 }
 
-.clean-cat-desc {
+.cats-drawer-body .clean-cat-desc {
     font-size: 0.65rem;
     color: var(--text-muted);
     line-height: 1.2;
@@ -1720,7 +1754,8 @@ body.dark-theme .clean-cat-icon-badge {
     overflow: hidden;
 }
 
-.clean-cat-tile.active .clean-cat-desc {
+.cats-drawer-body .clean-cat-tile.active .clean-cat-desc,
+.cats-drawer-body > button.active .clean-cat-desc {
     color: rgba(20, 16, 13, 0.78);
     font-weight: 700;
 }
