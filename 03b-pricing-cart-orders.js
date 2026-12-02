@@ -8,7 +8,8 @@ const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKf
 const EMAILJS_ORDER_CONFIG = {
     publicKey: "IzLe1tmNOoEEIDMS0",
     serviceId: "service_0shq8oo",
-    templateId: "template_fv6rhjk"
+    templateId: "template_fv6rhjk",
+    toEmail: ""
 };
 
 const CART_STORAGE_KEY_SAFE = (typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim())
@@ -32,6 +33,7 @@ let activeOrders = [];
 let receivedOrders = [];
 let isCheckoutSubmitting = false;
 let isSyncingPendingOrders = false;
+let isEmailJsInitialized = false;
 const syncingOrderIds = new Set();
 const expandedOrderIds = new Set();
 
@@ -423,76 +425,99 @@ function buildOrderEmailParams(orderData, statusLabel, cancelReason = "لا يو
         orderData?.locationUrl ? `الموقع: ${orderData.locationUrl}` : ""
     ].filter(Boolean).join(" — ");
 
-    return {
-        order_status: statusLabel,
+    const params = {
+        order_status: statusLabel || "طلب جديد",
         order_id: String(orderData?.orderId || ""),
         merchant_name: merchantName,
         customer_name: String(orderData?.customerName || ""),
         customer_phone: String(orderData?.customerPhone || ""),
         shipping_address: addressCombined || "غير محدد",
-        order_items: itemsLines.length ? itemsLines.join("<br>") : "غير محدد",
+        order_items: itemsLines.length ? itemsLines.join("\n") : "غير محدد",
         image_names: imageNamesText,
         total_price: `${fmtPrice(totalAmount)} جنيه (${totalPieces} قطعة)`,
         cancel_reason: cancelReason || "لا يوجد"
     };
+
+    if (EMAILJS_ORDER_CONFIG.toEmail && EMAILJS_ORDER_CONFIG.toEmail.trim()) {
+        params.to_email = EMAILJS_ORDER_CONFIG.toEmail.trim();
+        params.reply_to = EMAILJS_ORDER_CONFIG.toEmail.trim();
+    }
+
+    return params;
+}
+
+function loadEmailJsSdkIfNeeded() {
+    if (typeof window !== "undefined" && window.emailjs && typeof window.emailjs.send === "function") {
+        return Promise.resolve(window.emailjs);
+    }
+
+    if (typeof document === "undefined") {
+        return Promise.reject(new Error("no_document"));
+    }
+
+    return new Promise((resolve, reject) => {
+        const existingScript = document.getElementById("emailjsBrowserSdkScript") ||
+            document.querySelector('script[src*="emailjs"]');
+
+        const finishCheck = () => {
+            if (window.emailjs && typeof window.emailjs.send === "function") {
+                resolve(window.emailjs);
+            } else {
+                reject(new Error("emailjs_sdk_unavailable_after_load"));
+            }
+        };
+
+        if (existingScript) {
+            if (window.emailjs && typeof window.emailjs.send === "function") {
+                resolve(window.emailjs);
+                return;
+            }
+            existingScript.addEventListener("load", finishCheck, { once: true });
+            existingScript.addEventListener("error", () => reject(new Error("emailjs_script_load_failed")), { once: true });
+            setTimeout(() => {
+                if (window.emailjs && typeof window.emailjs.send === "function") {
+                    resolve(window.emailjs);
+                }
+            }, 1200);
+            return;
+        }
+
+        const script = document.createElement("script");
+        script.id = "emailjsBrowserSdkScript";
+        script.src = "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js";
+        script.async = true;
+        script.onload = finishCheck;
+        script.onerror = () => reject(new Error("emailjs_script_load_failed"));
+        document.head.appendChild(script);
+    });
 }
 
 function sendOrderNotificationEmail(orderData, statusLabel, cancelReason = "لا يوجد") {
-    if (!orderData || !EMAILJS_ORDER_CONFIG.serviceId || !EMAILJS_ORDER_CONFIG.templateId) {
+    if (!orderData || !EMAILJS_ORDER_CONFIG.serviceId || !EMAILJS_ORDER_CONFIG.templateId || !EMAILJS_ORDER_CONFIG.publicKey) {
         return Promise.resolve({ ok: false, error: "missing_emailjs_config" });
     }
 
     const params = buildOrderEmailParams(orderData, statusLabel, cancelReason);
 
-    const sendViaSdk = (sdkObj) => {
-        if (!sdkObj || typeof sdkObj.send !== "function") {
-            return Promise.reject(new Error("emailjs_sdk_unavailable"));
-        }
-        try {
-            if (typeof sdkObj.init === "function") {
-                sdkObj.init({ publicKey: EMAILJS_ORDER_CONFIG.publicKey });
-            }
-        } catch (_) {}
-        return sdkObj.send(
-            EMAILJS_ORDER_CONFIG.serviceId,
-            EMAILJS_ORDER_CONFIG.templateId,
-            params,
-            { publicKey: EMAILJS_ORDER_CONFIG.publicKey }
-        );
-    };
+    return loadEmailJsSdkIfNeeded()
+        .then((sdkObj) => {
+            try {
+                if (!isEmailJsInitialized && typeof sdkObj.init === "function") {
+                    sdkObj.init({ publicKey: EMAILJS_ORDER_CONFIG.publicKey });
+                    isEmailJsInitialized = true;
+                }
+            } catch (_) {}
 
-    const existingSdk = (typeof window !== "undefined" && window.emailjs) ? window.emailjs : null;
-    const sdkPromise = existingSdk
-        ? sendViaSdk(existingSdk)
-        : new Promise((resolve, reject) => {
-            if (typeof document === "undefined") {
-                reject(new Error("no_document"));
-                return;
-            }
-            const existingScript = document.getElementById("emailjsBrowserSdkScript");
-            if (existingScript) {
-                existingScript.addEventListener("load", () => {
-                    sendViaSdk(window.emailjs).then(resolve).catch(reject);
-                }, { once: true });
-                existingScript.addEventListener("error", () => reject(new Error("emailjs_script_load_failed")), { once: true });
-                return;
-            }
-            const script = document.createElement("script");
-            script.id = "emailjsBrowserSdkScript";
-            script.src = "https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js";
-            script.async = true;
-            script.onload = () => {
-                sendViaSdk(window.emailjs).then(resolve).catch(reject);
-            };
-            script.onerror = () => reject(new Error("emailjs_script_load_failed"));
-            document.head.appendChild(script);
-        });
-
-    return sdkPromise
+            return sdkObj.send(
+                EMAILJS_ORDER_CONFIG.serviceId,
+                EMAILJS_ORDER_CONFIG.templateId,
+                params
+            );
+        })
         .then((res) => ({ ok: true, response: res }))
         .catch((err) => {
             const detailedErr = err?.text || err?.message || (typeof err === "string" ? err : JSON.stringify(err)) || "emailjs_error";
-            console.error("[EmailJS Order Notify Error]:", err, "Details:", detailedErr);
+            console.error("[EmailJS Order Notify Error]:", err, "Details:", detailedErr, "Params:", params);
             return { ok: false, error: String(detailedErr) };
         });
 }
