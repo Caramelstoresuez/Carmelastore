@@ -3013,3 +3013,163 @@ html.boot-dark-root .merchant-inner-cat-btn.active {
         scroll-behavior: auto !important;
     }
 }
+
+
+/* ============================================================================
+   ULTRA-SMOOTH & MODERN BUTTONS + GLASSMORPHISM UPGRADE (2026-12-02)
+   ============================================================================ */
+:root {
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --btn-radius-modern: 14px;
+}
+
+button,
+.icon-circle-btn,
+.quick-tab-item,
+.price-chip-btn,
+.service-action-btn,
+.feed-pill-btn,
+.add-cart-btn,
+.direct-wa-link,
+.whatsapp-checkout-btn,
+.copy-order-summary-btn,
+.clear-cart-btn,
+.cart-direct-wa-btn,
+.bottom-nav-btn,
+.preview-add-btn,
+.preview-wa-btn,
+.option-confirm-btn,
+.merchant-share-btn,
+.merchant-back-btn,
+.clean-cat-tile {
+    transition:
+        transform 0.2s var(--ease-spring),
+        box-shadow 0.22s var(--ease-spring),
+        background 0.22s ease,
+        background-color 0.22s ease,
+        border-color 0.22s ease,
+        color 0.2s ease,
+        opacity 0.2s ease;
+    will-change: transform;
+}
+
+button:active:not(:disabled),
+.icon-circle-btn:active,
+.quick-tab-item:active,
+.price-chip-btn:active,
+.service-action-btn:active,
+.feed-pill-btn:active,
+.whatsapp-checkout-btn:active,
+.preview-add-btn:active,
+.preview-wa-btn:active,
+.option-confirm-btn:active {
+    transform: scale(0.95) !important;
+}
+
+.add-cart-btn {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--btn-radius-modern);
+    padding: 9px 12px;
+    font-weight: 800;
+    letter-spacing: 0.1px;
+    box-shadow: 0 6px 16px -4px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+.add-cart-btn::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(120deg, transparent 20%, rgba(255, 255, 255, 0.22) 50%, transparent 80%);
+    transform: translateX(120%);
+    transition: transform 0.55s var(--ease-spring);
+    pointer-events: none;
+}
+.add-cart-btn:hover::after {
+    transform: translateX(-120%);
+}
+.add-cart-btn:hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 10px 22px -5px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.whatsapp-checkout-btn,
+.preview-wa-btn,
+.merchant-wa-submit-btn {
+    border-radius: var(--btn-radius-modern);
+    box-shadow: 0 8px 20px -6px rgba(22, 163, 74, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.whatsapp-checkout-btn:hover,
+.preview-wa-btn:hover,
+.merchant-wa-submit-btn:hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 12px 24px -6px rgba(22, 163, 74, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+.preview-add-btn,
+.option-confirm-btn {
+    border-radius: var(--btn-radius-modern);
+    box-shadow: 0 8px 20px -6px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.preview-add-btn:hover,
+.option-confirm-btn:hover {
+    transform: translateY(-1.5px);
+    box-shadow: 0 12px 24px -6px var(--accent-glow);
+}
+
+.quick-tab-item {
+    border-radius: 15px;
+    padding: 7px 14px;
+}
+.quick-tab-item.active {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 18px -4px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.product-card {
+    border-radius: 20px;
+    backdrop-filter: blur(8px);
+}
+.product-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 34px -14px var(--accent-glow);
+}
+
+.product-preview-card,
+.option-modal-card,
+.service-info-modal-card,
+.confirm-modal-card {
+    border-radius: 24px;
+    box-shadow: 0 28px 60px -12px rgba(0, 0, 0, 0.5);
+    animation: modalPopIn 0.26s var(--ease-spring);
+}
+@keyframes modalPopIn {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.cart-drawer,
+.cats-drawer {
+    transition: transform 0.34s var(--ease-spring);
+}
+.drawer-backdrop,
+.image-modal {
+    transition: opacity 0.26s ease, visibility 0.26s ease, backdrop-filter 0.26s ease;
+}
+
+.bottom-nav-bar {
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+}
+.bottom-nav-btn {
+    border-radius: 12px;
+    margin: 3px 4px;
+}
+.bottom-nav-btn.active {
+    background: var(--accent-tint);
+}
