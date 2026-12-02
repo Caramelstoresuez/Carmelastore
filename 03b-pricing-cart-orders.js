@@ -32,17 +32,26 @@ const syncingOrderIds = new Set();
 
 // أيقونات SVG حديثة وخفيفة
 const UI_ICONS = {
-    plus: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`,
-    minus: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line></svg>`,
-    trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`,
-    bagEmpty: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>`,
-    checkCircle: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`,
-    clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`,
-    sync: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>`,
-    whatsapp: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>`,
-    note: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`,
-    box: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>`
+    plus: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`,
+    minus: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line></svg>`,
+    trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`,
+    bagAdd: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>`,
+    checkSmall: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+    bagEmpty: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>`,
+    checkCircle: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`,
+    clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`,
+    sync: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>`,
+    whatsapp: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>`,
+    note: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`,
+    box: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>`
 };
+
+function renderCartAddButtonContent(isAdded = false) {
+    if (isAdded) {
+        return `<span class="add-cart-icon">${UI_ICONS.checkSmall}</span><span>تمت الإضافة</span>`;
+    }
+    return `<span class="add-cart-icon">${UI_ICONS.bagAdd}</span><span>أضف للسلة</span>`;
+}
 
 // حقن تنسيقات عصرية نظيفة للسلة والطلبات دون تعارض مع الستايل الأساسي
 function injectModernCartStyles() {
@@ -270,7 +279,6 @@ function computeSafeItemLineTotal(item) {
     return Number.isFinite(fallbackTotal) ? fallbackTotal : 0;
 }
 
-// دوال توحيد المزامنة بين المتغيرات المحلية و window و localStorage
 function getSyncedCart() {
     const winCart = readGlobalState("cart", null);
     if (Array.isArray(winCart) && winCart !== cart) {
@@ -821,10 +829,13 @@ function addToCart(product, clickedBtnId = null, sourceBtnEl = null, qtyToAdd = 
 
     const btn = sourceBtnEl || (clickedBtnId ? document.getElementById(clickedBtnId) : null);
     if (btn) {
-        const origText = btn.textContent;
-        btn.textContent = "✓ تمت الإضافة";
+        const origHtml = btn.innerHTML;
+        btn.innerHTML = renderCartAddButtonContent(true);
         btn.classList.add("added");
-        setTimeout(() => { btn.textContent = origText; btn.classList.remove("added"); }, 1100);
+        setTimeout(() => {
+            btn.innerHTML = origHtml || renderCartAddButtonContent(false);
+            btn.classList.remove("added");
+        }, 1100);
     }
     showSafeToast(`تمت إضافة "${product.title}" إلى السلة`);
 }
@@ -1122,7 +1133,6 @@ function copyOrderSummaryText() {
     }
 }
 
-// تجهيز وإرسال بيانات الطلب تلقائياً إلى Google Sheets عبر رابط Apps Script الجديد
 function buildOrderSheetPayload(orderData) {
     const prods = readGlobalState("PRODUCTS", []);
     const safeItems = Array.isArray(orderData?.items) ? orderData.items : [];
@@ -1401,7 +1411,6 @@ function checkoutOnWhatsApp(event) {
             items: snapshotItems
         };
 
-        // 1. إضافة الطلب لقائمة قيد التنفيذ وحفظه فوراً
         const curActive = [...getSyncedActiveOrders()];
         curActive.unshift(newActiveOrder);
         setSyncedActiveOrders(curActive);
@@ -1413,14 +1422,12 @@ function checkoutOnWhatsApp(event) {
             writeGlobalState("expandedOrderIds", expandedSet);
         }
 
-        // 2. تفريغ السلة والانتقال لتبويب قيد التنفيذ وتحديث الواجهة
         clearCartStateCompletely();
         switchCartOrdersTab("pending");
         updateCartUI();
 
         showSafeToast(`تم تسجيل الطلب ${orderId} في قيد التنفيذ — جاري الإرسال للجدول...`);
 
-        // 3. إرسال البيانات تلقائياً إلى Google Sheets + محاولة إرسال أي طلبات سابقة معلقة
         sendOrderToGoogleSheets(newActiveOrder).then((sheetResult) => {
             if (sheetResult && sheetResult.ok) {
                 renderActiveOrdersSection();
@@ -1448,6 +1455,435 @@ function openWhatsAppChatDirect() {
     openWhatsAppUrlDirect(`https://wa.me/${getSafeWhatsAppNumber()}?text=${msg}`);
 }
 
+const PUSH_SUBSCRIBED_KEY = "caramel_push_subscribed_v1";
+const PUSH_PILL_COLLAPSED_KEY = "caramel_push_pill_collapsed_v1";
+let pushPillHideTimer = null;
+
+function buildPushCheckIconSvg() {
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+}
+
+function buildPushBellIconSvg() {
+    return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>`;
+}
+
+function isUserPushSubscribed() {
+    try { return localStorage.getItem(PUSH_SUBSCRIBED_KEY) === "1"; } catch (e) { return false; }
+}
+
+function setUserPushSubscribed(val) {
+    try {
+        if (val) localStorage.setItem(PUSH_SUBSCRIBED_KEY, "1");
+        else localStorage.removeItem(PUSH_SUBSCRIBED_KEY);
+    } catch (e) {}
+}
+
+function isPushPillCollapsed() {
+    try { return localStorage.getItem(PUSH_PILL_COLLAPSED_KEY) === "1"; } catch (e) { return false; }
+}
+
+function setPushPillCollapsed(val) {
+    try {
+        if (val) localStorage.setItem(PUSH_PILL_COLLAPSED_KEY, "1");
+        else localStorage.removeItem(PUSH_PILL_COLLAPSED_KEY);
+    } catch (e) {}
+}
+
+function schedulePushPillAutoHide(delayMs = 1500) {
+    clearTimeout(pushPillHideTimer);
+    pushPillHideTimer = setTimeout(() => {
+        const btn = document.getElementById("caramelPushBtn");
+        if (!btn || !isUserPushSubscribed()) return;
+        setPushPillCollapsed(true);
+        btn.classList.add("circle-check-only", "hiding-smooth");
+        setTimeout(() => {
+            btn.classList.remove("visible", "hiding-smooth");
+        }, 420);
+    }, delayMs);
+}
+
+function getNativeNotificationPermission() {
+    if (typeof Notification !== "undefined" && Notification.permission) {
+        return Notification.permission;
+    }
+    return "default";
+}
+
+function syncPushButtonState() {
+    const btn = document.getElementById("caramelPushBtn");
+    const txt = document.getElementById("caramelPushBtnText");
+    const iconEl = document.getElementById("caramelPushIcon");
+    if (!btn || !txt) return;
+
+    const nativePerm = getNativeNotificationPermission();
+    const hasPerm = nativePerm === "granted";
+    const subscribed = isUserPushSubscribed() || hasPerm;
+
+    if (subscribed) {
+        if (!isUserPushSubscribed() && hasPerm) setUserPushSubscribed(true);
+        txt.textContent = "تم تفعيل الإشعارات ✓";
+        if (iconEl) iconEl.innerHTML = buildPushCheckIconSvg();
+        if (isPushPillCollapsed()) {
+            btn.classList.remove("visible", "circle-check-only", "hiding-smooth");
+        } else {
+            btn.classList.add("visible");
+            btn.classList.remove("circle-check-only", "hiding-smooth");
+            schedulePushPillAutoHide(1500);
+        }
+    } else {
+        clearTimeout(pushPillHideTimer);
+        setPushPillCollapsed(false);
+        txt.textContent = "فعّل إشعارات العروض";
+        if (iconEl) iconEl.innerHTML = buildPushBellIconSvg();
+        btn.classList.add("visible");
+        btn.classList.remove("circle-check-only", "hiding-smooth");
+    }
+}
+
+async function ensureOneSignalSubscription(OneSignal) {
+    if (!OneSignal) return false;
+    const permGranted = Boolean(
+        OneSignal.Notifications?.permission ||
+        OneSignal.Notifications?.permissionNative ||
+        getNativeNotificationPermission() === "granted"
+    );
+
+    if (!permGranted && OneSignal.Notifications?.requestPermission) {
+        await OneSignal.Notifications.requestPermission();
+    }
+
+    const afterPerm = Boolean(
+        OneSignal.Notifications?.permission ||
+        OneSignal.Notifications?.permissionNative ||
+        getNativeNotificationPermission() === "granted"
+    );
+
+    if (afterPerm && OneSignal.User?.PushSubscription) {
+        if (!OneSignal.User.PushSubscription.optedIn && typeof OneSignal.User.PushSubscription.optIn === "function") {
+            await OneSignal.User.PushSubscription.optIn();
+        }
+        return true;
+    }
+    return afterPerm;
+}
+
+async function enableCaramelPush() {
+    if (getNativeNotificationPermission() === "denied") {
+        showSafeToast("الإشعارات محظورة من إعدادات المتصفح أو الجهاز — فعّلها من الإعدادات أولاً");
+        return;
+    }
+
+    if (Array.isArray(window.OneSignalDeferred) || (window.OneSignal && typeof window.OneSignal === "object")) {
+        let handledByOneSignal = false;
+        const oneSignalPromise = new Promise(resolve => {
+            const runWithOS = async (OneSignal) => {
+                handledByOneSignal = true;
+                try {
+                    const isOptedIn = Boolean(OneSignal?.User?.PushSubscription?.optedIn);
+                    const hasPerm = Boolean(OneSignal?.Notifications?.permission || getNativeNotificationPermission() === "granted");
+                    if (isOptedIn && hasPerm) {
+                        setUserPushSubscribed(true);
+                        setPushPillCollapsed(false);
+                        syncPushButtonState();
+                        showSafeToast("الإشعارات مفعّلة بالفعل ✓");
+                        resolve(true);
+                        return;
+                    }
+                    const ok = await ensureOneSignalSubscription(OneSignal);
+                    if (ok) {
+                        setUserPushSubscribed(true);
+                        setPushPillCollapsed(false);
+                        syncPushButtonState();
+                        showSafeToast("تم تفعيل إشعارات متجر كارامل بنجاح!");
+                        resolve(true);
+                    } else if (getNativeNotificationPermission() === "denied") {
+                        showSafeToast("تم رفض الإشعارات من المتصفح");
+                        resolve(false);
+                    } else {
+                        resolve(false);
+                    }
+                } catch (osErr) {
+                    resolve(false);
+                }
+            };
+
+            if (window.OneSignal && typeof window.OneSignal.Notifications !== "undefined") {
+                runWithOS(window.OneSignal);
+            } else if (window.OneSignalDeferred) {
+                window.OneSignalDeferred.push(runWithOS);
+            } else {
+                resolve(false);
+            }
+        });
+
+        const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(false), 3500));
+        const osResult = await Promise.race([oneSignalPromise, timeoutPromise]);
+        if (osResult || handledByOneSignal) return;
+    }
+
+    if (!("Notification" in window)) {
+        showSafeToast("المتصفح لا يدعم الإشعارات — افتح الموقع في Safari أو Chrome أو أضفه للشاشة الرئيسية");
+        return;
+    }
+
+    try {
+        const permission = await Notification.requestPermission();
+        if (permission === "granted") {
+            setUserPushSubscribed(true);
+            setPushPillCollapsed(false);
+            syncPushButtonState();
+            showSafeToast("تم تفعيل إشعارات متجر كارامل بنجاح!");
+        } else if (permission === "denied") {
+            showSafeToast("تم رفض الإشعارات من إعدادات المتصفح");
+        } else {
+            showSafeToast("لم يتم تأكيد إذن الإشعارات");
+        }
+    } catch (e) {
+        showSafeToast("تعذر طلب إذن الإشعارات حالياً");
+    }
+}
+
+const LIVE_SYNC_INTERVAL_MS = 60000;
+let liveSyncInFlight = false;
+let liveSyncQueued = false;
+let lastKnownCatalogSig = "";
+let hasBaselineCatalogSig = false;
+let __lastUserScrollActivityTs = 0;
+
+if (typeof window !== "undefined") {
+    const markScrollActivity = () => {
+        __lastUserScrollActivityTs = Date.now();
+    };
+    window.addEventListener("scroll", markScrollActivity, { passive: true });
+    window.addEventListener("touchmove", markScrollActivity, { passive: true });
+    window.addEventListener("wheel", markScrollActivity, { passive: true });
+}
+
+function isUserActivelyScrolling() {
+    return (Date.now() - __lastUserScrollActivityTs) < 2500;
+}
+
+function getCatalogChangeSignature(list) {
+    if (!Array.isArray(list) || !list.length) return "empty";
+    return list.map(p => {
+        const imgs = Array.isArray(p.images)
+            ? p.images.join(",")
+            : (Array.isArray(p.imgs) ? p.imgs.join(",") : (p.img || ""));
+        const sold = Array.isArray(p.soldOutImages) ? p.soldOutImages.join(",") : "";
+        const cats = Array.isArray(p.categories) ? p.categories.join(",") : (p.category || "");
+        return `${p.id}|${p.title}|${p.price}|${p.priceLabel || ""}|${cats}|${p.merchant || ""}|${imgs}|${sold}`;
+    }).join("||");
+}
+
+function isModalOrDrawerBlockingRender() {
+    return typeof isAnyOverlayOpen === "function" ? isAnyOverlayOpen() : false;
+}
+
+async function runLiveCatalogSync(forceNow = false) {
+    if (typeof loadMerchantProductsFromJson !== "function") return;
+
+    if (liveSyncInFlight) {
+        liveSyncQueued = true;
+        return;
+    }
+
+    if (!forceNow && (isModalOrDrawerBlockingRender() || isUserActivelyScrolling())) {
+        liveSyncQueued = true;
+        return;
+    }
+
+    liveSyncInFlight = true;
+    try {
+        const beforeProds = readGlobalState("PRODUCTS", []);
+        const beforeIds = new Set(beforeProds.map(p => String(p.id)));
+        const prevSig = hasBaselineCatalogSig ? lastKnownCatalogSig : getCatalogChangeSignature(beforeProds);
+
+        await loadMerchantProductsFromJson(false);
+
+        if (typeof rebuildSearchIndex === "function") {
+            rebuildSearchIndex();
+        }
+        if (typeof bumpCatalogStateVersion === "function") {
+            bumpCatalogStateVersion();
+        }
+
+        const afterProds = readGlobalState("PRODUCTS", []);
+        const nextSig = getCatalogChangeSignature(afterProds);
+        lastKnownCatalogSig = nextSig;
+        if (nextSig !== "empty") {
+            hasBaselineCatalogSig = true;
+        }
+        liveSyncQueued = false;
+
+        if (prevSig !== "empty" && nextSig !== "empty" && nextSig !== prevSig) {
+            const addedItems = afterProds.filter(p => !beforeIds.has(String(p.id)));
+            const curCat = readGlobalState("currentCategory", "all");
+
+            if (typeof renderSpotlightBoxes === "function") {
+                renderSpotlightBoxes();
+            }
+            if (typeof renderProducts === "function" && !isModalOrDrawerBlockingRender() && !isUserActivelyScrolling()) {
+                renderProducts(curCat, { preserveScroll: true });
+            }
+
+            if (addedItems.length > 0) {
+                showSafeToast(
+                    addedItems.length === 1
+                        ? `تمت إضافة منتج جديد: ${addedItems[0].title}`
+                        : `تمت إضافة ${addedItems.length} منتجات جديدة للمتجر`
+                );
+            } else {
+                showSafeToast("تم تحديث المنتجات تلقائياً");
+            }
+        }
+    } catch (err) {
+    } finally {
+        liveSyncInFlight = false;
+        if (liveSyncQueued && !isModalOrDrawerBlockingRender() && !isUserActivelyScrolling()) {
+            liveSyncQueued = false;
+            setTimeout(() => runLiveCatalogSync(true), 600);
+        }
+    }
+}
+
+function initLiveCatalogSync() {
+    const initialProds = readGlobalState("PRODUCTS", []);
+    if (Array.isArray(initialProds) && initialProds.length > 0) {
+        lastKnownCatalogSig = getCatalogChangeSignature(initialProds);
+        hasBaselineCatalogSig = true;
+    }
+
+    setInterval(() => {
+        if (document.visibilityState === "visible" && !isUserActivelyScrolling()) {
+            runLiveCatalogSync(false);
+        }
+    }, LIVE_SYNC_INTERVAL_MS);
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+            runLiveCatalogSync(false);
+        }
+    });
+
+    window.addEventListener("online", () => {
+        runLiveCatalogSync(true);
+    });
+
+    setTimeout(() => {
+        if (document.visibilityState === "visible" && !isUserActivelyScrolling()) {
+            runLiveCatalogSync(false);
+        }
+    }, 8000);
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initLiveCatalogSync, { once: true });
+} else {
+    initLiveCatalogSync();
+}
+
+function buildProductShareUrl(productOrId) {
+    const prodId = typeof productOrId === "object" && productOrId !== null
+        ? productOrId.id
+        : productOrId;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("product");
+    url.searchParams.delete("item");
+    if (prodId) {
+        url.searchParams.set("product", String(prodId));
+    }
+    return url.toString();
+}
+
+async function copyTextToClipboardSafe(text) {
+    if (!text) return false;
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch (e) {}
+    }
+    try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+async function shareProductLink(productId, event = null) {
+    if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+    }
+    const prods = readGlobalState("PRODUCTS", []);
+    const prod = Array.isArray(prods) ? prods.find(p => String(p.id) === String(productId)) : null;
+    const shareUrl = buildProductShareUrl(productId);
+    const shareTitle = prod?.title ? `${prod.title} — متجر كارامل` : "منتج من متجر كارامل";
+    const shareText = prod?.title
+        ? `${prod.title}${prod.price ? ` (${formatPriceNumber(prod.priceLabel || prod.price)} جنيه)` : ""} — ${shareUrl}`
+        : shareUrl;
+
+    if (navigator.share) {
+        try {
+            await navigator.share({
+                title: shareTitle,
+                text: prod?.title ? `${prod.title} — متجر كارامل` : shareTitle,
+                url: shareUrl
+            });
+            return;
+        } catch (err) {
+            if (err && err.name === "AbortError") return;
+        }
+    }
+
+    const copied = await copyTextToClipboardSafe(shareUrl);
+    showSafeToast(copied ? "تم نسخ رابط المنتج ✓" : shareText);
+}
+
+if (typeof copyProductShareLink !== "function") {
+    function copyProductShareLink(productId, event = null) {
+        return shareProductLink(productId, event);
+    }
+}
+
+let __handledSharedProductUrl = false;
+function openSharedProductFromUrlIfPresent() {
+    if (__handledSharedProductUrl) return;
+    const prods = readGlobalState("PRODUCTS", []);
+    if (!Array.isArray(prods) || prods.length === 0) return;
+
+    try {
+        const params = new URLSearchParams(window.location.search);
+        const sharedId = params.get("product") || params.get("item") || "";
+        if (!sharedId) return;
+
+        const targetProd = prods.find(p => String(p.id) === String(sharedId));
+        if (!targetProd) return;
+
+        __handledSharedProductUrl = true;
+        if (typeof openImageModal === "function") {
+            setTimeout(() => {
+                openImageModal(targetProd.img || "", targetProd.id);
+            }, 180);
+        }
+    } catch (e) {}
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(openSharedProductFromUrlIfPresent, 350), { once: true });
+} else {
+    setTimeout(openSharedProductFromUrlIfPresent, 350);
+}
+
 syncOrdersBadgesCount();
 
 if (typeof window !== "undefined") {
@@ -1459,7 +1895,7 @@ if (typeof window !== "undefined") {
     window.addEventListener("online", () => {
         retryUnsyncedActiveOrders({ silent: true });
     });
-if (typeof window !== "undefined") {
+
     const ensureModernCartRendered = () => {
         try { injectModernCartStyles(); } catch (_) {}
         try { updateCartUI(); } catch (_) {}
@@ -1472,6 +1908,4 @@ if (typeof window !== "undefined") {
     }
 
     window.addEventListener("load", ensureModernCartRendered, { once: true });
-}
-    
 }
