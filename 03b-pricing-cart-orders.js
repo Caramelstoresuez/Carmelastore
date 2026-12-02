@@ -1459,4 +1459,19 @@ if (typeof window !== "undefined") {
     window.addEventListener("online", () => {
         retryUnsyncedActiveOrders({ silent: true });
     });
+if (typeof window !== "undefined") {
+    const ensureModernCartRendered = () => {
+        try { injectModernCartStyles(); } catch (_) {}
+        try { updateCartUI(); } catch (_) {}
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", ensureModernCartRendered, { once: true });
+    } else {
+        ensureModernCartRendered();
+    }
+
+    window.addEventListener("load", ensureModernCartRendered, { once: true });
+}
+    
 }
