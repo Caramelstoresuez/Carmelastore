@@ -62,39 +62,6 @@
     height: 100%;
     display: block;
 }
-
-/* أيقونات حديثة لأقسام المتجر */
-.caramel-cat-icon {
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    border-radius: 9px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(245, 158, 11, 0.14);
-    border: 1px solid rgba(245, 158, 11, 0.28);
-    color: #d97706;
-    transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
-}
-
-.caramel-cat-icon svg {
-    width: 16px;
-    height: 16px;
-    stroke: currentColor;
-    fill: none;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-button:hover .caramel-cat-icon,
-.active .caramel-cat-icon,
-[aria-pressed="true"] .caramel-cat-icon {
-    transform: translateY(-1px) scale(1.04);
-    background: rgba(245, 158, 11, 0.24);
-    border-color: rgba(245, 158, 11, 0.55);
-}
 </style>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
@@ -808,19 +775,14 @@ if ("serviceWorker" in navigator) {
             const key = detectCategoryKey(el);
             if (!key || !MODERN_CATEGORY_SVGS[key]) return;
 
-            el.querySelectorAll("svg, img, .cat-icon, .category-icon, i").forEach((oldIcon) => oldIcon.remove());
-
-            const badge = document.createElement("span");
-            badge.className = "caramel-cat-icon";
-            badge.setAttribute("aria-hidden", "true");
-            badge.innerHTML = MODERN_CATEGORY_SVGS[key];
-
-            const textNodes = Array.from(el.childNodes).filter((n) => n.nodeType === Node.TEXT_NODE);
-            textNodes.forEach((tn) => {
-                tn.textContent = tn.textContent.replace(/^\s+/, "");
-            });
-
-            el.prepend(badge);
+            const rawLabel = (el.textContent || "").replace(/\s+/g, " ").trim();
+            el.classList.add("clean-cat-tile");
+            el.innerHTML = `
+                <span class="clean-cat-top-row">
+                    <span class="clean-cat-icon-badge" aria-hidden="true">${MODERN_CATEGORY_SVGS[key]}</span>
+                    <span class="clean-cat-label">${rawLabel}</span>
+                </span>
+            `;
             el.dataset.modernIconApplied = "1";
         });
     }
