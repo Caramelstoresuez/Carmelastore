@@ -370,8 +370,15 @@ function syncPreviewGalleryUI() {
     }
 
     const waBtn = document.getElementById("previewWhatsAppBtn");
-    if (previewProduct && waBtn && typeof buildProductWhatsAppUrl === "function") {
-        waBtn.href = buildProductWhatsAppUrl(previewProduct, currentSrc);
+    if (previewProduct && waBtn) {
+        const waUrl = typeof buildProductWhatsAppUrl === "function"
+            ? buildProductWhatsAppUrl(previewProduct, currentSrc)
+            : `https://wa.me/${typeof getSafeWhatsAppNumber === "function" ? getSafeWhatsAppNumber() : "201055436305"}`;
+        waBtn.setAttribute("data-wa-url", waUrl);
+        waBtn.onclick = () => {
+            if (typeof openWhatsAppUrlDirect === "function") openWhatsAppUrlDirect(waUrl);
+            else window.open(waUrl, "_blank", "noopener,noreferrer");
+        };
     }
 }
 
@@ -468,10 +475,17 @@ function openImageModal(src, productId = "") {
                 handleAddOrSelectOptions(product.id, `btn-${product.id}`, null, chosenPreviewImg);
             };
         }
-        if (waBtn && typeof buildProductWhatsAppUrl === "function") {
+        if (waBtn) {
             const st = readGlobalState("previewModalState", nextPreviewState);
             const activePreviewImg = (st.imgs && st.imgs[st.idx]) || product.img || "";
-            waBtn.href = buildProductWhatsAppUrl(product, activePreviewImg);
+            const waUrl = typeof buildProductWhatsAppUrl === "function"
+                ? buildProductWhatsAppUrl(product, activePreviewImg)
+                : `https://wa.me/${typeof getSafeWhatsAppNumber === "function" ? getSafeWhatsAppNumber() : "201055436305"}`;
+            waBtn.setAttribute("data-wa-url", waUrl);
+            waBtn.onclick = () => {
+                if (typeof openWhatsAppUrlDirect === "function") openWhatsAppUrlDirect(waUrl);
+                else window.open(waUrl, "_blank", "noopener,noreferrer");
+            };
         }
 
         if (relatedSection && relatedList) {
@@ -499,7 +513,13 @@ function openImageModal(src, productId = "") {
         if (merchantChipEl) merchantChipEl.classList.add("is-hidden");
         if (relatedSection) relatedSection.classList.add("is-hidden");
         if (addBtn) addBtn.onclick = () => closeImageModal();
-        if (waBtn) waBtn.href = `https://wa.me/${getSafeWhatsAppNumber()}`;
+        if (waBtn) {
+            const fallbackWa = `https://wa.me/${typeof getSafeWhatsAppNumber === "function" ? getSafeWhatsAppNumber() : "201055436305"}`;
+            waBtn.onclick = () => {
+                if (typeof openWhatsAppUrlDirect === "function") openWhatsAppUrlDirect(fallbackWa);
+                else window.open(fallbackWa, "_blank", "noopener,noreferrer");
+            };
+        }
     }
 
     modal.classList.add("open");
