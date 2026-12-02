@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 1: CONFIG, BRANDING, THEME & WHATSAPP DEEP-LINKS (UPDATED: 2026-12-02)
+// MODULE 1: CONFIG, BRANDING, THEME, ICONS & WHATSAPP DEEP-LINKS (UPDATED: 2026-12-02)
 // ============================================================================
 
 const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201055439305";
@@ -13,20 +13,61 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultCurrency: "جنيه",
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
-    versionTag: "v20261202-03",
+    versionTag: "v20261202-04",
     defaultDeepLinkTimeoutMs: 1400,
     maxMessageLength: 3800,
     orderWebhookUrl: GOOGLE_SHEETS_ORDER_WEBHOOK_URL,
     autoOpenWhatsAppOnCheckout: false
 });
 
+const CARAMEL_LIGHT_TOKENS = Object.freeze({
+    "--caramel-bg": "#faf8f5",
+    "--caramel-surface": "#ffffff",
+    "--caramel-surface-elevated": "#fffdf9",
+    "--caramel-surface-soft": "#f4efe8",
+    "--caramel-text": "#1c1917",
+    "--caramel-text-muted": "#57534e",
+    "--caramel-border": "rgba(28, 25, 23, 0.10)",
+    "--caramel-shadow": "0 8px 24px rgba(28, 25, 23, 0.06)",
+    "--caramel-glass-bg": "rgba(255, 253, 249, 0.84)"
+});
+
+const CARAMEL_DARK_TOKENS = Object.freeze({
+    "--caramel-bg": "#121110",
+    "--caramel-surface": "#1c1917",
+    "--caramel-surface-elevated": "#26221f",
+    "--caramel-surface-soft": "#2e2925",
+    "--caramel-text": "#fafaf9",
+    "--caramel-text-muted": "#a8a29e",
+    "--caramel-border": "rgba(250, 250, 249, 0.11)",
+    "--caramel-shadow": "0 12px 30px rgba(0, 0, 0, 0.45)",
+    "--caramel-glass-bg": "rgba(24, 21, 19, 0.84)"
+});
+
 const CARAMEL_THEME_TOKENS = Object.freeze({
     "--caramel-accent": "#d97706",
-    "--caramel-accent-soft": "rgba(217, 119, 6, 0.12)",
+    "--caramel-accent-soft": "rgba(217, 119, 6, 0.14)",
     "--caramel-accent-strong": "#b45309",
     "--caramel-whatsapp-green": "#25d366",
     "--caramel-whatsapp-dark": "#128c7e",
-    "--caramel-surface-radius": "14px"
+    "--caramel-surface-radius": "16px",
+    ...CARAMEL_DARK_TOKENS
+});
+
+const CARAMEL_MODERN_ICONS = Object.freeze({
+    sun: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>`,
+    moon: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`,
+    cart: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="21" r="1.2"/><circle cx="19" cy="21" r="1.2"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/><path d="M12 7v4"/><path d="M10 9h4"/></svg>`,
+    search: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`,
+    grid: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/></svg>`,
+    whatsapp: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a.5.5 0 0 0 1 0V9a.5.5 0 0 0-1 0v1a5 5 0 0 0 5 5h1a.5.5 0 0 0 0-1h-1a.5.5 0 0 0 0 1"/></svg>`,
+    heart: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`,
+    share: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
+    chevronRight: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>`,
+    chevronLeft: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>`,
+    clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+    store: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2v0a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12v0a2 2 0 0 1-2-2V7"/></svg>`,
+    spark: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>`
 });
 
 function isValidThemeTokenKey(key) {
@@ -58,6 +99,89 @@ function applyCaramelThemeTokens(customTokens = {}) {
             rootStyle.setProperty(prop, String(val));
         }
     });
+}
+
+function getCaramelColorModeKey() {
+    const legacyKey = typeof THEME_STORAGE_KEY === "string" && THEME_STORAGE_KEY.trim()
+        ? THEME_STORAGE_KEY.trim()
+        : "";
+    return legacyKey || `${CARAMEL_BRAND_CONFIG.storagePrefix}color_mode`;
+}
+
+function getSavedCaramelColorMode() {
+    const modeKey = getCaramelColorModeKey();
+    const legacyKey = `${CARAMEL_BRAND_CONFIG.storagePrefix}color_mode`;
+    try {
+        const primary = window.localStorage.getItem(modeKey);
+        if (primary === "light" || primary === "dark") return primary;
+        const secondary = window.localStorage.getItem(legacyKey);
+        if (secondary === "light" || secondary === "dark") return secondary;
+    } catch (_) {}
+    if (typeof window !== "undefined" && window.matchMedia) {
+        return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    return "dark";
+}
+
+function hydrateCaramelIcons(rootEl = null) {
+    if (typeof document === "undefined") return;
+    const scope = rootEl && typeof rootEl.querySelectorAll === "function" ? rootEl : document;
+    scope.querySelectorAll("[data-caramel-icon]").forEach((el) => {
+        const iconName = el.getAttribute("data-caramel-icon");
+        if (iconName && CARAMEL_MODERN_ICONS[iconName]) {
+            el.innerHTML = CARAMEL_MODERN_ICONS[iconName];
+        }
+    });
+}
+
+function syncCaramelThemeToggleButtons(mode) {
+    if (typeof document === "undefined") return;
+    const isDark = mode === "dark";
+    document.querySelectorAll("[data-caramel-theme-toggle]").forEach((btn) => {
+        btn.setAttribute("aria-label", isDark ? "تفعيل المظهر الفاتح" : "تفعيل المظهر الليلي");
+        btn.setAttribute("title", isDark ? "المظهر الفاتح" : "المظهر الليلي");
+        btn.innerHTML = isDark ? CARAMEL_MODERN_ICONS.sun : CARAMEL_MODERN_ICONS.moon;
+    });
+    const iconSvg = document.getElementById("themeIconSvg");
+    if (iconSvg) {
+        iconSvg.innerHTML = isDark
+            ? `<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l1.41 1.41M19.07 4.93l1.41 1.41"></path>`
+            : `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
+    }
+}
+
+function setCaramelColorMode(mode, persist = true) {
+    const normalized = mode === "light" ? "light" : "dark";
+    const isDark = normalized === "dark";
+    if (typeof document !== "undefined") {
+        if (document.documentElement) {
+            document.documentElement.setAttribute("data-caramel-theme", normalized);
+            document.documentElement.classList.toggle("boot-dark-root", isDark);
+        }
+        if (document.body) {
+            document.body.classList.toggle("dark-theme", isDark);
+            document.body.classList.toggle("light-theme", !isDark);
+        }
+        applyCaramelThemeTokens(isDark ? CARAMEL_DARK_TOKENS : CARAMEL_LIGHT_TOKENS);
+    }
+    if (persist) {
+        const modeKey = getCaramelColorModeKey();
+        const legacyKey = `${CARAMEL_BRAND_CONFIG.storagePrefix}color_mode`;
+        try {
+            window.localStorage.setItem(modeKey, normalized);
+            if (modeKey !== legacyKey) {
+                window.localStorage.setItem(legacyKey, normalized);
+            }
+        } catch (_) {}
+    }
+    syncCaramelThemeToggleButtons(normalized);
+    return normalized;
+}
+
+function toggleCaramelColorMode() {
+    const current = (typeof document !== "undefined" && document.documentElement && document.documentElement.getAttribute("data-caramel-theme"))
+        || getSavedCaramelColorMode();
+    return setCaramelColorMode(current === "dark" ? "light" : "dark", true);
 }
 
 function sanitizePhoneNumber(rawPhone) {
@@ -357,7 +481,10 @@ if (typeof window !== "undefined") {
     window.DEFAULT_WHATSAPP_FALLBACK_NUMBER = DEFAULT_WHATSAPP_FALLBACK_NUMBER;
     window.GOOGLE_SHEETS_ORDER_WEBHOOK_URL = GOOGLE_SHEETS_ORDER_WEBHOOK_URL;
     window.CARAMEL_BRAND_CONFIG = CARAMEL_BRAND_CONFIG;
+    window.CARAMEL_LIGHT_TOKENS = CARAMEL_LIGHT_TOKENS;
+    window.CARAMEL_DARK_TOKENS = CARAMEL_DARK_TOKENS;
     window.CARAMEL_THEME_TOKENS = CARAMEL_THEME_TOKENS;
+    window.CARAMEL_MODERN_ICONS = CARAMEL_MODERN_ICONS;
     window.applyCaramelThemeTokens = applyCaramelThemeTokens;
     window.getCaramelBrandInfo = getCaramelBrandInfo;
     window.resolveDefaultWhatsAppNumber = resolveDefaultWhatsAppNumber;
@@ -365,12 +492,27 @@ if (typeof window !== "undefined") {
     window.sanitizePhoneNumber = sanitizePhoneNumber;
     window.buildWhatsAppDeepLink = buildWhatsAppDeepLink;
     window.launchWhatsAppTarget = launchWhatsAppTarget;
+    window.getSavedCaramelColorMode = getSavedCaramelColorMode;
+    window.setCaramelColorMode = setCaramelColorMode;
+    window.toggleCaramelColorMode = toggleCaramelColorMode;
+    window.hydrateCaramelIcons = hydrateCaramelIcons;
 }
 
 if (typeof document !== "undefined") {
+    const bootThemeAndIcons = () => {
+        setCaramelColorMode(getSavedCaramelColorMode(), false);
+        hydrateCaramelIcons();
+    };
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", () => applyCaramelThemeTokens(), { once: true });
+        document.addEventListener("DOMContentLoaded", bootThemeAndIcons, { once: true });
     } else {
-        applyCaramelThemeTokens();
+        bootThemeAndIcons();
     }
+    document.addEventListener("click", (ev) => {
+        const btn = ev.target && ev.target.closest ? ev.target.closest("[data-caramel-theme-toggle]") : null;
+        if (btn) {
+            ev.preventDefault();
+            toggleCaramelColorMode();
+        }
+    });
 }
