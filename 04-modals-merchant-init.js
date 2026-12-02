@@ -403,62 +403,75 @@ function enableCaramelPush() {
 
 function fixPreviewWhatsAppButton() {
     const waBtn = document.getElementById("previewWhatsAppBtn");
-    if (!waBtn) return;
-    waBtn.addEventListener("click", () => {
+    if (!waBtn || waBtn.dataset.waBound === "1") return;
+    waBtn.dataset.waBound = "1";
+    waBtn.addEventListener("click", (e) => {
         const href = waBtn.getAttribute("href");
-        if (href) {
+        if (href && href !== "#") {
+            e.preventDefault();
             if (typeof safeLaunchWhatsApp === "function") safeLaunchWhatsApp(href);
             else window.open(href, "_blank", "noopener,noreferrer");
         }
     });
 }
 
+let isInitializingCaramelApp = false;
+let hasInitializedCaramelApp = false;
+
 async function initCaramelStoreApp() {
-    setupScrollProgressAndFab();
-    fixPreviewWhatsAppButton();
+    if (isInitializingCaramelApp || hasInitializedCaramelApp) return;
+    isInitializingCaramelApp = true;
 
-    if (typeof initThemeMode === "function") initThemeMode();
-    if (typeof hydrateQuickTopTabsIcons === "function") hydrateQuickTopTabsIcons();
-    if (typeof loadCustomerProfileToInputs === "function") loadCustomerProfileToInputs();
-    if (typeof updateCartUI === "function") updateCartUI();
-    if (typeof updateWishlistUI === "function") updateWishlistUI();
-    if (typeof syncSupportWhatsAppLinks === "function") syncSupportWhatsAppLinks();
-
-    // Load store config & catalog products
-    if (typeof loadStoreConfigFromJson === "function") {
-        const cfg = await loadStoreConfigFromJson(false);
-        if (cfg && typeof applyStoreConfig === "function") applyStoreConfig(cfg);
-    }
-
-    if (typeof loadAllCatalogProducts === "function") {
-        await loadAllCatalogProducts();
-    }
-
-    if (typeof rebuildSearchIndex === "function") rebuildSearchIndex();
-    if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
-    if (typeof renderSpotlightBoxes === "function") renderSpotlightBoxes();
-    if (typeof renderProducts === "function") renderProducts(readGlobalState("currentCategory", "all"));
-
-    // Handle URL query params (?product=ID or ?merchant=NAME)
     try {
-        const params = new URLSearchParams(window.location.search);
-        const merchantParam = params.get("merchant");
-        const productParam = params.get("product");
-        if (merchantParam && typeof filterByMerchant === "function") {
-            filterByMerchant(merchantParam, false);
-        }
-        if (productParam && typeof openImageModal === "function") {
-            const prods = readGlobalState("PRODUCTS", []);
-            const target = prods.find(p => String(p.id) === String(productParam));
-            if (target) openImageModal(target.img, target.id);
-        }
-    } catch (e) {}
+        setupScrollProgressAndFab();
+        fixPreviewWhatsAppButton();
 
-    setTimeout(hideSplashScreenSmoothly, 650);
+        if (typeof initThemeMode === "function") initThemeMode();
+        if (typeof hydrateQuickTopTabsIcons === "function") hydrateQuickTopTabsIcons();
+        if (typeof loadCustomerProfileToInputs === "function") loadCustomerProfileToInputs();
+        if (typeof updateCartUI === "function") updateCartUI();
+        if (typeof updateWishlistUI === "function") updateWishlistUI();
+        if (typeof syncSupportWhatsAppLinks === "function") syncSupportWhatsAppLinks();
+
+        // Load store config & catalog products
+        if (typeof loadStoreConfigFromJson === "function") {
+            const cfg = await loadStoreConfigFromJson(false);
+            if (cfg && typeof applyStoreConfig === "function") applyStoreConfig(cfg);
+        }
+
+        if (typeof loadAllCatalogProducts === "function") {
+            await loadAllCatalogProducts();
+        }
+
+        if (typeof rebuildSearchIndex === "function") rebuildSearchIndex();
+        if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
+        if (typeof renderSpotlightBoxes === "function") renderSpotlightBoxes();
+        if (typeof renderProducts === "function") renderProducts(readGlobalState("currentCategory", "all"));
+
+        // Handle URL query params (?product=ID or ?merchant=NAME)
+        try {
+            const params = new URLSearchParams(window.location.search);
+            const merchantParam = params.get("merchant");
+            const productParam = params.get("product");
+            if (merchantParam && typeof filterByMerchant === "function") {
+                filterByMerchant(merchantParam, false);
+            }
+            if (productParam && typeof openImageModal === "function") {
+                const prods = readGlobalState("PRODUCTS", []);
+                const target = prods.find(p => String(p.id) === String(productParam));
+                if (target) openImageModal(target.img, target.id);
+            }
+        } catch (e) {}
+
+        hasInitializedCaramelApp = true;
+    } finally {
+        isInitializingCaramelApp = false;
+        setTimeout(hideSplashScreenSmoothly, 650);
+    }
 }
 
 if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initCaramelStoreApp);
+    document.addEventListener("DOMContentLoaded", initCaramelStoreApp, { once: true });
 } else {
     initCaramelStoreApp();
 }
