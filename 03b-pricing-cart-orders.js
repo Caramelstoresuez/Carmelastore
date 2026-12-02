@@ -3,13 +3,11 @@
 // ============================================================================
 
 const OWNER_WHATSAPP_NUMBER = "201055436305";
-const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbySR6ttKN4pmRJ8EmSZabEcqtdtYdcE_6VHEr2SsGM9GUhabOfTlh0wuDTwNI9bGYZkPQ/exec";
-
 const EMAILJS_ORDER_CONFIG = {
     publicKey: "IzLe1tmNOoEEIDMS0",
     serviceId: "service_0shq8oo",
     templateId: "template_fv6rhjk",
-    toEmail: ""
+    toEmail: "caramelstore030@gmail.com"
 };
 
 const CART_STORAGE_KEY_SAFE = (typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim())
