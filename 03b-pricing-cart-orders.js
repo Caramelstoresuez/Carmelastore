@@ -26,6 +26,7 @@ const ORDER_COOLDOWN_MS = 15000; // 15 ثانية كحد أدنى بين كل ط
 let cart = [];
 let activeOrders = [];
 let receivedOrders = [];
+let isCheckoutSubmitting = false;
 
 if (typeof readGlobalState !== "function") {
     function readGlobalState(name, fallback) {
@@ -858,8 +859,6 @@ async function sendOrderToGoogleSheets(orderData) {
         return { ok: false, error: String(err?.message || err) };
     }
 }
-
-let isCheckoutSubmitting = false;
 
 async function checkoutOnWhatsApp() {
     if (isCheckoutSubmitting) return;
