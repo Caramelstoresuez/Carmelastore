@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 1: CONFIG, BRANDING, THEME & WHATSAPP DEEP-LINKS (UPDATED: 2026-12-01)
+// MODULE 1: CONFIG, BRANDING, THEME & WHATSAPP DEEP-LINKS (UPDATED: 2026-12-02)
 // ============================================================================
 
 const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201000000000";
@@ -12,7 +12,7 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultCurrency: "جنيه",
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
-    versionTag: "v20261201-01",
+    versionTag: "v20261202-02",
     defaultDeepLinkTimeoutMs: 1400,
     maxMessageLength: 3800
 });
@@ -251,9 +251,13 @@ function launchWhatsAppTarget(urlOrConfig, options = {}) {
     let fallbackTimer = null;
 
     const cleanup = () => {
-        document.removeEventListener("visibilitychange", onVisChange);
-        window.removeEventListener("pagehide", onPageHide);
-        window.removeEventListener("blur", onWindowBlur);
+        if (typeof document !== "undefined") {
+            document.removeEventListener("visibilitychange", onVisChange);
+        }
+        if (typeof window !== "undefined") {
+            window.removeEventListener("pagehide", onPageHide);
+            window.removeEventListener("blur", onWindowBlur);
+        }
         if (fallbackTimer !== null) {
             clearTimeout(fallbackTimer);
             fallbackTimer = null;
