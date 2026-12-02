@@ -2,6 +2,80 @@
 // MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP (UPDATED: 2026-12-02)
 // ============================================================================
 
+const HUB_ICONS = {
+    whatsapp: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>`,
+    categoryFallback: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"></rect><rect x="14" y="3" width="7" height="7" rx="2"></rect><rect x="14" y="14" width="7" height="7" rx="2"></rect><rect x="3" y="14" width="7" height="7" rx="2"></rect></svg>`
+};
+
+function injectMerchantHubStyles() {
+    if (typeof document === "undefined" || document.getElementById("caramelMerchantHubStyles")) return;
+    const style = document.createElement("style");
+    style.id = "caramelMerchantHubStyles";
+    style.textContent = `
+        .merchant-wa-inquiry-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 12px;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            background: rgba(37, 211, 102, 0.14);
+            color: #22c55e;
+            border: 1px solid rgba(37, 211, 102, 0.35);
+            transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+        }
+        .merchant-wa-inquiry-btn:hover {
+            background: rgba(37, 211, 102, 0.24);
+            border-color: rgba(37, 211, 102, 0.55);
+            transform: translateY(-1px);
+        }
+        .merchant-wa-inquiry-btn .merchant-btn-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+        .merchant-wa-inquiry-btn svg,
+        .side-cat-icon svg {
+            width: 100%;
+            height: 100%;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .side-cat-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            border-radius: 12px;
+            transition: background-color 0.16s ease, transform 0.16s ease;
+        }
+        .side-cat-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            flex-shrink: 0;
+            color: var(--merchant-accent, #f59e0b);
+        }
+        .side-cat-label {
+            flex: 1;
+            text-align: right;
+            font-weight: 600;
+        }
+    `;
+    document.head.appendChild(style);
+}
+
 function escapeHtmlText(value) {
     return String(value ?? "")
         .replace(/&/g, "&amp;")
@@ -311,6 +385,7 @@ function applySampleProfitExample() {
 }
 
 function openBecomeMerchantModal(initialTab = "policies") {
+    injectMerchantHubStyles();
     const modal = document.getElementById("becomeMerchantModal");
     if (!modal) return;
     renderMerchantPolicyContent("appliances");
@@ -537,6 +612,7 @@ function buildMerchantWhatsAppInquiryUrl(merchantName, stats = null) {
 }
 
 function ensureMerchantStorefrontExtras(bannerEl) {
+    injectMerchantHubStyles();
     if (!bannerEl) return {};
 
     let heroRow = bannerEl.querySelector(".merchant-hero-row");
@@ -612,7 +688,7 @@ function ensureMerchantStorefrontExtras(bannerEl) {
         waBtn.className = "merchant-wa-inquiry-btn";
         waBtn.target = "_blank";
         waBtn.rel = "noopener noreferrer";
-        waBtn.innerHTML = `<span class="merchant-btn-icon" aria-hidden="true">💬</span><span>استفسار</span>`;
+        waBtn.innerHTML = `<span class="merchant-btn-icon" aria-hidden="true">${HUB_ICONS.whatsapp}</span><span>استفسار</span>`;
         waBtn.addEventListener("click", (ev) => {
             ev.preventDefault();
             if (waBtn.href) {
@@ -866,6 +942,7 @@ if (typeof window !== "undefined" && typeof window.syncSupportWhatsAppLinks !== 
 }
 
 function renderSideCategoriesList() {
+    injectMerchantHubStyles();
     const container = document.getElementById("sideCategoriesList");
     if (!container) return;
 
@@ -891,11 +968,11 @@ function renderSideCategoriesList() {
         const isActive = activeCat === catKey;
         const svgIcon = typeof buildCategoryGraphicSvg === "function"
             ? buildCategoryGraphicSvg(catKey)
-            : "";
+            : HUB_ICONS.categoryFallback;
 
         return `
             <button type="button" class="side-cat-item ${isActive ? "active" : ""}" onclick="selectCategoryFromDrawer('${escapeHtmlAttributeValue(catKey)}')">
-                <span class="side-cat-icon">${svgIcon}</span>
+                <span class="side-cat-icon" aria-hidden="true">${svgIcon || HUB_ICONS.categoryFallback}</span>
                 <span class="side-cat-label">${escapeHtmlText(label)}</span>
             </button>
         `;
@@ -918,23 +995,27 @@ function selectCategoryFromDrawer(catKey) {
 }
 
 function openCategoriesDrawer() {
+    injectMerchantHubStyles();
+    callSafe("closeCart", true);
     const drawer = document.getElementById("catsDrawer");
-    const backdrop = document.getElementById("catsBackdrop");
+    const backdrop = document.getElementById("catsBackdrop") || document.getElementById("cartBackdrop");
     if (!drawer) return;
     renderSideCategoriesList();
     drawer.classList.add("open");
     if (backdrop) backdrop.classList.add("open");
     callSafe("syncBodyScrollLock");
-    callSafe("pushOverlayState", "categories");
+    callSafe("pushOverlayState", "cats");
 }
 
 function closeCategoriesDrawer(fromPopState = false) {
     const drawer = document.getElementById("catsDrawer");
     const backdrop = document.getElementById("catsBackdrop");
     if (drawer) drawer.classList.remove("open");
-    if (backdrop) backdrop.classList.remove("open");
+    if (backdrop && !document.getElementById("cartDrawer")?.classList.contains("open")) {
+        backdrop.classList.remove("open");
+    }
     callSafe("syncBodyScrollLock");
-    if (!fromPopState) callSafe("removeOverlayState", "categories");
+    if (!fromPopState) callSafe("removeOverlayState", "cats");
 }
 
 function refreshUiAfterCatalogLoad() {
@@ -955,6 +1036,7 @@ async function initApp() {
     if (__caramelAppInitialized) return;
     __caramelAppInitialized = true;
 
+    injectMerchantHubStyles();
     callSafe("initThemeMode");
     renderSideCategoriesList();
     callSafe("syncBrandLogos");
