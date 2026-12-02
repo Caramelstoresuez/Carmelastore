@@ -2,7 +2,7 @@
 // 03b-pricing-cart-orders.js — PRICING, CART, ORDERS & CHECKOUT
 // ============================================================================
 
-const ORDERS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyBcvFkOZWWeebWQJ9jCE9tZpycAVPa3LbwpK9grmLU5VY0OYi1zUseq9otMCdRtZ1j3g/exec";
+const ORDERS_WEBAPP_URL = "201055436305";
 const ORDER_NOTIFICATION_EMAIL = "mo3az.3azoz@gmail.com";
 
 // رقم الواتساب الخاص بك بالصيغة الدولية بدون علامة +
