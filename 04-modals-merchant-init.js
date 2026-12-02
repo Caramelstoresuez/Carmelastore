@@ -1,4 +1,4 @@
-ط// ============================================================================
+// ============================================================================
 // MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP (UPDATED: 2026-12-02)
 // ============================================================================
 
@@ -116,7 +116,7 @@ function initCaramelSplashScreen() {
         dismissTimer = setTimeout(finishSplash, 1450);
     }, 340);
 
-    ceilingTimer = setTimeout(finishSplash, 2600);
+    ceilingTimer = setTimeout(finishSplash, 2400);
     splash.addEventListener("click", finishSplash, { once: true });
 }
 
@@ -928,6 +928,7 @@ async function initApp() {
     __caramelAppInitialized = true;
 
     callSafe("initThemeMode");
+    renderSideCategoriesList();
     callSafe("syncBrandLogos");
     initCaramelSplashScreen();
     callSafe("hydrateQuickTopTabsIcons");
