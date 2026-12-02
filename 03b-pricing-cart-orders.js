@@ -3,7 +3,7 @@
 // ============================================================================
 
 const OWNER_WHATSAPP_NUMBER = "201055436305";
-const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwMAmwC7xH1LrSJZufFEXmxukFnjOWGb29A7tGySAvbpTteJjVcPGHQWtFQYK9_emOr/exec";
+const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "Https://script.google.com/macros/s/AKfycbxgcvpf0oE5sDtb9aKZ8p4nLFSlWKgszjwUjlreqzzRFeg8HVWmgogo8ff8VG5dVDJD/exec";
 
 const CART_STORAGE_KEY_SAFE = (typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim())
     ? CART_STORAGE_KEY.trim()
