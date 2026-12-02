@@ -2,6 +2,24 @@
 // 03a-feed-search-catalog.js — FEED, SEARCH, RANKING, SPOTLIGHTS & CATALOG
 // ============================================================================
 
+
+if (typeof formatPriceNumber !== "function") {
+    function formatPriceNumber(val) {
+        if (typeof val === "number") return Number.isFinite(val) ? val.toLocaleString("en-US") : "0";
+        const m = String(val || "0").replace(/[٠-٩۰-۹]/g, d => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)] || "0").match(/\d+(?:\.\d+)?/);
+        return m ? Number(m[0]).toLocaleString("en-US") : "0";
+    }
+}
+
+if (typeof normalizeProductImageUrl !== "function") {
+    function normalizeProductImageUrl(src) {
+        const s = String(src || "").trim();
+        if (!s) return "";
+        if (/^(https?:\/\/|data:|blob:|\.\/|\/)/i.test(s)) return s;
+        return `./${s}`;
+    }
+}
+
 let currentFeedItems = [];
 let renderedCount = 0;
 let feedCycle = 0;
@@ -38,7 +56,8 @@ if (typeof readGlobalState !== "function") {
     function readGlobalState(name, fallback) {
         try {
             if (typeof name !== "string" || !name) return fallback;
-            if (typeof window !== "undefined" && name in window && window[name] !== undefined) {
+            if (typeof window !== "undefined" && name in window && window[name] !== undefined && window[name] !== null) {
+                if (Array.isArray(fallback) && !Array.isArray(window[name])) return fallback;
                 return window[name];
             }
             return fallback;
@@ -571,10 +590,10 @@ function scoreProductForUser(product, seedOffset = 0) {
     let kwScore = 0;
     tokens.forEach(t => { kwScore += (interestData.keywords[t] || 0) * 5; });
 
-    const idStr = String(product?.id ?? "");
-    const lastCharCode = idStr.length > 0 ? idStr.charCodeAt(idStr.length - 1) : 7;
-    const isSeen = interestData.seenIds.includes(product.id) || interestData.seenIds.includes(idStr);
+    const isSeen = interestData.seenIds.includes(product.id);
     const freshnessBonus = isSeen ? -5 : 10;
+    const safeIdStr = String(product.id || "0");
+    const lastCharCode = safeIdStr.charCodeAt(Math.max(0, safeIdStr.length - 1)) || 48;
     const dynamicJitter = ((lastCharCode * 13 + seedOffset * 17 + Math.floor(interestData.sessionRoll * 100)) % 9) * 0.8;
     const total = catScore + kwScore + freshnessBonus + dynamicJitter;
     userScoreCache.set(cacheKey, total);
@@ -713,9 +732,6 @@ function renderSpotlightBoxes() {
     paintSpotlightSlide("deals");
 }
 
-if (window.__caramelSpotlightIntervalId) {
-    clearInterval(window.__caramelSpotlightIntervalId);
-}
 const spotlightIntervalId = setInterval(() => {
     if (document.visibilityState !== "visible" || (typeof isAnyOverlayOpen === "function" && isAnyOverlayOpen())) return;
     const pausedMap = readGlobalState("pausedMotionKind", { trends: false, deals: false });
@@ -733,10 +749,8 @@ const spotlightIntervalId = setInterval(() => {
     }
 }, 3200);
 
-window.__caramelSpotlightIntervalId = spotlightIntervalId;
 window.addEventListener("pagehide", () => {
     clearInterval(spotlightIntervalId);
-    if (window.__caramelSpotlightIntervalId === spotlightIntervalId) window.__caramelSpotlightIntervalId = null;
     if (typeof stopCardAutoSlide === "function") stopCardAutoSlide();
     const tTimer = readGlobalState("toastTimer", null);
     if (tTimer) clearTimeout(tTimer);
