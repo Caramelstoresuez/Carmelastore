@@ -1141,12 +1141,13 @@ function renderActiveOrdersSection() {
         const totalAmount = items.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
         const isSyncing = syncingOrderIds.has(orderIdStr);
 
-        const statusDotClass = order.syncedToSheet ? "is-synced" : "is-unsynced";
-        const statusDotTitle = order.syncedToSheet ? "تم إرسال الطلب بنجاح" : "لم يصل بعد";
+        const isOrderDelivered = Boolean(order.emailSent);
+        const statusDotClass = isOrderDelivered ? "is-synced" : "is-unsynced";
+        const statusDotTitle = isOrderDelivered ? "تم إرسال الطلب بنجاح" : "لم يصل الإيميل بعد";
         const statusDotHtml = `<span class="caramel-order-status-dot ${statusDotClass}" title="${statusDotTitle}" aria-label="${statusDotTitle}"></span>`;
 
         let syncBadgeHtml = "";
-        if (order.syncedToSheet) {
+        if (isOrderDelivered) {
             syncBadgeHtml = `<span class="caramel-sync-pill synced">${UI_ICONS.checkCircle} تم إرسال الطلب بنجاح</span>`;
         } else if (isSyncing) {
             syncBadgeHtml = `<span class="caramel-sync-pill syncing"><span class="caramel-spin">${UI_ICONS.sync}</span> جاري الإرسال...</span>`;
@@ -1729,11 +1730,26 @@ async function retrySingleOrderSync(orderId) {
         showSafeToast("لم يتم العثور على الطلب");
         return;
     }
+    syncingOrderIds.add(String(order.orderId));
     renderActiveOrdersSection();
-    const res = await sendOrderToGoogleSheets(order);
+
+    let emailOk = Boolean(order.emailSent);
+    if (!emailOk) {
+        const emailRes = await sendOrderNotificationEmail(order, "طلب جديد", "لا يوجد");
+        emailOk = Boolean(emailRes && emailRes.ok);
+        order.emailSent = emailOk;
+        order.emailError = emailOk ? "" : String(emailRes?.error || "email_error");
+        saveActiveOrders();
+    }
+
+    const sheetRes = await sendOrderToGoogleSheets(order);
+    syncingOrderIds.delete(String(order.orderId));
     renderActiveOrdersSection();
-    if (res && res.ok) {
+
+    if (emailOk) {
         showSafeToast(`تم إرسال الطلب ${order.orderId} بنجاح ✓`);
+    } else if (sheetRes && sheetRes.ok) {
+        showSafeToast(`تم تحديث الجدول للطلب ${order.orderId} — ولم يصل الإيميل بعد`);
     } else {
         showSafeToast(`لم يصل الطلب ${order.orderId} بعد — تحقق من الاتصال`);
     }
@@ -1743,7 +1759,7 @@ async function retryUnsyncedActiveOrders(options = {}) {
     const silent = Boolean(options?.silent);
     if (isSyncingPendingOrders) return { attempted: 0, synced: 0 };
 
-    const pendingOrders = getSyncedActiveOrders().filter(o => o && o.orderId && !o.syncedToSheet);
+    const pendingOrders = getSyncedActiveOrders().filter(o => o && o.orderId && (!o.emailSent || !o.syncedToSheet));
     if (!pendingOrders.length) {
         if (!silent) showSafeToast("جميع الطلبات قيد التنفيذ مرسلة بالفعل ✓");
         return { attempted: 0, synced: 0 };
@@ -1755,8 +1771,16 @@ async function retryUnsyncedActiveOrders(options = {}) {
     let syncedCount = 0;
     try {
         for (const order of pendingOrders) {
-            const res = await sendOrderToGoogleSheets(order);
-            if (res && res.ok) syncedCount += 1;
+            let emailOk = Boolean(order.emailSent);
+            if (!emailOk) {
+                const emailRes = await sendOrderNotificationEmail(order, "طلب جديد", "لا يوجد");
+                emailOk = Boolean(emailRes && emailRes.ok);
+                order.emailSent = emailOk;
+                order.emailError = emailOk ? "" : String(emailRes?.error || "email_error");
+                saveActiveOrders();
+            }
+            const sheetRes = await sendOrderToGoogleSheets(order);
+            if (emailOk || (sheetRes && sheetRes.ok)) syncedCount += 1;
         }
     } finally {
         isSyncingPendingOrders = false;
@@ -1863,6 +1887,8 @@ function checkoutOnWhatsApp(event) {
             sentAt: Date.now(),
             syncedToSheet: false,
             sheetError: "",
+            emailSent: false,
+            emailError: "",
             customerName,
             customerPhone,
             customerAddress,
@@ -1883,17 +1909,37 @@ function checkoutOnWhatsApp(event) {
 
         showSafeToast(`تم تسجيل الطلب ${orderId} في قيد التنفيذ — جاري الإرسال...`);
 
-        sendOrderNotificationEmail(newActiveOrder, "طلب جديد", "لا يوجد").catch(() => {});
+        syncingOrderIds.add(String(orderId));
+        renderActiveOrdersSection();
 
-        sendOrderToGoogleSheets(newActiveOrder).then((sheetResult) => {
+        const emailPromise = sendOrderNotificationEmail(newActiveOrder, "طلب جديد", "لا يوجد")
+            .then((res) => {
+                const ok = Boolean(res && res.ok);
+                newActiveOrder.emailSent = ok;
+                newActiveOrder.emailError = ok ? "" : String(res?.error || "email_error");
+                saveActiveOrders();
+                return res;
+            })
+            .catch((err) => {
+                newActiveOrder.emailSent = false;
+                newActiveOrder.emailError = String(err?.message || err || "email_error");
+                saveActiveOrders();
+                return { ok: false, error: newActiveOrder.emailError };
+            });
+
+        const sheetPromise = sendOrderToGoogleSheets(newActiveOrder).catch((err) => {
+            console.error("[Sheet Send Error]:", err);
+            return { ok: false };
+        });
+
+        Promise.all([emailPromise, sheetPromise]).then(([emailResult]) => {
+            syncingOrderIds.delete(String(orderId));
             renderActiveOrdersSection();
-            if (sheetResult && sheetResult.ok) {
+            if (emailResult && emailResult.ok) {
                 showSafeToast(`تم إرسال الطلب ${orderId} بنجاح ✓`);
             } else {
-                showSafeToast(`الطلب ${orderId} محفوظ في قيد التنفيذ — سنعيد محاولة الإرسال`);
+                showSafeToast(`لم يصل إيميل الطلب ${orderId} بعد — النقطة حمراء وسنعيد المحاولة`);
             }
-        }).catch((err) => {
-            console.error("[Sheet Send Error]:", err);
         });
     } catch (err) {
         console.error("[Checkout Error]:", err);
