@@ -2,8 +2,9 @@
 // 03b-pricing-cart-orders.js — PRICING, CART, ORDERS & CHECKOUT
 // ============================================================================
 
-// إرسال الطلبات يتم مباشرة عبر واتساب فقط إلى رقم المتجر المعتمد (01055436305 -> 201055436305) بدون إرسال لـ Google Sheets أو البريد الإلكتروني
+// إرسال الطلبات تلقائياً إلى Google Sheets عند تأكيد الأوردر بدون فتح واتساب تلقائياً
 const OWNER_WHATSAPP_NUMBER = "201055436305";
+const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzdRbUQoo2arDZswKlgaByznjFuP51WfOr5rrTz3fDs-Y7o8fnu93VgB1C7wBDyFHY/exec";
 
 const CART_STORAGE_KEY_SAFE = (typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim())
     ? CART_STORAGE_KEY.trim()
@@ -133,6 +134,20 @@ function getOwnerWhatsAppTargetNumber() {
         return configured;
     }
     return "201055436305";
+}
+
+function getOrdersGoogleSheetsWebhookUrl() {
+    if (typeof resolveOrderWebhookUrl === "function") {
+        const resolved = resolveOrderWebhookUrl();
+        if (resolved) return resolved;
+    }
+    if (typeof GOOGLE_SHEETS_ORDER_WEBHOOK_URL === "string" && GOOGLE_SHEETS_ORDER_WEBHOOK_URL.trim()) {
+        return GOOGLE_SHEETS_ORDER_WEBHOOK_URL.trim();
+    }
+    if (typeof CARAMEL_BRAND_CONFIG === "object" && CARAMEL_BRAND_CONFIG?.orderWebhookUrl) {
+        return String(CARAMEL_BRAND_CONFIG.orderWebhookUrl).trim();
+    }
+    return DEFAULT_ORDERS_SHEET_WEBHOOK_URL;
 }
 
 function openWhatsAppUrlDirect(url) {
@@ -738,17 +753,115 @@ function copyOrderSummaryText() {
     }
 }
 
-// تم إلغاء الإرسال إلى Google Sheets والبريد الإلكتروني؛ يتم توجيه الطلب مباشرة إلى واتساب (201055436305)
-function dispatchOrderToWhatsAppOnly(orderData) {
-    if (!orderData) return "";
-    const waText = buildWhatsAppOrderMessage(orderData);
-    const waTargetNumber = getOwnerWhatsAppTargetNumber();
-    return `https://wa.me/${waTargetNumber}?text=${encodeURIComponent(waText)}`;
+// تجهيز وإرسال بيانات الطلب تلقائياً إلى Google Sheets عبر رابط Apps Script
+function buildOrderSheetPayload(orderData) {
+    const prods = readGlobalState("PRODUCTS", []);
+    const safeItems = Array.isArray(orderData?.items) ? orderData.items : [];
+
+    let totalPieces = 0;
+    let totalAmount = 0;
+
+    const normalizedItems = safeItems.map((item) => {
+        const qty = Math.max(1, Number(item.qty) || 1);
+        const lineTotal = typeof getCartItemLineTotal === "function"
+            ? getCartItemLineTotal(item)
+            : (qty * (Number(item.price) || 0));
+        const unitPrice = Number((lineTotal / qty).toFixed(2));
+        const productRef = Array.isArray(prods) ? prods.find(p => p.id === item.id) : null;
+        const optionTag = typeof resolveCartOptionShortTag === "function"
+            ? resolveCartOptionShortTag(productRef)
+            : "المقاس";
+
+        totalPieces += qty;
+        totalAmount += Number(lineTotal) || 0;
+
+        return {
+            id: item.id ?? "",
+            title: item.title || "",
+            merchant: item.merchant || "متجر كارامل",
+            qty,
+            unitPrice,
+            lineTotal: Number(lineTotal) || 0,
+            selectedSize: item.selectedSize || "",
+            sizeLabel: item.selectedSize ? `${optionTag}: ${item.selectedSize}` : "",
+            selectedColor: item.selectedColor || "",
+            note: item.note || ""
+        };
+    });
+
+    const itemsSummaryText = normalizedItems.map((it, idx) => {
+        const details = [
+            it.merchant ? `التاجر: ${it.merchant}` : "",
+            it.sizeLabel,
+            it.selectedColor ? `اللون: ${it.selectedColor}` : "",
+            it.note ? `ملاحظة: ${it.note}` : ""
+        ].filter(Boolean).join(" | ");
+        return `${idx + 1}. ${it.title} (${it.qty} × ${it.unitPrice} = ${it.lineTotal} ج)${details ? ` [${details}]` : ""}`;
+    }).join("\n");
+
+    const merchantsList = Array.from(new Set(normalizedItems.map(i => i.merchant).filter(Boolean))).join("، ");
+
+    return {
+        action: "create_order",
+        source: "caramel_store_pwa",
+        orderId: orderData.orderId || "",
+        status: orderData.stage || "confirmed",
+        createdAtText: orderData.createdAtText || "",
+        timestamp: new Date().toISOString(),
+        customerName: orderData.customerName || "",
+        customerPhone: orderData.customerPhone || "",
+        customerAddress: orderData.customerAddress || "",
+        locationUrl: orderData.locationUrl || "",
+        totalPieces,
+        totalAmount: Number(totalAmount.toFixed(2)),
+        merchants: merchantsList,
+        itemsCount: normalizedItems.length,
+        itemsSummary: itemsSummaryText,
+        items: normalizedItems
+    };
+}
+
+async function sendOrderToGoogleSheets(orderData) {
+    const webhookUrl = getOrdersGoogleSheetsWebhookUrl();
+    if (!webhookUrl || !orderData) {
+        return { ok: false, error: "missing_webhook_or_order" };
+    }
+
+    const payload = buildOrderSheetPayload(orderData);
+    const jsonBody = JSON.stringify(payload);
+
+    // 1. المحاولة الأساسية عبر fetch بـ text/plain لتجنب مشاكل CORS Preflight مع Google Apps Script
+    try {
+        await fetch(webhookUrl, {
+            method: "POST",
+            mode: "no-cors",
+            cache: "no-cache",
+            keepalive: true,
+            headers: {
+                "Content-Type": "text/plain;charset=utf-8"
+            },
+            body: jsonBody
+        });
+        return { ok: true, method: "fetch_no_cors" };
+    } catch (err) {
+        // 2. بديل sendBeacon لضمان وصول الطلب حتى عند إغلاق الصفحة أو التبويب
+        try {
+            if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+                const blob = new Blob([jsonBody], { type: "text/plain;charset=utf-8" });
+                const queued = navigator.sendBeacon(webhookUrl, blob);
+                if (queued) {
+                    return { ok: true, method: "beacon" };
+                }
+            }
+        } catch (_) {}
+
+        return { ok: false, error: String(err?.message || err) };
+    }
 }
 
 let isCheckoutSubmitting = false;
 
-function checkoutOnWhatsApp() {
+async function checkoutOnWhatsApp() {
     if (isCheckoutSubmitting) return;
 
     // فحص الحماية من تكرار الطلبات السريع (Rate Limiting)
@@ -838,6 +951,7 @@ function checkoutOnWhatsApp() {
             updatedAtText: nowText,
             stage: "confirmed",
             sentAt: Date.now(),
+            syncedToSheet: false,
             customerName,
             customerPhone,
             customerAddress,
@@ -856,29 +970,29 @@ function checkoutOnWhatsApp() {
             writeGlobalState("expandedOrderIds", expandedSet);
         }
 
-        const waUrl = dispatchOrderToWhatsAppOnly({
-            orderId,
-            createdAtText: nowText,
-            customerName,
-            customerPhone,
-            customerAddress,
-            locationUrl,
-            items: snapshotItems
-        });
-
-        // 1. تفريغ السلة فوراً وتحديث الواجهة
+        // 1. تفريغ السلة فوراً وتحديث الواجهة والانتقال لتبويب الطلبات الجارية
         clearCartStateCompletely();
         updateCartUI();
         switchCartOrdersTab("pending");
 
         if (typeof showCaramelToast === "function") {
-            showCaramelToast(`تم تأكيد الطلب ${orderId} — جاري فتح واتساب على 01055436305...`);
+            showCaramelToast(`جاري تسجيل وتأكيد الطلب ${orderId}...`);
         }
 
-        // 2. فتح واتساب مباشرة على رقم 01055436305 (201055436305)
-        setTimeout(() => {
-            openWhatsAppUrlDirect(waUrl);
-        }, 60);
+        // 2. إرسال بيانات الطلب تلقائياً إلى Google Sheets بدون فتح واتساب
+        const sheetResult = await sendOrderToGoogleSheets(newActiveOrder);
+
+        if (sheetResult && sheetResult.ok) {
+            newActiveOrder.syncedToSheet = true;
+            saveActiveOrders();
+            if (typeof showCaramelToast === "function") {
+                showCaramelToast(`تم تأكيد الطلب ${orderId} وإرساله بنجاح ✓`);
+            }
+        } else {
+            if (typeof showCaramelToast === "function") {
+                showCaramelToast(`تم حفظ الطلب ${orderId} في طلباتك — تعذر الاتصال بالجدول حالياً`);
+            }
+        }
     } finally {
         setTimeout(() => {
             isCheckoutSubmitting = false;
