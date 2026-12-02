@@ -437,14 +437,90 @@ function switchCartOrdersTab(tabName) {
     if (pendingSec) pendingSec.classList.toggle("is-hidden", nextTab !== "pending");
     if (receivedSec) receivedSec.classList.toggle("is-hidden", nextTab !== "received");
 
-    if (typeof renderActiveOrdersSection === "function") {
-        try { renderActiveOrdersSection(); } catch (e) {}
-    }
-    if (typeof renderReceivedOrdersSection === "function") {
-        try { renderReceivedOrdersSection(); } catch (e) {}
-    }
+    try { renderActiveOrdersSection(); } catch (e) { console.error(e); }
+    try { renderReceivedOrdersSection(); } catch (e) { console.error(e); }
 
     syncCartTabFooterVisibility();
+}
+
+function renderActiveOrdersSection() {
+    const container = document.getElementById("activeOrdersList") || document.getElementById("activeOrdersSection");
+    if (!container) return;
+
+    const orders = getSyncedActiveOrders();
+    const fmtPrice = typeof formatPriceNumber === "function" ? formatPriceNumber : (n => String(Number(n) || 0));
+
+    if (!orders.length) {
+        container.innerHTML = `<div class="orders-empty">لا توجد طلبات قيد التنفيذ حالياً.</div>`;
+        return;
+    }
+
+    container.innerHTML = orders.map((order) => {
+        const items = Array.isArray(order.items) ? order.items : [];
+        const totalPieces = items.reduce((s, it) => s + (Math.max(1, Number(it.qty) || 1)), 0);
+        const totalAmount = items.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
+        const syncBadge = order.syncedToSheet ? "✓ تم الإرسال للجدول" : "⏳ بانتظار المزامنة";
+
+        const itemsHtml = items.map(it => {
+            const qty = Math.max(1, Number(it.qty) || 1);
+            const lineTotal = computeSafeItemLineTotal(it);
+            return `
+                <div class="order-item-row">
+                    <span>${escapeAttrSafe(it.title)} × ${qty}</span>
+                    <strong>${fmtPrice(lineTotal)} جنيه</strong>
+                </div>
+            `;
+        }).join("");
+
+        return `
+            <div class="order-card" data-order-id="${escapeAttrSafe(order.orderId)}">
+                <div class="order-card-header">
+                    <div>
+                        <strong>طلب #${escapeAttrSafe(order.orderId)}</strong>
+                        <div class="order-meta">${escapeAttrSafe(order.createdAtText || "")} • ${syncBadge}</div>
+                    </div>
+                    <span class="order-status-badge">قيد التنفيذ</span>
+                </div>
+                <div class="order-customer-info">
+                    <div>الاسم: ${escapeAttrSafe(order.customerName || "")}</div>
+                    <div>الهاتف: ${escapeAttrSafe(order.customerPhone || "")}</div>
+                    ${order.customerAddress ? `<div>العنوان: ${escapeAttrSafe(order.customerAddress)}</div>` : ""}
+                </div>
+                <div class="order-items-box">${itemsHtml}</div>
+                <div class="order-card-footer">
+                    <span>الإجمالي (${totalPieces} قطعة): <strong>${fmtPrice(totalAmount)} جنيه</strong></span>
+                    <button type="button" class="btn-secondary" onclick="sendOrderToWhatsAppById('${escapeAttrSafe(order.orderId)}')">إرسال واتساب</button>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+function renderReceivedOrdersSection() {
+    const container = document.getElementById("receivedOrdersList") || document.getElementById("receivedOrdersSection");
+    if (!container) return;
+
+    const orders = getSyncedReceivedOrders();
+    const fmtPrice = typeof formatPriceNumber === "function" ? formatPriceNumber : (n => String(Number(n) || 0));
+
+    if (!orders.length) {
+        container.innerHTML = `<div class="orders-empty">لا توجد طلبات مستلمة بعد.</div>`;
+        return;
+    }
+
+    container.innerHTML = orders.map(order => {
+        const items = Array.isArray(order.items) ? order.items : [];
+        const totalAmount = items.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
+        return `
+            <div class="order-card received">
+                <div class="order-card-header">
+                    <strong>طلب #${escapeAttrSafe(order.orderId)}</strong>
+                    <span>${escapeAttrSafe(order.createdAtText || "")}</span>
+                </div>
+                <div>الإجمالي: <strong>${fmtPrice(totalAmount)} جنيه</strong></div>
+            </div>
+        `;
+    }).join("");
 }
 
 function addToCart(product, clickedBtnId = null, sourceBtnEl = null, qtyToAdd = 1, selectedSize = "", selectedColor = "", note = "", customImg = "") {
@@ -578,12 +654,8 @@ function updateCartUI() {
         }
     }
 
-    if (typeof renderActiveOrdersSection === "function") {
-        try { renderActiveOrdersSection(); } catch (e) {}
-    }
-    if (typeof renderReceivedOrdersSection === "function") {
-        try { renderReceivedOrdersSection(); } catch (e) {}
-    }
+    try { renderActiveOrdersSection(); } catch (e) {}
+    try { renderReceivedOrdersSection(); } catch (e) {}
     if (typeof updateAppendModeBanner === "function") {
         try { updateAppendModeBanner(); } catch (e) {}
     }
@@ -868,7 +940,7 @@ function sendOrderToGoogleSheets(orderData) {
     formParams.set("merchants", String(payload.merchants || ""));
     formParams.set("itemsSummary", String(payload.itemsSummary || ""));
 
-    const fetchPromise = fetch(webhookUrl, {
+    return fetch(webhookUrl, {
         method: "POST",
         mode: "no-cors",
         cache: "no-cache",
@@ -877,24 +949,14 @@ function sendOrderToGoogleSheets(orderData) {
             "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
         },
         body: formParams.toString()
-    }).then(() => ({ ok: true, method: "fetch_form_no_cors" }));
-
-    try {
-        if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-            const beaconBlob = new Blob([formParams.toString()], {
-                type: "application/x-www-form-urlencoded;charset=UTF-8"
-            });
-            navigator.sendBeacon(webhookUrl, beaconBlob);
-        }
-    } catch (_) {}
-
-    return fetchPromise.catch((err) => ({
-        ok: false,
-        error: String(err?.message || err)
-    }));
+    }).then(() => ({ ok: true, method: "fetch_form_no_cors" }))
+      .catch((err) => ({ ok: false, error: String(err?.message || err) }));
 }
 
-function checkoutOnWhatsApp() {
+function checkoutOnWhatsApp(event) {
+    if (event && typeof event.preventDefault === "function") {
+        event.preventDefault();
+    }
     if (isCheckoutSubmitting) return;
 
     try {
@@ -954,7 +1016,7 @@ function checkoutOnWhatsApp() {
     const cleanPhoneDigits = customerPhone.replace(/\D/g, "");
     if (cleanPhoneDigits.length < 10) {
         toggleProfileEditorPanel(true);
-        showSafeToast("برجاء إدخال رقم هاتف صحيح (11 رقم)");
+        showSafeToast("برجاء إدخال رقم هاتف صحيح");
         if (phoneInput) phoneInput.focus();
         return;
     }
@@ -988,7 +1050,7 @@ function checkoutOnWhatsApp() {
         };
 
         // 1. إضافة الطلب لقائمة قيد التنفيذ وحفظه فوراً
-        const curActive = getSyncedActiveOrders();
+        const curActive = [...getSyncedActiveOrders()];
         curActive.unshift(newActiveOrder);
         setSyncedActiveOrders(curActive);
         saveActiveOrders();
@@ -1011,11 +1073,17 @@ function checkoutOnWhatsApp() {
             if (sheetResult && sheetResult.ok) {
                 newActiveOrder.syncedToSheet = true;
                 saveActiveOrders();
+                renderActiveOrdersSection();
                 showSafeToast(`تم إرسال الطلب ${orderId} إلى الجدول بنجاح ✓`);
             } else {
                 showSafeToast(`الطلب ${orderId} محفوظ في قيد التنفيذ — تحقق من اتصال الإنترنت أو إعدادات السكربت`);
             }
+        }).catch((err) => {
+            console.error("[Sheet Send Error]:", err);
         });
+    } catch (err) {
+        console.error("[Checkout Error]:", err);
+        showSafeToast("حدث خطأ أثناء تأكيد الطلب — راجع Console");
     } finally {
         setTimeout(() => {
             isCheckoutSubmitting = false;
