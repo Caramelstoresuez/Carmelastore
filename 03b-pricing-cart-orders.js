@@ -3,7 +3,7 @@
 // ============================================================================
 
 const OWNER_WHATSAPP_NUMBER = "201055436305";
-const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwAtcjSAfsij_pSfJknDvw1jeaRl8f4mr1oWNA7Jyglei3MThBTiOnzniI0_AOK8h23OA/exec";
+const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbz7M-NpTX_Z5kMWzMtQ65aAPXLw7JiQhOU13_0LV9WnA8JRr5Lj4LuruRF2W43E5CdTmA/exec";
 
 const CART_STORAGE_KEY_SAFE = (typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim())
     ? CART_STORAGE_KEY.trim()
@@ -44,6 +44,7 @@ const UI_ICONS = {
     box: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>`,
     chevronDown: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>`,
     packageCheck: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 16l2 2 4-4"></path><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"></path><path d="M3.27 6.96 12 12.01l8.73-5.05"></path><path d="M12 22.08V12"></path></svg>`,
+    cancelOrder: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`,
     user: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`,
     phone: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>`
 };
@@ -256,6 +257,14 @@ function injectModernCartStyles() {
             border-color: rgba(16, 185, 129, 0.45);
             background: rgba(16, 185, 129, 0.15);
             color: #059669;
+        }
+        .caramel-action-pill-btn.cancel-order-btn {
+            border-color: rgba(239, 68, 68, 0.42);
+            background: rgba(239, 68, 68, 0.13);
+            color: #ef4444;
+        }
+        .caramel-action-pill-btn.cancel-order-btn:hover {
+            background: rgba(239, 68, 68, 0.22);
         }
         .caramel-spin {
             animation: caramelSpinAnim 1s linear infinite;
@@ -761,6 +770,109 @@ function markOrderAsReceived(orderId) {
     showSafeToast(`تم نقل الطلب ${key} إلى المستلمة ✓`);
 }
 
+function sendOrderCancellationToGoogleSheets(orderData, cancelReason = "") {
+    const webhookUrl = getOrdersGoogleSheetsWebhookUrl();
+    if (!webhookUrl || !orderData) {
+        return Promise.resolve({ ok: false, error: "missing_webhook_or_order" });
+    }
+
+    const basePayload = buildOrderSheetPayload({
+        ...orderData,
+        stage: "cancelled"
+    });
+
+    const cancelledAtText = new Date().toLocaleString("ar-EG", {
+        hour: "2-digit",
+        minute: "2-digit",
+        day: "numeric",
+        month: "short"
+    });
+
+    const params = new URLSearchParams();
+    Object.entries(basePayload).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) {
+            params.set(k, typeof v === "object" ? JSON.stringify(v) : String(v));
+        }
+    });
+
+    params.set("action", "cancel_order");
+    params.set("status", "cancelled");
+    params.set("cancelledAtText", cancelledAtText);
+    params.set("cancelReason", cancelReason || "إلغاء من العميل");
+    params.set("details", [
+        basePayload.details || "",
+        `حالة الطلب: ملغي (${cancelledAtText})`,
+        cancelReason ? `سبب الإلغاء: ${cancelReason}` : ""
+    ].filter(Boolean).join("\n"));
+
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
+
+    return fetch(webhookUrl, {
+        method: "POST",
+        mode: "no-cors",
+        cache: "no-store",
+        credentials: "omit",
+        signal: controller ? controller.signal : undefined,
+        headers: {
+            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
+        },
+        body: params.toString()
+    })
+        .then(() => ({ ok: true, method: "cancel_order_fetch" }))
+        .catch((err) => ({ ok: false, error: String(err?.message || err || "cancel_network_error") }))
+        .finally(() => {
+            if (timeoutId) clearTimeout(timeoutId);
+        });
+}
+
+function executeCancelActiveOrder(orderId, cancelReason = "") {
+    const key = String(orderId || "");
+    if (!key) return;
+
+    const currentActive = [...getSyncedActiveOrders()];
+    const idx = currentActive.findIndex(o => String(o.orderId) === key);
+    if (idx === -1) {
+        showSafeToast("لم يتم العثور على الطلب");
+        return;
+    }
+
+    const [cancelledOrder] = currentActive.splice(idx, 1);
+    setSyncedActiveOrders(currentActive);
+    saveActiveOrders();
+    expandedOrderIds.delete(key);
+    renderActiveOrdersSection();
+
+    showSafeToast(`تم إلغاء الطلب ${key} — جاري إرسال الإشعار للجدول...`);
+
+    sendOrderCancellationToGoogleSheets(cancelledOrder, cancelReason)
+        .then((res) => {
+            if (res && res.ok) {
+                showSafeToast(`تم تسجيل إلغاء الطلب ${key} في الجدول ✓`);
+            } else {
+                showSafeToast(`تم إلغاء الطلب ${key} محلياً — تحقق من الاتصال للجدول`);
+            }
+        })
+        .catch(() => {
+            showSafeToast(`تم إلغاء الطلب ${key} محلياً`);
+        });
+}
+
+function cancelActiveOrder(orderId) {
+    const key = String(orderId || "");
+    if (!key) return;
+
+    const reasonInput = typeof prompt === "function"
+        ? prompt(`هل تريد إلغاء الطلب #${key}؟ يمكنك كتابة سبب الإلغاء (اختياري):`, "")
+        : "";
+
+    if (reasonInput === null) {
+        return;
+    }
+
+    executeCancelActiveOrder(key, String(reasonInput || "").trim());
+}
+
 function renderActiveOrdersSection() {
     injectModernCartStyles();
     const orders = getSyncedActiveOrders();
@@ -873,6 +985,10 @@ function renderActiveOrdersSection() {
                     <button type="button" class="caramel-action-pill-btn receive-btn" onclick="markOrderAsReceived('${escapeAttrSafe(orderIdStr)}')">
                         ${UI_ICONS.packageCheck}
                         <span>استلام الطلب</span>
+                    </button>
+                    <button type="button" class="caramel-action-pill-btn cancel-order-btn" onclick="cancelActiveOrder('${escapeAttrSafe(orderIdStr)}')">
+                        ${UI_ICONS.cancelOrder}
+                        <span>إلغاء الطلب</span>
                     </button>
                     ${retryBtnHtml}
                 </div>
