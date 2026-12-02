@@ -370,7 +370,7 @@ function setupScrollProgressAndFab() {
     const backToTopFab = document.getElementById("backToTopFab");
 
     const onScroll = () => {
-        const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+        const scrollTop = window.scrollY || (document.scrollingElement ? document.scrollingElement.scrollTop : 0) || 0;
         const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
         const pct = Math.min(100, Math.max(0, (scrollTop / docHeight) * 100));
         if (progressFill) progressFill.style.width = `${pct}%`;
@@ -422,37 +422,54 @@ async function initCaramelStoreApp() {
     if (isInitializingCaramelApp || hasInitializedCaramelApp) return;
     isInitializingCaramelApp = true;
 
-    try {
-        setupScrollProgressAndFab();
-        fixPreviewWhatsAppButton();
+    const runSafeStep = async (fn) => {
+        try {
+            return await fn();
+        } catch (stepErr) {
+            return undefined;
+        }
+    };
 
-        if (typeof initThemeMode === "function") initThemeMode();
-        if (typeof hydrateQuickTopTabsIcons === "function") hydrateQuickTopTabsIcons();
-        if (typeof loadCustomerProfileToInputs === "function") loadCustomerProfileToInputs();
-        if (typeof updateCartUI === "function") updateCartUI();
-        if (typeof updateWishlistUI === "function") updateWishlistUI();
-        if (typeof syncSupportWhatsAppLinks === "function") syncSupportWhatsAppLinks();
+    try {
+        await runSafeStep(() => setupScrollProgressAndFab());
+        await runSafeStep(() => fixPreviewWhatsAppButton());
+
+        if (typeof initThemeMode === "function") await runSafeStep(() => initThemeMode());
+        if (typeof hydrateQuickTopTabsIcons === "function") await runSafeStep(() => hydrateQuickTopTabsIcons());
+        if (typeof loadCustomerProfileToInputs === "function") await runSafeStep(() => loadCustomerProfileToInputs());
+        if (typeof updateCartUI === "function") await runSafeStep(() => updateCartUI());
+        if (typeof updateWishlistUI === "function") await runSafeStep(() => updateWishlistUI());
+        if (typeof syncSupportWhatsAppLinks === "function") await runSafeStep(() => syncSupportWhatsAppLinks());
 
         // Load store config & catalog products
         if (typeof loadStoreConfigFromJson === "function") {
-            const cfg = await loadStoreConfigFromJson(false);
-            if (cfg && typeof applyStoreConfig === "function") applyStoreConfig(cfg);
+            const cfg = await runSafeStep(() => loadStoreConfigFromJson(false));
+            if (cfg && typeof applyStoreConfig === "function") await runSafeStep(() => applyStoreConfig(cfg));
         }
 
         if (typeof loadAllCatalogProducts === "function") {
-            await loadAllCatalogProducts();
+            await runSafeStep(() => loadAllCatalogProducts());
         }
 
-        if (typeof rebuildSearchIndex === "function") rebuildSearchIndex();
-        if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
-        if (typeof renderSpotlightBoxes === "function") renderSpotlightBoxes();
-        if (typeof renderProducts === "function") renderProducts(readGlobalState("currentCategory", "all"));
+        if (typeof rebuildSearchIndex === "function") await runSafeStep(() => rebuildSearchIndex());
+        if (typeof renderMerchantsQuickStrip === "function") await runSafeStep(() => renderMerchantsQuickStrip());
+        if (typeof renderSpotlightBoxes === "function") await runSafeStep(() => renderSpotlightBoxes());
+        if (typeof renderProducts === "function") await runSafeStep(() => renderProducts(readGlobalState("currentCategory", "all")));
 
-        // Handle URL query params (?product=ID or ?merchant=NAME)
+        // Handle URL query params (?product=ID, ?merchant=NAME, or ?search=QUERY)
         try {
             const params = new URLSearchParams(window.location.search);
             const merchantParam = params.get("merchant");
             const productParam = params.get("product");
+            const searchParam = params.get("search") || params.get("q");
+            if (searchParam) {
+                const searchInput = document.getElementById("homeSearchInput");
+                if (searchInput) {
+                    searchInput.value = searchParam;
+                    if (typeof updateSearchCancelButton === "function") updateSearchCancelButton();
+                    if (typeof renderProducts === "function") renderProducts(readGlobalState("currentCategory", "all"));
+                }
+            }
             if (merchantParam && typeof filterByMerchant === "function") {
                 filterByMerchant(merchantParam, false);
             }
