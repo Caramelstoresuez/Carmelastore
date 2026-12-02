@@ -384,7 +384,7 @@ function setupScrollProgressAndFab() {
 function enableCaramelPush() {
     const btn = document.getElementById("caramelPushBtn");
     const label = document.getElementById("caramelPushBtnText");
-    if (window.OneSignalDeferred) {
+    if (window.OneSignalDeferred && !window.__caramelOneSignalUnconfigured) {
         window.OneSignalDeferred.push(async function(OneSignal) {
             try {
                 await OneSignal.Notifications.requestPermission();
