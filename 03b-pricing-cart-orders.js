@@ -2,7 +2,6 @@
 // 03b-pricing-cart-orders.js — PRICING, CART, ORDERS & CHECKOUT (MODERN UI)
 // ============================================================================
 
-// إرسال الطلبات تلقائياً إلى Google Sheets عند تأكيد الأوردر بدون فتح واتساب تلقائياً
 const OWNER_WHATSAPP_NUMBER = "201055436305";
 const DEFAULT_ORDERS_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwAtcjSAfsij_pSfJknDvw1jeaRl8f4mr1oWNA7Jyglei3MThBTiOnzniI0_AOK8h23OA/exec";
 
@@ -19,7 +18,6 @@ const CUSTOMER_PROFILE_KEY_SAFE = (typeof CUSTOMER_PROFILE_KEY === "string" && C
     ? CUSTOMER_PROFILE_KEY.trim()
     : "caramel_customer_profile_v1";
 
-// حماية من الإرسال المتكرر السريع (Rate Limiting محلي)
 const ORDER_RATE_LIMIT_KEY = "caramel_last_order_ts_v1";
 const ORDER_COOLDOWN_MS = 8000;
 
@@ -29,21 +27,25 @@ let receivedOrders = [];
 let isCheckoutSubmitting = false;
 let isSyncingPendingOrders = false;
 const syncingOrderIds = new Set();
+const expandedOrderIds = new Set();
 
-// أيقونات SVG حديثة وخفيفة
 const UI_ICONS = {
-    plus: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`,
-    minus: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line></svg>`,
-    trash: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`,
+    plus: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>`,
+    minus: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"></line></svg>`,
+    trash: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path></svg>`,
     bagAdd: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>`,
-    checkSmall: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
-    bagEmpty: `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>`,
-    checkCircle: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`,
-    clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`,
+    checkSmall: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`,
+    bagEmpty: `<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>`,
+    checkCircle: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>`,
+    clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`,
     sync: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>`,
-    whatsapp: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>`,
-    note: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`,
-    box: `<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>`
+    whatsapp: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>`,
+    note: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>`,
+    box: `<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>`,
+    chevronDown: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>`,
+    packageCheck: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 16l2 2 4-4"></path><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"></path><path d="M3.27 6.96 12 12.01l8.73-5.05"></path><path d="M12 22.08V12"></path></svg>`,
+    user: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`,
+    phone: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>`
 };
 
 function renderCartAddButtonContent(isAdded = false) {
@@ -53,7 +55,6 @@ function renderCartAddButtonContent(isAdded = false) {
     return `<span class="add-cart-icon">${UI_ICONS.bagAdd}</span><span>أضف للسلة</span>`;
 }
 
-// حقن تنسيقات عصرية نظيفة للسلة والطلبات دون تعارض مع الستايل الأساسي
 function injectModernCartStyles() {
     if (typeof document === "undefined") return;
     if (document.getElementById("caramelModernCartStyles")) return;
@@ -66,87 +67,83 @@ function injectModernCartStyles() {
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            padding: 34px 18px;
+            gap: 8px;
+            padding: 30px 16px;
             text-align: center;
             border-radius: 16px;
-            border: 1px dashed rgba(217, 119, 6, 0.35);
-            background: linear-gradient(180deg, rgba(245, 158, 11, 0.06), rgba(255, 255, 255, 0.02));
+            border: 1px dashed rgba(245, 158, 11, 0.35);
+            background: rgba(245, 158, 11, 0.05);
         }
         .caramel-modern-empty-icon {
-            width: 68px;
-            height: 68px;
-            border-radius: 20px;
+            width: 58px;
+            height: 58px;
+            border-radius: 16px;
             display: grid;
             place-items: center;
             background: rgba(245, 158, 11, 0.14);
             color: #f59e0b;
         }
         .caramel-modern-empty-title {
-            font-weight: 700;
-            font-size: 15px;
+            font-weight: 800;
+            font-size: 14.5px;
         }
         .caramel-modern-empty-sub {
-            font-size: 12.5px;
+            font-size: 12px;
             opacity: 0.78;
             max-width: 250px;
             line-height: 1.5;
         }
         .caramel-cart-card {
-            border-radius: 16px !important;
-            border: 1px solid rgba(255, 255, 255, 0.12) !important;
-            background: linear-gradient(145deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02)) !important;
-            padding: 12px !important;
+            border-radius: 15px !important;
+            border: 1px solid rgba(148, 163, 184, 0.22) !important;
+            background: rgba(255, 255, 255, 0.04) !important;
+            padding: 11px 12px !important;
             margin-bottom: 10px !important;
-            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+            transition: border-color 0.18s ease, transform 0.16s ease;
         }
         .caramel-cart-card:hover {
-            border-color: rgba(245, 158, 11, 0.42) !important;
-            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
+            border-color: rgba(245, 158, 11, 0.45) !important;
         }
         .caramel-item-img {
-            width: 64px;
-            height: 64px;
+            width: 58px;
+            height: 58px;
             object-fit: cover;
-            border-radius: 12px;
+            border-radius: 11px;
             flex-shrink: 0;
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(148, 163, 184, 0.2);
         }
         .caramel-qty-group {
             display: inline-flex;
             align-items: center;
-            gap: 5px;
-            background: rgba(0, 0, 0, 0.22);
-            padding: 4px;
-            border-radius: 12px;
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            gap: 4px;
+            background: rgba(15, 23, 42, 0.08);
+            padding: 3px;
+            border-radius: 11px;
+            border: 1px solid rgba(148, 163, 184, 0.2);
         }
         .caramel-icon-btn {
-            width: 28px;
-            height: 28px;
-            border-radius: 9px;
+            width: 27px;
+            height: 27px;
+            border-radius: 8px;
             border: none;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             cursor: pointer;
             transition: all 0.15s ease;
-            background: rgba(255, 255, 255, 0.1);
+            background: rgba(245, 158, 11, 0.14);
             color: inherit;
         }
         .caramel-icon-btn:hover {
-            background: rgba(245, 158, 11, 0.28);
-            color: #fbbf24;
-            transform: scale(1.05);
+            background: rgba(245, 158, 11, 0.26);
+            color: #d97706;
         }
         .caramel-icon-btn.danger {
             background: rgba(239, 68, 68, 0.14);
-            color: #f87171;
-            margin-right: 2px;
+            color: #ef4444;
         }
         .caramel-icon-btn.danger:hover {
-            background: rgba(239, 68, 68, 0.28);
-            color: #fca5a5;
+            background: rgba(239, 68, 68, 0.24);
         }
         .caramel-note-wrap {
             position: relative;
@@ -158,56 +155,107 @@ function injectModernCartStyles() {
             position: absolute;
             right: 10px;
             color: #f59e0b;
-            opacity: 0.85;
             pointer-events: none;
             display: inline-flex;
         }
         .caramel-note-input-modern {
             width: 100%;
-            padding: 7px 32px 7px 10px !important;
+            padding: 7px 30px 7px 10px !important;
             border-radius: 10px !important;
             font-size: 12px !important;
-            background: rgba(0, 0, 0, 0.18) !important;
-            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+            border: 1px solid rgba(148, 163, 184, 0.24) !important;
         }
         .caramel-sync-pill {
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             padding: 3px 8px;
             border-radius: 999px;
-            font-size: 11px;
-            font-weight: 600;
+            font-size: 10.5px;
+            font-weight: 700;
         }
         .caramel-sync-pill.synced {
             background: rgba(16, 185, 129, 0.16);
-            color: #34d399;
+            color: #059669;
         }
         .caramel-sync-pill.syncing {
             background: rgba(59, 130, 246, 0.16);
-            color: #60a5fa;
+            color: #2563eb;
         }
         .caramel-sync-pill.pending {
-            background: rgba(245, 158, 11, 0.16);
-            color: #fbbf24;
+            background: rgba(245, 158, 11, 0.18);
+            color: #d97706;
+        }
+        .caramel-order-accordion-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: transparent;
+            border: none;
+            padding: 0;
+            text-align: right;
+            cursor: pointer;
+            color: inherit;
+        }
+        .caramel-order-chevron {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            background: rgba(245, 158, 11, 0.14);
+            color: #d97706;
+            flex-shrink: 0;
+            transition: transform 0.2s ease;
+        }
+        .caramel-order-accordion-btn[aria-expanded="true"] .caramel-order-chevron {
+            transform: rotate(180deg);
+        }
+        .caramel-order-details-collapse {
+            margin-top: 9px;
+            padding-top: 9px;
+            border-top: 1px dashed rgba(148, 163, 184, 0.28);
+        }
+        .caramel-order-details-collapse.is-collapsed {
+            display: none;
+        }
+        .caramel-order-actions-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 8px;
         }
         .caramel-action-pill-btn {
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            padding: 6px 11px;
+            padding: 6px 10px;
             border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(148, 163, 184, 0.26);
+            background: rgba(255, 255, 255, 0.06);
             color: inherit;
-            font-size: 12px;
-            font-weight: 600;
+            font-size: 11.5px;
+            font-weight: 700;
             cursor: pointer;
-            transition: all 0.16s ease;
+            transition: all 0.15s ease;
         }
         .caramel-action-pill-btn:hover {
-            background: rgba(245, 158, 11, 0.2);
+            background: rgba(245, 158, 11, 0.18);
             border-color: rgba(245, 158, 11, 0.45);
+        }
+        .caramel-action-pill-btn.wa-track {
+            border-color: rgba(37, 211, 102, 0.42);
+            background: rgba(37, 211, 102, 0.14);
+            color: #16a34a;
+        }
+        .caramel-action-pill-btn.receive-btn {
+            border-color: rgba(16, 185, 129, 0.45);
+            background: rgba(16, 185, 129, 0.15);
+            color: #059669;
         }
         .caramel-spin {
             animation: caramelSpinAnim 1s linear infinite;
@@ -263,8 +311,8 @@ function generateSafeOrderId() {
             if (generated) return String(generated);
         }
     } catch (_) {}
-    const rnd = Math.floor(1000 + Math.random() * 9000);
-    return `ORD-${Date.now().toString().slice(-6)}-${rnd}`;
+    const rnd = Math.floor(100000 + Math.random() * 900000);
+    return `CR-${rnd}`;
 }
 
 function computeSafeItemLineTotal(item) {
@@ -386,10 +434,7 @@ if (typeof getSafeWhatsAppNumber !== "function") {
 
 function getOwnerWhatsAppTargetNumber() {
     const configured = normalizeWhatsAppPhone(OWNER_WHATSAPP_NUMBER);
-    if (configured === "201055436305") {
-        return configured;
-    }
-    return "201055436305";
+    return configured || "201055436305";
 }
 
 function getOrdersGoogleSheetsWebhookUrl() {
@@ -659,6 +704,63 @@ function switchCartOrdersTab(tabName) {
     syncCartTabFooterVisibility();
 }
 
+function toggleOrderAccordion(orderId) {
+    const key = String(orderId || "");
+    if (!key) return;
+    if (expandedOrderIds.has(key)) expandedOrderIds.delete(key);
+    else expandedOrderIds.add(key);
+
+    const detailsEl = document.getElementById(`orderDetails_${key}`);
+    const triggerBtn = document.querySelector(`[data-order-toggle="${escapeAttrSafe(key)}"]`);
+    if (detailsEl) {
+        detailsEl.classList.toggle("is-collapsed", !expandedOrderIds.has(key));
+    }
+    if (triggerBtn) {
+        triggerBtn.setAttribute("aria-expanded", String(expandedOrderIds.has(key)));
+    }
+}
+
+function markOrderAsReceived(orderId) {
+    const key = String(orderId || "");
+    if (!key) return;
+
+    const currentActive = [...getSyncedActiveOrders()];
+    const idx = currentActive.findIndex(o => String(o.orderId) === key);
+    if (idx === -1) {
+        showSafeToast("لم يتم العثور على الطلب");
+        return;
+    }
+
+    const [moved] = currentActive.splice(idx, 1);
+    const receivedAtText = new Date().toLocaleString("ar-EG", {
+        hour: "2-digit",
+        minute: "2-digit",
+        day: "numeric",
+        month: "short"
+    });
+
+    const receivedOrder = {
+        ...moved,
+        stage: "received",
+        receivedAtText,
+        updatedAtText: receivedAtText
+    };
+
+    const currentReceived = [...getSyncedReceivedOrders()];
+    currentReceived.unshift(receivedOrder);
+
+    setSyncedActiveOrders(currentActive);
+    setSyncedReceivedOrders(currentReceived);
+    saveActiveOrders();
+    saveReceivedOrders();
+    expandedOrderIds.delete(key);
+
+    renderActiveOrdersSection();
+    renderReceivedOrdersSection();
+    switchCartOrdersTab("received");
+    showSafeToast(`تم نقل الطلب ${key} إلى المستلمة ✓`);
+}
+
 function renderActiveOrdersSection() {
     injectModernCartStyles();
     const orders = getSyncedActiveOrders();
@@ -678,17 +780,19 @@ function renderActiveOrdersSection() {
             <div class="orders-empty caramel-modern-empty">
                 <div class="caramel-modern-empty-icon">${UI_ICONS.box}</div>
                 <div class="caramel-modern-empty-title">لا توجد طلبات قيد التنفيذ</div>
-                <div class="caramel-modern-empty-sub">ستظهر طلباتك المؤكدة هنا مع حالة الإرسال للجدول.</div>
+                <div class="caramel-modern-empty-sub">عند تأكيد طلبك سيظهر هنا برقم الطلب ويمكنك فتح تفاصيله أو متابعة موعد وصوله.</div>
             </div>
         `;
         return;
     }
 
     container.innerHTML = orders.map((order) => {
+        const orderIdStr = String(order.orderId);
+        const isExpanded = expandedOrderIds.has(orderIdStr);
         const items = Array.isArray(order.items) ? order.items : [];
         const totalPieces = items.reduce((s, it) => s + (Math.max(1, Number(it.qty) || 1)), 0);
         const totalAmount = items.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
-        const isSyncing = syncingOrderIds.has(String(order.orderId));
+        const isSyncing = syncingOrderIds.has(orderIdStr);
 
         let syncBadgeHtml = "";
         if (order.syncedToSheet) {
@@ -702,47 +806,75 @@ function renderActiveOrdersSection() {
         const itemsHtml = items.map(it => {
             const qty = Math.max(1, Number(it.qty) || 1);
             const lineTotal = computeSafeItemLineTotal(it);
+            const metaParts = [
+                it.selectedSize ? `مقاس/خيار: ${it.selectedSize}` : "",
+                it.selectedColor ? `لون: ${it.selectedColor}` : "",
+                it.note ? `ملاحظة: ${it.note}` : ""
+            ].filter(Boolean).join(" • ");
+
             return `
-                <div class="order-item-row" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.12);">
-                    <span>${escapeAttrSafe(it.title)} <strong>× ${qty}</strong></span>
-                    <strong>${fmtPrice(lineTotal)} جنيه</strong>
+                <div class="order-item-row" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:7px 0;border-bottom:1px dashed rgba(148,163,184,.22);">
+                    <div>
+                        <div style="font-size:12.5px;font-weight:700;">${escapeAttrSafe(it.title)} <span>× ${qty}</span></div>
+                        ${metaParts ? `<div style="font-size:11px;opacity:.76;margin-top:2px;">${escapeAttrSafe(metaParts)}</div>` : ""}
+                    </div>
+                    <strong style="font-size:12.5px;white-space:nowrap;">${fmtPrice(lineTotal)} جنيه</strong>
                 </div>
             `;
         }).join("");
 
         const retryBtnHtml = !order.syncedToSheet
-            ? `<button type="button" class="caramel-action-pill-btn" onclick="retrySingleOrderSync('${escapeAttrSafe(order.orderId)}')">
+            ? `<button type="button" class="caramel-action-pill-btn" onclick="retrySingleOrderSync('${escapeAttrSafe(orderIdStr)}')">
                 <span class="${isSyncing ? "caramel-spin" : ""}">${UI_ICONS.sync}</span>
-                ${isSyncing ? "جاري الإرسال..." : "إعادة إرسال"}
+                <span>${isSyncing ? "جاري الإرسال..." : "إعادة إرسال للجدول"}</span>
                </button>`
             : "";
 
         return `
-            <div class="order-card caramel-cart-card" data-order-id="${escapeAttrSafe(order.orderId)}">
-                <div class="order-card-header" style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+            <div class="order-card caramel-cart-card" data-order-id="${escapeAttrSafe(orderIdStr)}">
+                <button type="button" class="caramel-order-accordion-btn" data-order-toggle="${escapeAttrSafe(orderIdStr)}" aria-expanded="${String(isExpanded)}" onclick="toggleOrderAccordion('${escapeAttrSafe(orderIdStr)}')">
                     <div>
-                        <strong style="font-size:15px;">طلب #${escapeAttrSafe(order.orderId)}</strong>
-                        <div class="order-meta" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;opacity:.88;margin-top:4px;">
-                            <span>${escapeAttrSafe(order.createdAtText || "")}</span>
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                            <strong style="font-size:14.5px;">طلب #${escapeAttrSafe(orderIdStr)}</strong>
+                            <span style="padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(245,158,11,.18);color:#d97706;">قيد التنفيذ</span>
                             ${syncBadgeHtml}
                         </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;opacity:.8;margin-top:4px;">
+                            <span>${escapeAttrSafe(order.createdAtText || "")}</span>
+                            <span>•</span>
+                            <span>${totalPieces} قطعة</span>
+                            <span>•</span>
+                            <strong style="color:#d97706;">${fmtPrice(totalAmount)} جنيه</strong>
+                        </div>
                     </div>
-                    <span class="order-status-badge" style="padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:700;background:rgba(217,119,6,.18);color:#fbbf24;">قيد التنفيذ</span>
-                </div>
-                <div class="order-customer-info" style="font-size:12.5px;line-height:1.65;margin-bottom:8px;padding:9px 10px;border-radius:11px;background:rgba(0,0,0,.18);">
-                    <div>الاسم: <strong>${escapeAttrSafe(order.customerName || "")}</strong></div>
-                    <div>الهاتف: <strong>${escapeAttrSafe(order.customerPhone || "")}</strong></div>
-                    ${order.customerAddress ? `<div>العنوان: ${escapeAttrSafe(order.customerAddress)}</div>` : ""}
-                </div>
-                <div class="order-items-box" style="margin-bottom:10px;">${itemsHtml}</div>
-                <div class="order-card-footer" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:4px;">
-                    <span>الإجمالي (${totalPieces} قطعة): <strong style="color:#fbbf24;">${fmtPrice(totalAmount)} جنيه</strong></span>
-                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                        ${retryBtnHtml}
-                        <button type="button" class="caramel-action-pill-btn" onclick="sendOrderToWhatsAppById('${escapeAttrSafe(order.orderId)}')">
-                            ${UI_ICONS.whatsapp} واتساب
-                        </button>
+                    <span class="caramel-order-chevron">${UI_ICONS.chevronDown}</span>
+                </button>
+
+                <div class="caramel-order-details-collapse ${isExpanded ? "" : "is-collapsed"}" id="orderDetails_${escapeAttrSafe(orderIdStr)}">
+                    <div class="order-customer-info" style="font-size:12px;line-height:1.7;margin-bottom:8px;padding:8px 10px;border-radius:10px;background:rgba(148,163,184,.1);">
+                        <div style="display:flex;align-items:center;gap:6px;">${UI_ICONS.user} <span>الاسم:</span> <strong>${escapeAttrSafe(order.customerName || "")}</strong></div>
+                        <div style="display:flex;align-items:center;gap:6px;">${UI_ICONS.phone} <span>الهاتف:</span> <strong>${escapeAttrSafe(order.customerPhone || "")}</strong></div>
+                        ${order.customerAddress ? `<div>العنوان: ${escapeAttrSafe(order.customerAddress)}</div>` : ""}
                     </div>
+
+                    <div class="order-items-box" style="margin-bottom:8px;">${itemsHtml}</div>
+
+                    <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding-top:2px;">
+                        <span>الإجمالي الكلي:</span>
+                        <strong style="color:#d97706;font-size:13.5px;">${fmtPrice(totalAmount)} جنيه</strong>
+                    </div>
+                </div>
+
+                <div class="caramel-order-actions-bar">
+                    <button type="button" class="caramel-action-pill-btn wa-track" onclick="sendOrderToWhatsAppById('${escapeAttrSafe(orderIdStr)}')">
+                        ${UI_ICONS.whatsapp}
+                        <span>اعرف وقت وصول طلبك</span>
+                    </button>
+                    <button type="button" class="caramel-action-pill-btn receive-btn" onclick="markOrderAsReceived('${escapeAttrSafe(orderIdStr)}')">
+                        ${UI_ICONS.packageCheck}
+                        <span>استلام الطلب</span>
+                    </button>
+                    ${retryBtnHtml}
                 </div>
             </div>
         `;
@@ -768,7 +900,7 @@ function renderReceivedOrdersSection() {
             <div class="orders-empty caramel-modern-empty">
                 <div class="caramel-modern-empty-icon">${UI_ICONS.checkCircle}</div>
                 <div class="caramel-modern-empty-title">لا توجد طلبات مستلمة بعد</div>
-                <div class="caramel-modern-empty-sub">الطلبات المكتملة والمستلمة ستُعرض هنا.</div>
+                <div class="caramel-modern-empty-sub">الطلبات التي تؤكد استلامها ستظهر هنا في سجل المستلمة.</div>
             </div>
         `;
         return;
@@ -776,14 +908,18 @@ function renderReceivedOrdersSection() {
 
     container.innerHTML = orders.map(order => {
         const items = Array.isArray(order.items) ? order.items : [];
+        const totalPieces = items.reduce((s, it) => s + (Math.max(1, Number(it.qty) || 1)), 0);
         const totalAmount = items.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
         return `
             <div class="order-card received caramel-cart-card">
-                <div class="order-card-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+                <div class="order-card-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
                     <strong>طلب #${escapeAttrSafe(order.orderId)}</strong>
-                    <span class="caramel-sync-pill synced">${UI_ICONS.checkCircle} ${escapeAttrSafe(order.createdAtText || "مكتمل")}</span>
+                    <span class="caramel-sync-pill synced">${UI_ICONS.checkCircle} مستلم (${escapeAttrSafe(order.receivedAtText || order.createdAtText || "مكتمل")})</span>
                 </div>
-                <div>الإجمالي: <strong>${fmtPrice(totalAmount)} جنيه</strong></div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;">
+                    <span>${totalPieces} قطعة</span>
+                    <strong>${fmtPrice(totalAmount)} جنيه</strong>
+                </div>
             </div>
         `;
     }).join("");
@@ -1064,9 +1200,9 @@ function buildWhatsAppOrderMessage({
     });
 
     const parts = [
-        `🛒 *طلب جديد — متجر كارامل*`,
+        `⏱️ *استفسار عن موعد وصول الطلب — متجر كارامل*`,
         `رقم الطلب: *${orderId}*`,
-        createdAtText ? `الوقت: ${createdAtText}` : "",
+        createdAtText ? `وقت الطلب: ${createdAtText}` : "",
         `-------------------`,
         ...lines,
         `-------------------`,
@@ -1084,7 +1220,7 @@ function buildWhatsAppOrderMessage({
 function sendOrderToWhatsAppById(orderId) {
     const curActive = getSyncedActiveOrders();
     const curReceived = getSyncedReceivedOrders();
-    const order = curActive.find(o => o.orderId === orderId) || curReceived.find(o => o.orderId === orderId);
+    const order = curActive.find(o => String(o.orderId) === String(orderId)) || curReceived.find(o => String(o.orderId) === String(orderId));
     if (!order) {
         showSafeToast("تعذر العثور على بيانات الطلب");
         return;
@@ -1223,31 +1359,21 @@ function sendOrderToGoogleSheets(orderOrId) {
 
     const payload = buildOrderSheetPayload(orderData);
     const params = new URLSearchParams();
+    Object.entries(payload).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) {
+            params.set(k, typeof v === "object" ? JSON.stringify(v) : String(v));
+        }
+    });
 
-    params.set("action", String(payload.action || "create_order"));
-    params.set("source", String(payload.source || "caramel_store_pwa"));
-    params.set("orderId", String(payload.orderId || ""));
-    params.set("status", String(payload.status || "confirmed"));
-    params.set("name", String(payload.name || ""));
-    params.set("phone", String(payload.phone || ""));
-    params.set("location", String(payload.location || ""));
-    params.set("details", String(payload.details || ""));
-    params.set("customerName", String(payload.customerName || ""));
-    params.set("customerPhone", String(payload.customerPhone || ""));
-    params.set("customerAddress", String(payload.customerAddress || ""));
-    params.set("locationUrl", String(payload.locationUrl || ""));
-    params.set("totalPieces", String(payload.totalPieces || 0));
-    params.set("totalAmount", String(payload.totalAmount || 0));
-    params.set("merchants", String(payload.merchants || ""));
-    params.set("itemsSummary", String(payload.itemsSummary || ""));
-    params.set("createdAtText", String(payload.createdAtText || ""));
-    params.set("timestamp", String(payload.timestamp || ""));
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
 
     return fetch(webhookUrl, {
         method: "POST",
         mode: "no-cors",
-        cache: "no-cache",
-        keepalive: true,
+        cache: "no-store",
+        credentials: "omit",
+        signal: controller ? controller.signal : undefined,
         headers: {
             "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
         },
@@ -1255,12 +1381,20 @@ function sendOrderToGoogleSheets(orderOrId) {
     })
         .then(() => {
             orderData.syncedToSheet = true;
+            orderData.sheetError = "";
             orderData.lastSyncAt = new Date().toISOString();
             saveActiveOrders();
             return { ok: true, method: "fetch_form_params" };
         })
-        .catch((err) => ({ ok: false, error: String(err?.message || err) }))
+        .catch((err) => {
+            const errMsg = String(err?.message || err || "network_error");
+            orderData.syncedToSheet = false;
+            orderData.sheetError = errMsg;
+            saveActiveOrders();
+            return { ok: false, error: errMsg };
+        })
         .finally(() => {
+            if (timeoutId) clearTimeout(timeoutId);
             if (orderKey) syncingOrderIds.delete(orderKey);
         });
 }
@@ -1404,6 +1538,7 @@ function checkoutOnWhatsApp(event) {
             stage: "confirmed",
             sentAt: Date.now(),
             syncedToSheet: false,
+            sheetError: "",
             customerName,
             customerPhone,
             customerAddress,
@@ -1416,11 +1551,7 @@ function checkoutOnWhatsApp(event) {
         setSyncedActiveOrders(curActive);
         saveActiveOrders();
 
-        const expandedSet = readGlobalState("expandedOrderIds", null);
-        if (expandedSet && typeof expandedSet.add === "function") {
-            expandedSet.add(orderId);
-            writeGlobalState("expandedOrderIds", expandedSet);
-        }
+        expandedOrderIds.add(String(orderId));
 
         clearCartStateCompletely();
         switchCartOrdersTab("pending");
@@ -1429,20 +1560,18 @@ function checkoutOnWhatsApp(event) {
         showSafeToast(`تم تسجيل الطلب ${orderId} في قيد التنفيذ — جاري الإرسال للجدول...`);
 
         sendOrderToGoogleSheets(newActiveOrder).then((sheetResult) => {
+            renderActiveOrdersSection();
             if (sheetResult && sheetResult.ok) {
-                renderActiveOrdersSection();
                 showSafeToast(`تم إرسال الطلب ${orderId} إلى الجدول بنجاح ✓`);
             } else {
-                renderActiveOrdersSection();
-                showSafeToast(`الطلب ${orderId} محفوظ في قيد التنفيذ — تحقق من اتصال الإنترنت أو إعدادات السكربت`);
+                showSafeToast(`الطلب ${orderId} محفوظ في قيد التنفيذ — سنعيد محاولة الإرسال للجدول`);
             }
-            retryUnsyncedActiveOrders({ silent: true });
         }).catch((err) => {
             console.error("[Sheet Send Error]:", err);
         });
     } catch (err) {
         console.error("[Checkout Error]:", err);
-        showSafeToast("حدث خطأ أثناء تأكيد الطلب — راجع Console");
+        showSafeToast("حدث خطأ أثناء تأكيد الطلب");
     } finally {
         setTimeout(() => {
             isCheckoutSubmitting = false;
