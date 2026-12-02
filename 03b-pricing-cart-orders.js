@@ -489,10 +489,11 @@ function sendOrderNotificationEmail(orderData, statusLabel, cancelReason = "لا
         });
 
     return sdkPromise
-        .then(() => ({ ok: true }))
+        .then((res) => ({ ok: true, response: res }))
         .catch((err) => {
-            console.warn("[EmailJS Order Notify]:", err);
-            return { ok: false, error: String(err?.message || err || "emailjs_error") };
+            const detailedErr = err?.text || err?.message || (typeof err === "string" ? err : JSON.stringify(err)) || "emailjs_error";
+            console.error("[EmailJS Order Notify Error]:", err, "Details:", detailedErr);
+            return { ok: false, error: String(detailedErr) };
         });
 }
 
@@ -1628,7 +1629,7 @@ function copyOrderSummaryText() {
 
 function sendOrderToGoogleSheets(orderOrId) {
     const orderData = (typeof orderOrId === "string")
-        ? getSyncedActiveOrders().find(o => String(o.orderId) === String(orderOrId))
+        ? getSyncedActiveOrders().find(o => String(o.orderId) === String(orderId))
         : orderOrId;
 
     const webhookUrl = getOrdersGoogleSheetsWebhookUrl();
@@ -1734,11 +1735,13 @@ async function retrySingleOrderSync(orderId) {
     renderActiveOrdersSection();
 
     let emailOk = Boolean(order.emailSent);
+    let emailErr = "";
     if (!emailOk) {
         const emailRes = await sendOrderNotificationEmail(order, "طلب جديد", "لا يوجد");
         emailOk = Boolean(emailRes && emailRes.ok);
+        emailErr = emailOk ? "" : String(emailRes?.error || "email_error");
         order.emailSent = emailOk;
-        order.emailError = emailOk ? "" : String(emailRes?.error || "email_error");
+        order.emailError = emailErr;
         saveActiveOrders();
     }
 
@@ -1749,9 +1752,9 @@ async function retrySingleOrderSync(orderId) {
     if (emailOk) {
         showSafeToast(`تم إرسال الطلب ${order.orderId} بنجاح ✓`);
     } else if (sheetRes && sheetRes.ok) {
-        showSafeToast(`تم تحديث الجدول للطلب ${order.orderId} — ولم يصل الإيميل بعد`);
+        showSafeToast(`تم تحديث الجدول — فشل الإيميل: ${emailErr || "تحقق من الكونسول"}`);
     } else {
-        showSafeToast(`لم يصل الطلب ${order.orderId} بعد — تحقق من الاتصال`);
+        showSafeToast(`فشل الإرسال للطلب ${order.orderId}: ${emailErr || "تحقق من الاتصال"}`);
     }
 }
 
@@ -1921,10 +1924,11 @@ function checkoutOnWhatsApp(event) {
                 return res;
             })
             .catch((err) => {
+                const msg = String(err?.text || err?.message || err || "email_error");
                 newActiveOrder.emailSent = false;
-                newActiveOrder.emailError = String(err?.message || err || "email_error");
+                newActiveOrder.emailError = msg;
                 saveActiveOrders();
-                return { ok: false, error: newActiveOrder.emailError };
+                return { ok: false, error: msg };
             });
 
         const sheetPromise = sendOrderToGoogleSheets(newActiveOrder).catch((err) => {
@@ -1938,7 +1942,8 @@ function checkoutOnWhatsApp(event) {
             if (emailResult && emailResult.ok) {
                 showSafeToast(`تم إرسال الطلب ${orderId} بنجاح ✓`);
             } else {
-                showSafeToast(`لم يصل إيميل الطلب ${orderId} بعد — النقطة حمراء وسنعيد المحاولة`);
+                const reason = emailResult?.error ? ` (${emailResult.error})` : "";
+                showSafeToast(`لم يصل إيميل الطلب ${orderId}${reason}`);
             }
         });
     } catch (err) {
