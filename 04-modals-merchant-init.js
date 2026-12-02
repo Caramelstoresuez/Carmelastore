@@ -217,94 +217,7 @@ function submitBecomeMerchantForm(event) {
 // 2. SERVICE INFO & CONFIRMATION MODALS
 // ============================================================================
 
-const SERVICE_INFO_MAP = {
-    payment: {
-        title: "طرق الدفع المتاحة",
-        html: `
-            <ul style="margin:0;padding-right:18px;font-size:14px;line-height:1.8;">
-                <li><strong>الدفع عند الاستلام (كاش):</strong> متاح لجميع الطلبات داخل السويس بعد معاينة الأوردر.</li>
-                <li><strong>فودافون كاش / إنستا باي (InstaPay):</strong> متاح للدفع المسبق أو لتأكيد الطلبات الخاصة والهدايا.</li>
-                <li>لا توجد أي رسوم خفية — الإجمالي الظاهر في السلة هو المبلغ النهائي للمنتجات.</li>
-            </ul>
-        `
-    },
-    delivery: {
-        title: "سياسة الشحن والتوصيل",
-        html: `
-            <ul style="margin:0;padding-right:18px;font-size:14px;line-height:1.8;">
-                <li><strong>توصيل سريع داخل السويس:</strong> خلال 24 إلى 48 ساعة حسب المنطقة.</li>
-                <li>يتم التواصل معك هاتفياً أو عبر واتساب قبل تحرك المندوب لتأكيد الموعد المناسب.</li>
-                <li>إمكانية تجميع أكثر من منتج من تجار مختلفين في شحنة واحدة لتوفير مصاريف الشحن.</li>
-            </ul>
-        `
-    },
-    return: {
-        title: "سياسة الاستبدال والاسترجاع",
-        html: `
-            <ul style="margin:0;padding-right:18px;font-size:14px;line-height:1.8;">
-                <li><strong>حق المعاينة عند الاستلام:</strong> يمكنك فحص المنتج والتأكد من مطابقته للمواصفات قبل الدفع.</li>
-                <li><strong>الاستبدال والاسترجاع:</strong> متاح خلال 3 أيام من الاستلام بشرط أن يكون المنتج بحالته الأصلية وغلافه.</li>
-                <li>العطور ومستحضرات التجميل المفتوحة والهدايا المنفذة بالاسم لا تُسترجع إلا في حالة وجود عيب تصنيع.</li>
-            </ul>
-        `
-    }
-};
 
-function openServiceInfoModal(kind) {
-    const modal = document.getElementById("serviceInfoModal");
-    const titleEl = document.getElementById("serviceInfoModalTitle");
-    const bodyEl = document.getElementById("serviceInfoModalBody");
-    const info = SERVICE_INFO_MAP[kind] || SERVICE_INFO_MAP.payment;
-    if (!modal || !titleEl || !bodyEl) return;
-
-    titleEl.textContent = info.title;
-    bodyEl.innerHTML = info.html;
-    modal.classList.add("open");
-    if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
-    if (typeof pushOverlayState === "function") pushOverlayState("serviceInfo");
-}
-
-function closeServiceInfoModal(fromPopState = false) {
-    const modal = document.getElementById("serviceInfoModal");
-    if (modal) modal.classList.remove("open");
-    if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
-    if (!fromPopState && typeof removeOverlayState === "function") removeOverlayState("serviceInfo");
-}
-
-let pendingConfirmCallback = null;
-
-function openConfirmModal(title, message, onConfirm, okLabel = "تأكيد") {
-    const modal = document.getElementById("confirmActionModal");
-    const titleEl = document.getElementById("confirmModalTitle");
-    const msgEl = document.getElementById("confirmModalMessage");
-    const okBtn = document.getElementById("confirmModalOkBtn");
-    if (!modal) {
-        if (typeof onConfirm === "function") onConfirm();
-        return;
-    }
-    if (titleEl) titleEl.textContent = title || "تأكيد العملية";
-    if (msgEl) msgEl.textContent = message || "";
-    if (okBtn) okBtn.textContent = okLabel || "تأكيد";
-    pendingConfirmCallback = typeof onConfirm === "function" ? onConfirm : null;
-
-    modal.classList.add("open");
-    if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
-    if (typeof pushOverlayState === "function") pushOverlayState("confirm");
-}
-
-function closeConfirmModal(fromPopState = false, clearCallback = true) {
-    const modal = document.getElementById("confirmActionModal");
-    if (modal) modal.classList.remove("open");
-    if (clearCallback) pendingConfirmCallback = null;
-    if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
-    if (!fromPopState && typeof removeOverlayState === "function") removeOverlayState("confirm");
-}
-
-function executeConfirmedAction() {
-    const cb = pendingConfirmCallback;
-    closeConfirmModal(false, true);
-    if (typeof cb === "function") cb();
-}
 
 // ============================================================================
 // 3. CUSTOMER GEOLOCATION (GPS) IN CART
@@ -447,8 +360,8 @@ async function initCaramelStoreApp() {
             if (cfg && typeof applyStoreConfig === "function") await runSafeStep(() => applyStoreConfig(cfg));
         }
 
-        if (typeof loadAllCatalogProducts === "function") {
-            await runSafeStep(() => loadAllCatalogProducts());
+        if (typeof loadMerchantProductsFromJson === "function") {
+            await runSafeStep(() => loadMerchantProductsFromJson(false));
         }
 
         if (typeof rebuildSearchIndex === "function") await runSafeStep(() => rebuildSearchIndex());
