@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>متجر كارامل - Caramel Store</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>متجر كارامل - Caramel Store | كل قطعة وليها دور</title>
 <meta name="description" content="متجر كارامل - تسوق منتجات متنوعة وعروض مميزة بسهولة عبر واتساب">
 <meta name="theme-color" content="#14110f">
 
@@ -24,13 +24,13 @@
 <meta name="twitter:description" content="متجر كارامل - تسوق منتجات متنوعة وعروض مميزة بسهولة عبر واتساب">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/Caramelstoresuez/Carmelastore/main/compressed_1795766509611.jpeg">
 
-<link rel="icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261202-02">
-<link rel="shortcut icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261202-02">
-<link rel="apple-touch-icon" href="./compressed_1795766509611.jpeg?v=v20261202-02">
-<link rel="manifest" href="./manifest.json?v=v20261202-02">
+<link rel="icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261202-01">
+<link rel="shortcut icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261202-01">
+<link rel="apple-touch-icon" href="./compressed_1795766509611.jpeg?v=v20261202-01">
+<link rel="manifest" href="./manifest.json?v=v20261202-01">
 <script>
 (function() {
-    var v = "v20261202-02";
+    var v = Date.now();
     document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach(function(el) {
         var base = el.getAttribute("href").split("?")[0];
         el.setAttribute("href", base + "?v=" + v);
@@ -50,36 +50,40 @@
     } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="./style.css?v=v20261202-02">
+<link rel="stylesheet" href="./style.css?v=v20261202-01">
+<style>
+.caramel-logo-mark {
+    object-fit: cover;
+    border-radius: 50%;
+    filter: contrast(1.04) saturate(1.06);
+}
+.splash-logo-ring .caramel-logo-mark {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+</style>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
-(function() {
-  var appId = "YOUR-ONESIGNAL-APP-ID";
-  var safariId = "YOUR-SAFARI-WEB-ID-IF-ANY";
-  if (!appId || appId.indexOf("YOUR-") === 0) {
-    window.__caramelOneSignalUnconfigured = true;
-    return;
-  }
-  var s = document.createElement("script");
-  s.src = "https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js";
-  s.defer = true;
-  document.head.appendChild(s);
   window.OneSignalDeferred = window.OneSignalDeferred || [];
   OneSignalDeferred.push(async function(OneSignal) {
-    var cfg = {
-      appId: appId,
-      notifyButton: { enable: false },
-      serviceWorkerParam: { scope: "/Carmelastore/" },
-      serviceWorkerPath: "/Carmelastore/OneSignalSDKWorker.js"
-    };
-    if (safariId && safariId.indexOf("YOUR-") !== 0) {
-      cfg.safari_web_id = safariId;
-    }
-    await OneSignal.init(cfg);
+    try {
+      await OneSignal.init({
+        appId: "YOUR-ONESIGNAL-APP-ID",
+        safari_web_id: "YOUR-SAFARI-WEB-ID-IF-ANY",
+        notifyButton: {
+          enable: false,
+        },
+        serviceWorkerParam: { scope: "/Carmelastore/" },
+        serviceWorkerPath: "/Carmelastore/OneSignalSDKWorker.js"
+      });
+    } catch (err) {}
   });
-})();
 </script>
 </head>
 <body>
+
+<a href="#productsGrid" class="skip-to-content">تخطي إلى المنتجات</a>
 
 <div class="scroll-progress-track" aria-hidden="true">
     <div class="scroll-progress-fill" id="scrollProgressFill"></div>
@@ -89,12 +93,12 @@
 <div class="caramel-splash-screen" id="caramelSplashScreen" aria-label="جاري تحميل متجر كارامل">
     <div class="splash-logo-stage">
         <div class="splash-logo-ring">
-            <img src="./compressed_1795766509611.jpeg?v=v20261202-02" data-brand-logo="1" class="caramel-logo-mark" alt="لوجو متجر كارامل">
+            <img src="./compressed_1795766509611.jpeg?v=v20261202-01" data-brand-logo="1" class="caramel-logo-mark" alt="لوجو متجر كارامل" width="96" height="96" decoding="async">
         </div>
     </div>
     <div class="splash-brand-name">CARAMEL STORE</div>
     <div class="splash-slogan-slot">
-        <div class="splash-sub-rect descend-in" id="caramelSplashSubRect">
+        <div class="splash-sub-rect" id="caramelSplashSubRect">
             <span class="splash-typed-text" id="caramelSplashTypedText">كل قطعة وليها دور</span>
         </div>
     </div>
@@ -104,17 +108,17 @@
 <header class="top-app-bar">
     <div class="top-brand-row">
         <div class="header-left-slot">
-            <button type="button" class="icon-circle-btn" id="headerSearchToggleBtn" onclick="toggleHeaderSearchBar()" aria-label="بحث في المتجر">
+            <button type="button" class="icon-circle-btn" id="headerSearchToggleBtn" onclick="toggleHeaderSearchBar()" aria-label="بحث في المتجر" aria-expanded="false" aria-controls="collapsibleSearchWrap">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
             </button>
-            <button type="button" class="icon-circle-btn fav-header-btn" id="headerFavFilterBtn" onclick="toggleFavoritesFilter()" aria-label="المفضلة">
+            <button type="button" class="icon-circle-btn fav-header-btn" id="headerFavFilterBtn" onclick="toggleFavoritesFilter()" aria-label="المفضلة" aria-pressed="false">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
                 <span class="fav-header-badge" id="headerFavCount">0</span>
             </button>
         </div>
 
         <button type="button" class="logo-pill" onclick="resetHomeFresh()" aria-label="متجر كارامل - الرئيسية">
-            <img src="./compressed_1795766509611.jpeg?v=v20261202-02" data-brand-logo="1" alt="لوجو متجر كارامل" class="header-brand-img caramel-logo-mark">
+            <img src="./compressed_1795766509611.jpeg?v=v20261202-01" data-brand-logo="1" alt="لوجو متجر كارامل" class="header-brand-img caramel-logo-mark" width="34" height="34" decoding="async">
             <div class="logo-text-group">
                 <div class="logo">CARAMEL STORE</div>
                 <div class="logo-sub">كل قطعة وليها دور</div>
@@ -134,7 +138,7 @@
 
     <div class="collapsible-search-wrap" id="collapsibleSearchWrap">
         <div class="app-search-bar">
-            <input type="text" id="homeSearchInput" oninput="handleSearchInput()" onkeydown="handleSearchKeyDown(event)" placeholder="ابحث عن منتج، تاجر، عطر، هاند ميد..." autocomplete="off">
+            <input type="search" id="homeSearchInput" oninput="handleSearchInput()" onkeydown="handleSearchKeyDown(event)" placeholder="ابحث عن منتج، تاجر، عطر، هاند ميد..." autocomplete="off" aria-label="حقل البحث عن المنتجات والتجار">
             <button type="button" class="search-cancel-btn" id="searchCancelBtn" onclick="cancelSearchMode(event)">مسح</button>
             <button type="button" class="app-search-submit-btn" onclick="performSearchRender(); scrollToProductsTop();" aria-label="تنفيذ البحث">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
@@ -193,12 +197,12 @@
 
         <div class="promo-actions-pair">
             <button type="button" class="promo-special-link merchant-pulse-btn" onclick="openBecomeMerchantModal()">كن تاجر</button>
-            <a href="https://wa.me/201055436305?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D8%AF%D8%B9%D9%85%20%D9%85%D8%AA%D8%AC%D8%B1%20%D9%83%D8%A7%D8%B1%D8%A7%D9%85%D9%84" class="promo-cs-link" target="_blank" rel="noopener noreferrer" onclick="if(typeof launchWhatsAppTarget==='function'){event.preventDefault();launchWhatsAppTarget(this.href);}">خدمة العملاء</a>
+            <a href="https://wa.me/201055436305?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D8%AF%D8%B9%D9%85%20%D9%85%D8%AA%D8%AC%D8%B1%20%D9%83%D8%A7%D8%B1%D8%A7%D9%85%D9%84" class="promo-cs-link" target="_blank" rel="noopener noreferrer" onclick="event.preventDefault(); launchWhatsAppTarget(this.href);">خدمة العملاء</a>
         </div>
     </section>
 
     <!-- Append Mode Banner -->
-    <div class="append-mode-banner is-hidden" id="appendOrderBanner">
+    <div class="append-mode-banner is-hidden" id="appendOrderBanner" role="status" aria-live="polite">
         <span id="appendOrderBannerText"></span>
         <div class="append-mode-actions">
             <button type="button" class="append-open-cart-btn" onclick="openCart()">عرض الطلب</button>
@@ -208,7 +212,7 @@
 
     <!-- Dual Spotlight Boxes -->
     <section class="dual-spotlight-row" aria-label="مختارات وأسعار مميزة">
-        <div class="spotlight-box" onmouseenter="if(typeof setMotionPaused==='function')setMotionPaused('trends',true)" onmouseleave="if(typeof setMotionPaused==='function')setMotionPaused('trends',false)" ontouchstart="if(typeof setMotionPaused==='function')setMotionPaused('trends',true)">
+        <div class="spotlight-box" onmouseenter="setMotionPaused('trends', true)" onmouseleave="setMotionPaused('trends', false)" ontouchstart="setMotionPaused('trends', true)">
             <div class="spotlight-box-header">
                 <div class="spotlight-box-title">
                     <span class="spotlight-title-dot"></span>
@@ -218,7 +222,7 @@
             <div id="trendsSpotlightGrid"></div>
         </div>
 
-        <div class="spotlight-box" onmouseenter="if(typeof setMotionPaused==='function')setMotionPaused('deals',true)" onmouseleave="if(typeof setMotionPaused==='function')setMotionPaused('deals',false)" ontouchstart="if(typeof setMotionPaused==='function')setMotionPaused('deals',true)">
+        <div class="spotlight-box" onmouseenter="setMotionPaused('deals', true)" onmouseleave="setMotionPaused('deals', false)" ontouchstart="setMotionPaused('deals', true)">
             <div class="spotlight-box-header">
                 <div class="spotlight-box-title">
                     <span class="spotlight-title-dot"></span>
@@ -231,7 +235,7 @@
 
     <!-- Feed Controls -->
     <div class="feed-controls-row">
-        <div class="feed-filter-pills" id="feedFilterPills">
+        <div class="feed-filter-pills" id="feedFilterPills" role="group" aria-label="تصفية المنتجات">
             <button type="button" class="feed-pill-btn active" data-mode="for-you" onclick="setFeedMode('for-you', this)">من أجلك</button>
             <button type="button" class="feed-pill-btn" data-mode="new" onclick="setFeedMode('new', this)">مدخلات جديدة</button>
             <button type="button" class="feed-pill-btn" data-mode="deals" onclick="setFeedMode('deals', this)">أسعار اقتصادية</button>
@@ -244,22 +248,20 @@
     </div>
 
     <!-- Search Results Summary -->
-    <div class="search-results-summary-bar" id="searchResultsSummaryBar">
+    <div class="search-results-summary-bar" id="searchResultsSummaryBar" role="status" aria-live="polite">
         <span id="searchResultsSummaryText"></span>
         <button type="button" class="search-clear-inline-btn" onclick="cancelSearchMode()">إلغاء البحث</button>
     </div>
 
     <!-- Featured Merchant Storefront Banner -->
     <section class="merchant-storefront-banner" id="activeMerchantBanner" aria-live="polite">
-        <div class="merchant-hero-row">
-            <div class="merchant-identity-wrap">
+        <div class="merchant-banner-top">
+            <div class="merchant-banner-identity">
+                <img id="merchantBannerLogo" src="" alt="" class="merchant-banner-logo is-hidden">
                 <div class="merchant-avatar-badge" id="merchantAvatarInitial" aria-hidden="true">ت</div>
-                <div class="merchant-banner-meta">
-                    <div class="merchant-title-row">
-                        <h2 class="merchant-banner-name" id="merchantBannerName"></h2>
-                        <span class="merchant-store-badge" id="merchantStoreBadge">متجر معتمد</span>
-                    </div>
-                    <p class="merchant-store-bio is-hidden" id="merchantStoreBio"></p>
+                <div>
+                    <div class="merchant-banner-eyebrow">صفحة التاجر الرسمية في كارامل</div>
+                    <h2 class="merchant-banner-name" id="merchantBannerName"></h2>
                     <div class="merchant-banner-meta" id="merchantBannerCount"></div>
                 </div>
             </div>
@@ -278,7 +280,7 @@
     </div>
 
     <!-- Products Grid -->
-    <section class="products-grid" id="productsGrid"></section>
+    <section class="products-grid" id="productsGrid" aria-live="polite"></section>
 
     <!-- Continuation Section -->
     <div id="continuationAfterRecommendations"></div>
@@ -300,19 +302,19 @@
 
 <!-- Bottom Navigation Bar -->
 <nav class="bottom-nav-bar" aria-label="التنقل السفلي">
-    <button type="button" class="bottom-nav-btn active" id="navHomeBtn" onclick="if(typeof pulseBottomNavButton==='function')pulseBottomNavButton('navHomeBtn'); resetHomeFresh();">
+    <button type="button" class="bottom-nav-btn active" id="navHomeBtn" onclick="pulseBottomNavButton('navHomeBtn'); resetHomeFresh();">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
         <span>الرئيسية</span>
     </button>
-    <button type="button" class="bottom-nav-btn" id="navMerchantsBtn" onclick="if(typeof pulseBottomNavButton==='function')pulseBottomNavButton('navMerchantsBtn'); openMerchantsDrawer();">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l1-5h16l1 5"></path><path d="M5 9v11h14V9"></path><path d="M9 20v-6h6v6"></path></svg>
-        <span>التجار</span>
+    <button type="button" class="bottom-nav-btn" id="navCatsBtn" onclick="pulseBottomNavButton('navCatsBtn'); openCategoriesDrawer();">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        <span>الأقسام</span>
     </button>
-    <button type="button" class="bottom-nav-btn" id="navSearchBtn" onclick="if(typeof pulseBottomNavButton==='function')pulseBottomNavButton('navSearchBtn'); openGlobalSearchBar();">
+    <button type="button" class="bottom-nav-btn" id="navSearchBtn" onclick="pulseBottomNavButton('navSearchBtn'); openGlobalSearchBar();">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
         <span>البحث</span>
     </button>
-    <button type="button" class="bottom-nav-btn" id="navCartBtn" onclick="if(typeof pulseBottomNavButton==='function')pulseBottomNavButton('navCartBtn'); openCart();">
+    <button type="button" class="bottom-nav-btn" id="navCartBtn" onclick="pulseBottomNavButton('navCartBtn'); openCart();">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="21" r="1"></circle><circle cx="20" cy="21" r="1"></circle><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path></svg>
         <span>المشتريات</span>
         <span class="bottom-cart-badge" id="bottomCartCount">0</span>
@@ -321,10 +323,10 @@
 
 <!-- Drawers Backdrops -->
 <div class="drawer-backdrop" id="cartBackdrop" onclick="closeCart()"></div>
-<div class="drawer-backdrop" id="catsBackdrop" onclick="closeCategoriesDrawer(); closeMerchantsDrawer();"></div>
+<div class="drawer-backdrop" id="catsBackdrop" onclick="closeCategoriesDrawer()"></div>
 
 <!-- Cart & Orders Drawer -->
-<aside class="cart-drawer" id="cartDrawer" aria-label="سلة المشتريات والطلبات">
+<aside class="cart-drawer" id="cartDrawer" aria-label="سلة المشتريات والطلبات" aria-modal="true" role="dialog">
     <div class="drawer-header">
         <h3>المشتريات والطلبات</h3>
         <div class="drawer-header-actions">
@@ -333,16 +335,16 @@
         </div>
     </div>
 
-    <div class="cart-tabs-bar">
-        <button type="button" class="cart-tab-btn active" id="tabBtnCurrentCart" onclick="switchCartOrdersTab('cart')">
+    <div class="cart-tabs-bar" role="tablist" aria-label="تبويبات السلة والطلبات">
+        <button type="button" class="cart-tab-btn active" id="tabBtnCurrentCart" role="tab" aria-selected="true" onclick="switchCartOrdersTab('cart')">
             <span>السلة</span>
             <span class="cart-tab-badge" id="currentCartCountBadge">0</span>
         </button>
-        <button type="button" class="cart-tab-btn" id="tabBtnPendingOrders" onclick="switchCartOrdersTab('pending')">
+        <button type="button" class="cart-tab-btn" id="tabBtnPendingOrders" role="tab" aria-selected="false" onclick="switchCartOrdersTab('pending')">
             <span>قيد التنفيذ</span>
             <span class="cart-tab-badge" id="activeOrdersCountBadge">0</span>
         </button>
-        <button type="button" class="cart-tab-btn" id="tabBtnReceivedOrders" onclick="switchCartOrdersTab('received')">
+        <button type="button" class="cart-tab-btn" id="tabBtnReceivedOrders" role="tab" aria-selected="false" onclick="switchCartOrdersTab('received')">
             <span>المستلمة</span>
             <span class="cart-tab-badge" id="receivedOrdersCountBadge">0</span>
         </button>
@@ -423,7 +425,7 @@
 </aside>
 
 <!-- Categories Drawer -->
-<aside class="cats-drawer" id="catsDrawer" aria-label="أقسام المتجر">
+<aside class="cats-drawer" id="catsDrawer" aria-label="أقسام المتجر" aria-modal="true" role="dialog">
     <div class="drawer-header">
         <h3>أقسام المتجر</h3>
         <button type="button" class="close-drawer-btn" onclick="closeCategoriesDrawer()" aria-label="إغلاق">✕</button>
@@ -431,22 +433,13 @@
     <div class="cats-drawer-body" id="sideCategoriesList"></div>
 </aside>
 
-<!-- Merchants Drawer -->
-<aside class="cats-drawer" id="merchantsDrawer" aria-label="تجار المتجر">
-    <div class="drawer-header">
-        <h3>تجار المتجر</h3>
-        <button type="button" class="close-drawer-btn" onclick="closeMerchantsDrawer()" aria-label="إغلاق">✕</button>
-    </div>
-    <div class="cats-drawer-body" id="sideMerchantsList"></div>
-</aside>
-
 <!-- Image & Product Preview Modal -->
 <div class="image-modal" id="imageModal" onclick="if(event.target===this) closeImageModal()">
-    <div class="product-preview-card" role="dialog" aria-modal="true">
+    <div class="product-preview-card" role="dialog" aria-modal="true" aria-labelledby="previewProductTitle">
         <button type="button" class="close-modal-btn" onclick="closeImageModal()" aria-label="إغلاق">✕</button>
         <div class="preview-top-media">
             <button type="button" class="preview-nav-btn prev is-hidden" id="previewPrevBtn" onclick="stepPreviewImage(-1, event)" aria-label="الصورة السابقة">›</button>
-            <img id="modalImagePreview" src="" alt="معاينة المنتج" onerror="if(typeof handleProductImageError==='function')handleProductImageError(this, this.getAttribute('data-product-id'))">
+            <img id="modalImagePreview" src="" alt="معاينة المنتج" onerror="handleProductImageError(this, this.getAttribute('data-product-id'))">
             <button type="button" class="preview-nav-btn next is-hidden" id="previewNextBtn" onclick="stepPreviewImage(1, event)" aria-label="الصورة التالية">‹</button>
         </div>
         <div class="preview-thumbs-row is-hidden" id="previewThumbsRow"></div>
@@ -471,7 +464,7 @@
             </div>
             <div class="preview-actions-row">
                 <button type="button" class="preview-add-btn" id="previewAddToCartBtn">أضف للسلة الجارية</button>
-                <a href="https://wa.me/201055436305" class="preview-wa-btn" id="previewWhatsAppBtn" target="_blank" rel="noopener noreferrer" onclick="if(typeof launchWhatsAppTarget==='function'){event.preventDefault();launchWhatsAppTarget(this.href);}">تأكيد الطلب</a>
+                <button type="button" class="preview-wa-btn" id="previewWhatsAppBtn">تأكيد الطلب</button>
             </div>
         </div>
     </div>
@@ -479,7 +472,7 @@
 
 <!-- Product Option Modal -->
 <div class="image-modal" id="productOptionModal" onclick="if(event.target===this) closeProductOptionModal()">
-    <div class="option-modal-card" role="dialog" aria-modal="true">
+    <div class="option-modal-card" role="dialog" aria-modal="true" aria-labelledby="optionModalTitle">
         <button type="button" class="close-modal-btn" onclick="closeProductOptionModal()" aria-label="إغلاق">✕</button>
         <div class="option-modal-header">
             <img id="optionModalImg" src="" alt="" class="option-modal-img">
@@ -503,9 +496,9 @@
         <div class="option-qty-row">
             <span class="option-group-label no-margin">الكمية:</span>
             <div class="option-qty-controls">
-                <button type="button" class="option-qty-btn" onclick="changeModalQty(1)">+</button>
+                <button type="button" class="option-qty-btn" onclick="changeModalQty(1)" aria-label="زيادة الكمية">+</button>
                 <span class="option-qty-val" id="optionModalQtyVal">1</span>
-                <button type="button" class="option-qty-btn" onclick="changeModalQty(-1)">-</button>
+                <button type="button" class="option-qty-btn" onclick="changeModalQty(-1)" aria-label="إنقاص الكمية">-</button>
             </div>
         </div>
 
@@ -520,7 +513,7 @@
 
 <!-- Service Info Modal -->
 <div class="image-modal" id="serviceInfoModal" onclick="if(event.target===this) closeServiceInfoModal()">
-    <div class="service-info-modal-card" role="dialog" aria-modal="true">
+    <div class="service-info-modal-card" role="dialog" aria-modal="true" aria-labelledby="serviceInfoModalTitle">
         <button type="button" class="close-modal-btn" onclick="closeServiceInfoModal()" aria-label="إغلاق">✕</button>
         <div class="service-info-modal-title" id="serviceInfoModalTitle"></div>
         <div id="serviceInfoModalBody"></div>
@@ -529,7 +522,7 @@
 
 <!-- Confirm Modal -->
 <div class="image-modal" id="confirmActionModal" onclick="if(event.target===this) closeConfirmModal(false, true)">
-    <div class="confirm-modal-card" role="dialog" aria-modal="true">
+    <div class="confirm-modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
         <div class="confirm-modal-title" id="confirmModalTitle">تأكيد العملية</div>
         <div class="confirm-modal-message" id="confirmModalMessage"></div>
         <div class="confirm-modal-actions">
@@ -549,9 +542,9 @@
         </div>
 
         <div class="merchant-hub-tabs" role="tablist" aria-label="أقسام بوابة التجار">
-            <button type="button" class="merchant-hub-tab active" data-m-tab="policies" onclick="switchMerchantHubTab('policies', this)">العمولات والرسوم</button>
-            <button type="button" class="merchant-hub-tab" data-m-tab="calculator" onclick="switchMerchantHubTab('calculator', this)">حاسبة الربح</button>
-            <button type="button" class="merchant-hub-tab" data-m-tab="join" onclick="switchMerchantHubTab('join', this)">البيانات والانضمام</button>
+            <button type="button" class="merchant-hub-tab active" role="tab" aria-selected="true" data-m-tab="policies" onclick="switchMerchantHubTab('policies', this)">العمولات والرسوم</button>
+            <button type="button" class="merchant-hub-tab" role="tab" aria-selected="false" data-m-tab="calculator" onclick="switchMerchantHubTab('calculator', this)">حاسبة الربح</button>
+            <button type="button" class="merchant-hub-tab" role="tab" aria-selected="false" data-m-tab="join" onclick="switchMerchantHubTab('join', this)">البيانات والانضمام</button>
         </div>
 
         <div class="merchant-hub-body">
@@ -696,11 +689,12 @@ function syncSupportWhatsAppLinks() {
     });
 }
 </script>
-<script src="./01-config-theme-whatsapp_2.js?v=v20261202-02"></script>
-<script src="./02-catalog-search-ranking_2.js?v=v20261202-02"></script>
-<script src="./03a-feed-search-catalog.js?v=v20261202-02"></script>
-<script src="./03b-pricing-cart-orders.js?v=v20261202-02"></script>
-<script src="./03c-modals-navigation-push-sync.js?v=v20261202-02"></script>
-<script src="./04-modals-merchant-init.js?v=v20261202-02"></script>
+<script src="./01-config-theme-whatsapp.js?v=v20261202-01" defer></script>
+<script src="./02-catalog-search-ranking.js?v=v20261202-01" defer></script>
+<script src="./03a-feed-search-catalog.js?v=v20261202-01" defer></script>
+<script src="./03b-pricing-cart-orders.js?v=v20261202-01" defer></script>
+<script src="./03c-modals-navigation-push-sync.js?v=v20261202-01" defer></script>
+<script src="./04-modals-merchant-init.js?v=v20261202-01" defer></script>
+<script src="./store-enhancements.js?v=v20261202-01" defer></script>
 </body>
 </html>
