@@ -643,23 +643,6 @@ function getOwnerWhatsAppTargetNumber() {
     return configured || "201055436305";
 }
 
-function getOrdersGoogleSheetsWebhookUrl() {
-    if (DEFAULT_ORDERS_SHEET_WEBHOOK_URL && DEFAULT_ORDERS_SHEET_WEBHOOK_URL.trim()) {
-        return DEFAULT_ORDERS_SHEET_WEBHOOK_URL.trim();
-    }
-    if (typeof resolveOrderWebhookUrl === "function") {
-        const resolved = resolveOrderWebhookUrl();
-        if (resolved) return String(resolved).trim();
-    }
-    if (typeof GOOGLE_SHEETS_ORDER_WEBHOOK_URL === "string" && GOOGLE_SHEETS_ORDER_WEBHOOK_URL.trim()) {
-        return GOOGLE_SHEETS_ORDER_WEBHOOK_URL.trim();
-    }
-    if (typeof CARAMEL_BRAND_CONFIG === "object" && CARAMEL_BRAND_CONFIG?.orderWebhookUrl) {
-        return String(CARAMEL_BRAND_CONFIG.orderWebhookUrl).trim();
-    }
-    return "";
-}
-
 function openWhatsAppUrlDirect(url) {
     if (!url) return;
 
@@ -967,145 +950,6 @@ function markOrderAsReceived(orderId) {
     showSafeToast(`تم نقل الطلب ${key} إلى المستلمة ✓`);
 }
 
-function buildOrderSheetPayload(orderData) {
-    const prods = readGlobalState("PRODUCTS", []);
-    const safeItems = Array.isArray(orderData?.items) ? orderData.items : [];
-
-    let totalPieces = 0;
-    let totalAmount = 0;
-
-    const normalizedItems = safeItems.map((item) => {
-        const qty = Math.max(1, Number(item.qty) || 1);
-        const lineTotal = computeSafeItemLineTotal(item);
-        const unitPrice = Number((lineTotal / qty).toFixed(2));
-        const productRef = Array.isArray(prods) ? prods.find(p => p.id === item.id) : null;
-        const optionTag = typeof resolveCartOptionShortTag === "function"
-            ? resolveCartOptionShortTag(productRef)
-            : "المقاس";
-
-        totalPieces += qty;
-        totalAmount += Number(lineTotal) || 0;
-
-        return {
-            id: item.id ?? "",
-            title: item.title || "",
-            merchant: item.merchant || "متجر كارامل",
-            qty,
-            unitPrice,
-            lineTotal: Number(lineTotal) || 0,
-            selectedSize: item.selectedSize || "",
-            sizeLabel: item.selectedSize ? `${optionTag}: ${item.selectedSize}` : "",
-            selectedColor: item.selectedColor || "",
-            note: item.note || ""
-        };
-    });
-
-    const itemsSummaryText = normalizedItems.map((it, idx) => {
-        const details = [
-            it.merchant ? `التاجر: ${it.merchant}` : "",
-            it.sizeLabel,
-            it.selectedColor ? `اللون: ${it.selectedColor}` : "",
-            it.note ? `ملاحظة: ${it.note}` : ""
-        ].filter(Boolean).join(" | ");
-        return `${idx + 1}. ${it.title} (${it.qty} × ${it.unitPrice} = ${it.lineTotal} ج)${details ? ` [${details}]` : ""}`;
-    }).join("\n");
-
-    const merchantsList = Array.from(new Set(normalizedItems.map(i => i.merchant).filter(Boolean))).join("، ");
-
-    return {
-        action: "create_order",
-        source: "caramel_store_pwa",
-        orderId: orderData.orderId || "",
-        status: orderData.stage || "confirmed",
-        createdAtText: orderData.createdAtText || "",
-        timestamp: new Date().toISOString(),
-        name: orderData.customerName || "",
-        phone: orderData.customerPhone || "",
-        location: [orderData.customerAddress || "", orderData.locationUrl || ""].filter(Boolean).join(" — "),
-        details: [
-            itemsSummaryText,
-            totalAmount ? `الإجمالي: ${totalAmount} جنيه (${totalPieces} قطعة)` : ""
-        ].filter(Boolean).join("\n"),
-        customerName: orderData.customerName || "",
-        customerPhone: orderData.customerPhone || "",
-        customerAddress: orderData.customerAddress || "",
-        locationUrl: orderData.locationUrl || "",
-        totalPieces,
-        totalAmount: Number(totalAmount.toFixed(2)),
-        merchants: merchantsList,
-        itemsCount: normalizedItems.length,
-        itemsSummary: itemsSummaryText,
-        items: normalizedItems
-    };
-}
-
-function sendOrderCancellationToGoogleSheets(orderData, cancelReason = "") {
-    const webhookUrl = getOrdersGoogleSheetsWebhookUrl();
-    if (!webhookUrl || !orderData) {
-        return Promise.resolve({ ok: false, error: "missing_webhook_or_order" });
-    }
-
-    const basePayload = buildOrderSheetPayload({
-        ...orderData,
-        stage: "cancelled"
-    });
-
-    const cancelledAtText = new Date().toLocaleString("ar-EG", {
-        hour: "2-digit",
-        minute: "2-digit",
-        day: "numeric",
-        month: "short"
-    });
-
-    const params = new URLSearchParams();
-    Object.entries(basePayload).forEach(([k, v]) => {
-        if (v !== undefined && v !== null) {
-            params.set(k, typeof v === "object" ? JSON.stringify(v) : String(v));
-        }
-    });
-
-    params.set("action", "cancel_order");
-    params.set("status", "cancelled");
-    params.set("cancelledAtText", cancelledAtText);
-    params.set("cancelReason", cancelReason || "إلغاء من العميل");
-    params.set("details", [
-        basePayload.details || "",
-        `حالة الطلب: ملغي (${cancelledAtText})`,
-        cancelReason ? `سبب الإلغاء: ${cancelReason}` : ""
-    ].filter(Boolean).join("\n"));
-
-    const bodyString = params.toString();
-    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
-
-    return fetch(webhookUrl, {
-        method: "POST",
-        mode: "no-cors",
-        cache: "no-store",
-        credentials: "omit",
-        signal: controller ? controller.signal : undefined,
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
-        },
-        body: bodyString
-    })
-        .then(() => ({ ok: true, method: "cancel_order_fetch_no_cors" }))
-        .catch((err) => {
-            try {
-                if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-                    const blob = new Blob([bodyString], { type: "application/x-www-form-urlencoded;charset=UTF-8" });
-                    if (navigator.sendBeacon(webhookUrl, blob)) {
-                        return { ok: true, method: "cancel_order_beacon" };
-                    }
-                }
-            } catch (_) {}
-            return { ok: false, error: String(err?.message || err || "cancel_network_error") };
-        })
-        .finally(() => {
-            if (timeoutId) clearTimeout(timeoutId);
-        });
-}
-
 function executeCancelActiveOrder(orderId, cancelReason = "") {
     const key = String(orderId || "");
     if (!key) return;
@@ -1124,16 +968,14 @@ function executeCancelActiveOrder(orderId, cancelReason = "") {
     renderActiveOrdersSection();
 
     const reasonText = cancelReason || "إلغاء من العميل";
-    showSafeToast(`تم إلغاء الطلب ${key} — جاري إرسال الإشعار...`);
+    showSafeToast(`تم إلغاء الطلب ${key} — جاري إرسال الإشعار عبر EmailJS...`);
 
-    sendOrderNotificationEmail(cancelledOrder, "إلغاء طلب", reasonText).catch(() => {});
-
-    sendOrderCancellationToGoogleSheets(cancelledOrder, reasonText)
+    sendOrderNotificationEmail(cancelledOrder, "إلغاء طلب", reasonText)
         .then((res) => {
             if (res && res.ok) {
-                showSafeToast(`تم تسجيل إلغاء الطلب ${key} في الجدول ✓`);
+                showSafeToast(`تم إرسال إشعار إلغاء الطلب ${key} عبر EmailJS ✓`);
             } else {
-                showSafeToast(`تم إلغاء الطلب ${key} محلياً — تحقق من الاتصال للجدول`);
+                showSafeToast(`تم إلغاء الطلب ${key} محلياً`);
             }
         })
         .catch(() => {
@@ -1246,11 +1088,9 @@ function renderActiveOrdersSection() {
         const isSyncing = syncingOrderIds.has(orderIdStr);
 
         const emailOk = Boolean(order.emailSent);
-        const sheetOk = Boolean(order.syncedToSheet);
-        const isOrderDelivered = emailOk || sheetOk;
-        const statusDotClass = isOrderDelivered ? "is-synced" : "is-unsynced";
-        const statusDotTitle = isOrderDelivered
-            ? (emailOk ? "تم إرسال الطلب عبر الإيميل" : "تم تسجيل الطلب في الجدول")
+        const statusDotClass = emailOk ? "is-synced" : "is-unsynced";
+        const statusDotTitle = emailOk
+            ? "تم إرسال الطلب عبر EmailJS"
             : "لم يصل الطلب بعد — اضغط لإعادة الإرسال";
         const statusDotHtml = `<span class="caramel-order-status-dot ${statusDotClass}" title="${statusDotTitle}" aria-label="${statusDotTitle}"></span>`;
 
@@ -1259,8 +1099,6 @@ function renderActiveOrdersSection() {
             syncBadgeHtml = `<span class="caramel-sync-pill syncing"><span class="caramel-spin">${UI_ICONS.sync}</span> جاري الإرسال...</span>`;
         } else if (emailOk) {
             syncBadgeHtml = `<span class="caramel-sync-pill synced">${UI_ICONS.checkCircle} وصل عبر الإيميل</span>`;
-        } else if (sheetOk) {
-            syncBadgeHtml = `<span class="caramel-sync-pill synced">${UI_ICONS.checkCircle} مسجل بالجدول</span>`;
         } else {
             syncBadgeHtml = `<span class="caramel-sync-pill pending">${UI_ICONS.clock} لم يصل بعد</span>`;
         }
@@ -1285,10 +1123,10 @@ function renderActiveOrdersSection() {
             `;
         }).join("");
 
-        const retryBtnHtml = (!emailOk || !sheetOk)
+        const retryBtnHtml = !emailOk
             ? `<button type="button" class="caramel-action-pill-btn" onclick="retrySingleOrderSync('${escapeAttrSafe(orderIdStr)}')">
                 <span class="${isSyncing ? "caramel-spin" : ""}">${UI_ICONS.sync}</span>
-                <span>${isSyncing ? "جاري الإرسال..." : (!emailOk ? "إعادة إرسال الإيميل" : "إعادة إرسال للجدول")}</span>
+                <span>${isSyncing ? "جاري الإرسال..." : "إعادة إرسال الإيميل"}</span>
                </button>`
             : "";
 
@@ -1734,104 +1572,6 @@ function copyOrderSummaryText() {
     }
 }
 
-function sendOrderToGoogleSheets(orderOrId) {
-    const orderData = (typeof orderOrId === "string")
-        ? getSyncedActiveOrders().find(o => String(o.orderId) === String(orderId))
-        : orderOrId;
-
-    const webhookUrl = getOrdersGoogleSheetsWebhookUrl();
-    if (!webhookUrl || !orderData) {
-        return Promise.resolve({ ok: false, error: "missing_webhook_or_order" });
-    }
-
-    const orderKey = String(orderData.orderId || "");
-    if (orderKey && syncingOrderIds.has(orderKey)) {
-        return Promise.resolve({ ok: false, error: "already_syncing" });
-    }
-    if (orderKey) syncingOrderIds.add(orderKey);
-
-    const payload = buildOrderSheetPayload(orderData);
-    const params = new URLSearchParams();
-    Object.entries(payload).forEach(([k, v]) => {
-        if (v !== undefined && v !== null) {
-            params.set(k, typeof v === "object" ? JSON.stringify(v) : String(v));
-        }
-    });
-
-    const bodyString = params.toString();
-    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timeoutId = controller ? setTimeout(() => controller.abort(), 12000) : null;
-
-    return fetch(webhookUrl, {
-        method: "POST",
-        mode: "no-cors",
-        cache: "no-store",
-        credentials: "omit",
-        signal: controller ? controller.signal : undefined,
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8"
-        },
-        body: bodyString
-    })
-        .then(() => {
-            orderData.syncedToSheet = true;
-            orderData.sheetError = "";
-            orderData.lastSyncAt = new Date().toISOString();
-            saveActiveOrders();
-            return { ok: true, method: "fetch_form_params" };
-        })
-        .catch((err) => {
-            try {
-                if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
-                    const blob = new Blob([bodyString], { type: "application/x-www-form-urlencoded;charset=UTF-8" });
-                    const sent = navigator.sendBeacon(webhookUrl, blob);
-                    if (sent) {
-                        orderData.syncedToSheet = true;
-                        orderData.sheetError = "";
-                        orderData.lastSyncAt = new Date().toISOString();
-                        saveActiveOrders();
-                        return { ok: true, method: "send_beacon" };
-                    }
-                }
-            } catch (_) {}
-
-            const errMsg = String(err?.message || err || "network_error");
-            orderData.syncedToSheet = false;
-            orderData.sheetError = errMsg;
-            saveActiveOrders();
-            return { ok: false, error: errMsg };
-        })
-        .finally(() => {
-            if (timeoutId) clearTimeout(timeoutId);
-            if (orderKey) syncingOrderIds.delete(orderKey);
-        });
-}
-
-async function testOrderWebhookNow() {
-    const sampleOrder = {
-        orderId: "TEST-" + Math.floor(1000 + Math.random() * 9000),
-        createdAtText: new Date().toLocaleString("ar-EG"),
-        stage: "confirmed",
-        customerName: "اختبار متجر كارامل",
-        customerPhone: "01000000000",
-        customerAddress: "السويس - اختبار",
-        locationUrl: "",
-        items: [
-            {
-                id: "test-1",
-                title: "منتج تجريبي",
-                merchant: "متجر كارامل",
-                qty: 1,
-                price: 100
-            }
-        ]
-    };
-    const res = await sendOrderToGoogleSheets(sampleOrder);
-    console.log("Webhook Test Result:", res);
-    showSafeToast(res && res.ok ? "تم إرسال طلب الاختبار — راجع الجوجل شيت ✓" : "فشل إرسال طلب الاختبار");
-    return res;
-}
-
 function updateActiveOrderSyncFlags(orderId, patch = {}) {
     const key = String(orderId || "");
     if (!key) return;
@@ -1863,20 +1603,13 @@ async function retrySingleOrderSync(orderId) {
         saveActiveOrders();
     }
 
-    const sheetRes = await sendOrderToGoogleSheets(order);
-    const sheetOk = Boolean(order.syncedToSheet || (sheetRes && sheetRes.ok));
-
     syncingOrderIds.delete(String(order.orderId));
     renderActiveOrdersSection();
 
-    if (emailOk && sheetOk) {
-        showSafeToast(`تم إرسال الطلب ${order.orderId} عبر الإيميل والجدول بنجاح ✓`);
-    } else if (emailOk) {
+    if (emailOk) {
         showSafeToast(`تم إرسال إيميل الطلب ${order.orderId} بنجاح ✓`);
-    } else if (sheetOk) {
-        showSafeToast(`تم تسجيل الطلب ${order.orderId} بالجدول — أعد محاولة الإيميل إذا لزم`);
     } else {
-        showSafeToast(`تعذر إرسال الطلب ${order.orderId} الآن — تحقق من الاتصال`);
+        showSafeToast(`تعذر إرسال إيميل الطلب ${order.orderId} الآن — تحقق من الاتصال`);
     }
 }
 
@@ -1884,9 +1617,9 @@ async function retryUnsyncedActiveOrders(options = {}) {
     const silent = Boolean(options?.silent);
     if (isSyncingPendingOrders) return { attempted: 0, synced: 0 };
 
-    const pendingOrders = getSyncedActiveOrders().filter(o => o && o.orderId && (!o.emailSent || !o.syncedToSheet));
+    const pendingOrders = getSyncedActiveOrders().filter(o => o && o.orderId && !o.emailSent);
     if (!pendingOrders.length) {
-        if (!silent) showSafeToast("جميع الطلبات قيد التنفيذ مرسلة بالفعل ✓");
+        if (!silent) showSafeToast("جميع الطلبات قيد التنفيذ مرسلة عبر الإيميل بالفعل ✓");
         return { attempted: 0, synced: 0 };
     }
 
@@ -1896,17 +1629,12 @@ async function retryUnsyncedActiveOrders(options = {}) {
     let syncedCount = 0;
     try {
         for (const order of pendingOrders) {
-            let emailOk = Boolean(order.emailSent);
-            if (!emailOk) {
-                const emailRes = await sendOrderNotificationEmail(order, "طلب جديد", "لا يوجد");
-                emailOk = Boolean(emailRes && emailRes.ok);
-                order.emailSent = emailOk;
-                order.emailError = emailOk ? "" : String(emailRes?.error || "email_error");
-                saveActiveOrders();
-            }
-            const sheetRes = await sendOrderToGoogleSheets(order);
-            const sheetOk = Boolean(order.syncedToSheet || (sheetRes && sheetRes.ok));
-            if (emailOk || sheetOk) syncedCount += 1;
+            const emailRes = await sendOrderNotificationEmail(order, "طلب جديد", "لا يوجد");
+            const emailOk = Boolean(emailRes && emailRes.ok);
+            order.emailSent = emailOk;
+            order.emailError = emailOk ? "" : String(emailRes?.error || "email_error");
+            saveActiveOrders();
+            if (emailOk) syncedCount += 1;
         }
     } finally {
         isSyncingPendingOrders = false;
@@ -1915,7 +1643,7 @@ async function retryUnsyncedActiveOrders(options = {}) {
     }
 
     if (syncedCount > 0 && !silent) {
-        showSafeToast(`تم إرسال ${syncedCount} طلب معلق بنجاح ✓`);
+        showSafeToast(`تم إرسال ${syncedCount} طلب معلق عبر EmailJS بنجاح ✓`);
     } else if (syncedCount === 0 && !silent) {
         showSafeToast("لم تصل الطلبات المعلقة بعد — حاول مرة أخرى");
     }
@@ -2011,8 +1739,6 @@ function checkoutOnWhatsApp(event) {
             updatedAtText: nowText,
             stage: "confirmed",
             sentAt: Date.now(),
-            syncedToSheet: false,
-            sheetError: "",
             emailSent: false,
             emailError: "",
             customerName,
@@ -2036,52 +1762,30 @@ function checkoutOnWhatsApp(event) {
         syncingOrderIds.add(String(orderId));
         renderActiveOrdersSection();
 
-        const emailPromise = sendOrderNotificationEmail(newActiveOrder, "طلب جديد", "لا يوجد")
-            .then((res) => {
-                const ok = Boolean(res && res.ok);
-                newActiveOrder.emailSent = ok;
-                newActiveOrder.emailError = ok ? "" : String(res?.error || "email_error");
+        sendOrderNotificationEmail(newActiveOrder, "طلب جديد", "لا يوجد")
+            .then((emailResult) => {
+                const emailOk = Boolean(emailResult && emailResult.ok);
+                newActiveOrder.emailSent = emailOk;
+                newActiveOrder.emailError = emailOk ? "" : String(emailResult?.error || "email_error");
                 saveActiveOrders();
-                return res;
+                syncingOrderIds.delete(String(orderId));
+                renderActiveOrdersSection();
+
+                if (emailOk) {
+                    showSafeToast(`تم إرسال الطلب ${orderId} عبر EmailJS بنجاح ✓`);
+                } else {
+                    showSafeToast(`لم يصل إيميل الطلب ${orderId} — اضغط إعادة إرسال من الكارت`);
+                }
             })
             .catch((err) => {
                 const msg = String(err?.text || err?.message || err || "email_error");
                 newActiveOrder.emailSent = false;
                 newActiveOrder.emailError = msg;
                 saveActiveOrders();
-                return { ok: false, error: msg };
-            });
-
-        const sheetPromise = sendOrderToGoogleSheets(newActiveOrder)
-            .then((res) => {
-                const ok = Boolean(res && res.ok);
-                newActiveOrder.syncedToSheet = ok;
-                if (ok) newActiveOrder.sheetError = "";
-                saveActiveOrders();
-                return res;
-            })
-            .catch((err) => {
-                console.error("[Sheet Send Error]:", err);
-                return { ok: false };
-            });
-
-        Promise.all([emailPromise, sheetPromise]).then(([emailResult, sheetResult]) => {
-            syncingOrderIds.delete(String(orderId));
-            renderActiveOrdersSection();
-
-            const emailOk = Boolean(emailResult && emailResult.ok);
-            const sheetOk = Boolean(newActiveOrder.syncedToSheet || (sheetResult && sheetResult.ok));
-
-            if (emailOk && sheetOk) {
-                showSafeToast(`تم إرسال الطلب ${orderId} عبر الإيميل والجدول بنجاح ✓`);
-            } else if (emailOk) {
-                showSafeToast(`تم إرسال إيميل الطلب ${orderId} بنجاح ✓`);
-            } else if (sheetOk) {
-                showSafeToast(`تم تسجيل الطلب ${orderId} بالجدول — يمكنك إعادة إرسال الإيميل من الكارت`);
-            } else {
+                syncingOrderIds.delete(String(orderId));
+                renderActiveOrdersSection();
                 showSafeToast(`لم يصل إيميل الطلب ${orderId} — اضغط إعادة إرسال من الكارت`);
-            }
-        });
+            });
     } catch (err) {
         console.error("[Checkout Error]:", err);
         showSafeToast("حدث خطأ أثناء تأكيد الطلب");
