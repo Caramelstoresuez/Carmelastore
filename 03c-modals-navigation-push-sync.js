@@ -63,6 +63,7 @@ function isAnyOverlayOpen() {
     return Boolean(
         document.getElementById("cartDrawer")?.classList.contains("open") ||
         document.getElementById("catsDrawer")?.classList.contains("open") ||
+        document.getElementById("merchantsDrawer")?.classList.contains("open") ||
         document.getElementById("imageModal")?.classList.contains("open") ||
         document.getElementById("productOptionModal")?.classList.contains("open") ||
         document.getElementById("serviceInfoModal")?.classList.contains("open") ||
@@ -85,6 +86,7 @@ function closeTopOverlay(fromPopState = false) {
     try {
         if (topName === "cart") closeCart(true);
         else if (topName === "cats") closeCategoriesDrawer(true);
+        else if (topName === "merchants") closeMerchantsDrawer(true);
         else if (topName === "image") closeImageModal(true);
         else if (topName === "option") closeProductOptionModal(true);
         else if (topName === "serviceInfo") {
@@ -120,6 +122,7 @@ function closeAllOverlays() {
     while (stack.length > 0) closeTopOverlay(false);
     closeCart(true);
     closeCategoriesDrawer(true);
+    closeMerchantsDrawer(true);
     closeImageModal(true);
     closeProductOptionModal(true);
     if (typeof closeServiceInfoModal === "function") closeServiceInfoModal(true);
@@ -168,6 +171,26 @@ function closeCategoriesDrawer(fromPopState = false) {
     }
     syncBodyScrollLock();
     if (!fromPopState) removeOverlayState("cats");
+}
+
+function openMerchantsDrawer() {
+    closeCart(true);
+    closeCategoriesDrawer(true);
+    if (typeof renderSideMerchantsList === "function") renderSideMerchantsList();
+    document.getElementById("merchantsDrawer")?.classList.add("open");
+    document.getElementById("catsBackdrop")?.classList.add("open");
+    syncBodyScrollLock();
+    pushOverlayState("merchants");
+}
+
+function closeMerchantsDrawer(fromPopState = false) {
+    document.getElementById("merchantsDrawer")?.classList.remove("open");
+    if (!document.getElementById("cartDrawer")?.classList.contains("open") &&
+        !document.getElementById("catsDrawer")?.classList.contains("open")) {
+        document.getElementById("catsBackdrop")?.classList.remove("open");
+    }
+    syncBodyScrollLock();
+    if (!fromPopState) removeOverlayState("merchants");
 }
 
 function openCurrentCardPreview(imgBoxEl, productId) {
