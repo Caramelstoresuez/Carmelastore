@@ -24,13 +24,13 @@
 <meta name="twitter:description" content="متجر كارامل - تسوق منتجات متنوعة وعروض مميزة بسهولة عبر واتساب">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/Caramelstoresuez/Carmelastore/main/compressed_1795766509611.jpeg">
 
-<link rel="icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261202-07">
-<link rel="shortcut icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261202-07">
-<link rel="apple-touch-icon" href="./compressed_1795766509611.jpeg?v=v20261202-07">
-<link rel="manifest" href="./manifest.json?v=v20261202-07">
+<link rel="icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261202-08">
+<link rel="shortcut icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261202-08">
+<link rel="apple-touch-icon" href="./compressed_1795766509611.jpeg?v=v20261202-08">
+<link rel="manifest" href="./manifest.json?v=v20261202-08">
 <script>
 (function() {
-    var v = "v20261202-07";
+    var v = "v20261202-08";
     document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach(function(el) {
         var base = el.getAttribute("href").split("?")[0];
         el.setAttribute("href", base + "?v=" + v);
@@ -51,7 +51,7 @@
     } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="./style.css?v=v20261202-07">
+<link rel="stylesheet" href="./style.css?v=v20261202-08">
 <style>
 .caramel-logo-mark {
     object-fit: cover;
@@ -101,7 +101,7 @@
 <div class="caramel-splash-screen" id="caramelSplashScreen" aria-label="جاري تحميل متجر كارامل">
     <div class="splash-logo-stage">
         <div class="splash-logo-ring">
-            <img src="./compressed_1795766509611.jpeg?v=v20261202-07" data-brand-logo="1" class="caramel-logo-mark" alt="لوجو متجر كارامل" width="92" height="92" decoding="async">
+            <img src="./compressed_1795766509611.jpeg?v=v20261202-08" data-brand-logo="1" class="caramel-logo-mark" alt="لوجو متجر كارامل" width="92" height="92" decoding="async">
         </div>
     </div>
     <div class="splash-brand-name">CARAMEL STORE</div>
@@ -126,7 +126,7 @@
         </div>
 
         <button type="button" class="logo-pill" onclick="resetHomeFresh()" aria-label="متجر كارامل - الرئيسية">
-            <img src="./compressed_1795766509611.jpeg?v=v20261202-07" data-brand-logo="1" alt="لوجو متجر كارامل" class="header-brand-img caramel-logo-mark" width="36" height="36" decoding="async">
+            <img src="./compressed_1795766509611.jpeg?v=v20261202-08" data-brand-logo="1" alt="لوجو متجر كارامل" class="header-brand-img caramel-logo-mark" width="36" height="36" decoding="async">
             <div class="logo-text-group">
                 <div class="logo">CARAMEL STORE</div>
                 <div class="logo-sub">كل قطعة وليها دور</div>
@@ -138,7 +138,7 @@
             <button type="button" class="icon-circle-btn" onclick="shareStoreApp()" aria-label="مشاركة المتجر">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
             </button>
-            <button type="button" class="icon-circle-btn" id="themeToggleBtn" onclick="toggleThemeMode()" aria-label="تبديل المظهر">
+            <button type="button" class="icon-circle-btn" id="themeToggleBtn" data-caramel-theme-toggle="1" onclick="toggleCaramelColorMode()" aria-label="تبديل المظهر">
                 <svg id="themeIconSvg" viewBox="0 0 24 24" aria-hidden="true"></svg>
             </button>
         </div>
@@ -429,13 +429,13 @@
     </div>
 </aside>
 
-<!-- Categories Drawer -->
+<!-- Categories Drawer (Bento Grid Ready) -->
 <aside class="cats-drawer" id="catsDrawer" aria-label="أقسام المتجر" aria-modal="true" role="dialog">
     <div class="drawer-header">
         <h3>أقسام المتجر</h3>
         <button type="button" class="close-drawer-btn" onclick="closeCategoriesDrawer()" aria-label="إغلاق">✕</button>
     </div>
-    <div class="cats-drawer-body" id="sideCategoriesList"></div>
+    <div class="cats-drawer-body" id="sideCategoriesList" role="list"></div>
 </aside>
 
 <!-- Image & Product Preview Modal -->
@@ -532,7 +532,7 @@
         <div class="confirm-modal-message" id="confirmModalMessage"></div>
         <div class="confirm-modal-actions">
             <button type="button" class="confirm-cancel-btn" onclick="closeConfirmModal(false, true)">إلغاء</button>
-            <button type="button" class="confirm-ok-btn" id="confirmModalOkBtn" onclick="executeConfirmedAction()">تأكيد</button>
+            <button type="button" class="confirm-ok-btn" id="confirmModalOkBtn" onclick="executeConfirmedAction()">تكيد</button>
         </div>
     </div>
 </div>
@@ -693,7 +693,7 @@ function syncSupportWhatsAppLinks() {
 
 if ("serviceWorker" in navigator) {
     window.addEventListener("load", function() {
-        navigator.serviceWorker.register("./sw.js?v=v20261202-07", { scope: "./" })
+        navigator.serviceWorker.register("./sw.js?v=v20261202-08", { scope: "./" })
             .then(function(reg) {
                 if (reg.waiting) {
                     reg.waiting.postMessage({ type: "SKIP_WAITING" });
@@ -713,13 +713,13 @@ if ("serviceWorker" in navigator) {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js" defer></script>
-<script src="./01-config-theme-whatsapp.js?v=v20261202-07" defer></script>
-<script src="./02-catalog-search-ranking.js?v=v20261202-07" defer></script>
-<script src="./03a-feed-search-catalog.js?v=v20261202-07" defer></script>
-<script src="./03b-pricing-cart-orders.js?v=v20261202-07" defer></script>
-<script src="./03c-modals-navigation-push-sync.js?v=v20261202-07" defer></script>
-<script src="./04-modals-merchant-init.js?v=v20261202-07" defer></script>
-<script src="./05-smart-rotation-recommendations.js?v=v20261202-07" defer></script>
-<script src="./store-enhancements.js?v=v20261202-07" defer></script>
+<script src="./01-config-theme-whatsapp.js?v=v20261202-08" defer></script>
+<script src="./02-catalog-search-ranking.js?v=v20261202-08" defer></script>
+<script src="./03a-feed-search-catalog.js?v=v20261202-08" defer></script>
+<script src="./03b-pricing-cart-orders.js?v=v20261202-08" defer></script>
+<script src="./03c-modals-navigation-push-sync.js?v=v20261202-08" defer></script>
+<script src="./04-modals-merchant-init.js?v=v20261202-08" defer></script>
+<script src="./05-smart-rotation-recommendations.js?v=v20261202-08" defer></script>
+<script src="./store-enhancements.js?v=v20261202-08" defer></script>
 </body>
 </html>
