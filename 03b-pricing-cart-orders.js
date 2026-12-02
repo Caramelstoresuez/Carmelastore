@@ -190,8 +190,8 @@ function injectModernCartStyles() {
             color: #2563eb;
         }
         .caramel-sync-pill.pending {
-            background: rgba(245, 158, 11, 0.18);
-            color: #d97706;
+            background: rgba(239, 68, 68, 0.16);
+            color: #ef4444;
         }
         .caramel-order-status-dot {
             width: 10px;
@@ -1142,18 +1142,24 @@ function renderActiveOrdersSection() {
         const totalAmount = items.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
         const isSyncing = syncingOrderIds.has(orderIdStr);
 
-        const isOrderDelivered = Boolean(order.emailSent);
+        const emailOk = Boolean(order.emailSent);
+        const sheetOk = Boolean(order.syncedToSheet);
+        const isOrderDelivered = emailOk || sheetOk;
         const statusDotClass = isOrderDelivered ? "is-synced" : "is-unsynced";
-        const statusDotTitle = isOrderDelivered ? "تم إرسال الطلب بنجاح" : "لم يصل الإيميل بعد";
+        const statusDotTitle = isOrderDelivered
+            ? (emailOk ? "تم إرسال الطلب عبر الإيميل" : "تم تسجيل الطلب في الجدول")
+            : "لم يصل الطلب بعد — اضغط لإعادة الإرسال";
         const statusDotHtml = `<span class="caramel-order-status-dot ${statusDotClass}" title="${statusDotTitle}" aria-label="${statusDotTitle}"></span>`;
 
         let syncBadgeHtml = "";
-        if (isOrderDelivered) {
-            syncBadgeHtml = `<span class="caramel-sync-pill synced">${UI_ICONS.checkCircle} تم إرسال الطلب بنجاح</span>`;
-        } else if (isSyncing) {
+        if (isSyncing) {
             syncBadgeHtml = `<span class="caramel-sync-pill syncing"><span class="caramel-spin">${UI_ICONS.sync}</span> جاري الإرسال...</span>`;
+        } else if (emailOk) {
+            syncBadgeHtml = `<span class="caramel-sync-pill synced">${UI_ICONS.checkCircle} وصل عبر الإيميل</span>`;
+        } else if (sheetOk) {
+            syncBadgeHtml = `<span class="caramel-sync-pill synced">${UI_ICONS.checkCircle} مسجل بالجدول</span>`;
         } else {
-            syncBadgeHtml = `<span class="caramel-sync-pill pending">${UI_ICONS.clock} بانتظار الوصول</span>`;
+            syncBadgeHtml = `<span class="caramel-sync-pill pending">${UI_ICONS.clock} لم يصل بعد</span>`;
         }
 
         const itemsHtml = items.map(it => {
@@ -1176,10 +1182,10 @@ function renderActiveOrdersSection() {
             `;
         }).join("");
 
-        const retryBtnHtml = (!order.syncedToSheet || !order.emailSent)
+        const retryBtnHtml = (!emailOk || !sheetOk)
             ? `<button type="button" class="caramel-action-pill-btn" onclick="retrySingleOrderSync('${escapeAttrSafe(orderIdStr)}')">
                 <span class="${isSyncing ? "caramel-spin" : ""}">${UI_ICONS.sync}</span>
-                <span>${isSyncing ? "جاري الإرسال..." : "إعادة إرسال للجدول"}</span>
+                <span>${isSyncing ? "جاري الإرسال..." : (!emailOk ? "إعادة إرسال الإيميل" : "إعادة إرسال للجدول")}</span>
                </button>`
             : "";
 
@@ -1746,15 +1752,19 @@ async function retrySingleOrderSync(orderId) {
     }
 
     const sheetRes = await sendOrderToGoogleSheets(order);
+    const sheetOk = Boolean(order.syncedToSheet || (sheetRes && sheetRes.ok));
+
     syncingOrderIds.delete(String(order.orderId));
     renderActiveOrdersSection();
 
-    if (emailOk) {
-        showSafeToast(`تم إرسال الطلب ${order.orderId} بنجاح ✓`);
-    } else if (sheetRes && sheetRes.ok) {
-        showSafeToast(`تم تحديث الجدول — فشل الإيميل: ${emailErr || "تحقق من الكونسول"}`);
+    if (emailOk && sheetOk) {
+        showSafeToast(`تم إرسال الطلب ${order.orderId} عبر الإيميل والجدول بنجاح ✓`);
+    } else if (emailOk) {
+        showSafeToast(`تم إرسال إيميل الطلب ${order.orderId} بنجاح ✓`);
+    } else if (sheetOk) {
+        showSafeToast(`تم تسجيل الطلب ${order.orderId} بالجدول — أعد محاولة الإيميل إذا لزم`);
     } else {
-        showSafeToast(`فشل الإرسال للطلب ${order.orderId}: ${emailErr || "تحقق من الاتصال"}`);
+        showSafeToast(`تعذر إرسال الطلب ${order.orderId} الآن — تحقق من الاتصال`);
     }
 }
 
@@ -1783,7 +1793,8 @@ async function retryUnsyncedActiveOrders(options = {}) {
                 saveActiveOrders();
             }
             const sheetRes = await sendOrderToGoogleSheets(order);
-            if (emailOk || (sheetRes && sheetRes.ok)) syncedCount += 1;
+            const sheetOk = Boolean(order.syncedToSheet || (sheetRes && sheetRes.ok));
+            if (emailOk || sheetOk) syncedCount += 1;
         }
     } finally {
         isSyncingPendingOrders = false;
@@ -1910,8 +1921,6 @@ function checkoutOnWhatsApp(event) {
         switchCartOrdersTab("pending");
         updateCartUI();
 
-        showSafeToast(`تم تسجيل الطلب ${orderId} في قيد التنفيذ — جاري الإرسال...`);
-
         syncingOrderIds.add(String(orderId));
         renderActiveOrdersSection();
 
@@ -1931,19 +1940,34 @@ function checkoutOnWhatsApp(event) {
                 return { ok: false, error: msg };
             });
 
-        const sheetPromise = sendOrderToGoogleSheets(newActiveOrder).catch((err) => {
-            console.error("[Sheet Send Error]:", err);
-            return { ok: false };
-        });
+        const sheetPromise = sendOrderToGoogleSheets(newActiveOrder)
+            .then((res) => {
+                const ok = Boolean(res && res.ok);
+                newActiveOrder.syncedToSheet = ok;
+                if (ok) newActiveOrder.sheetError = "";
+                saveActiveOrders();
+                return res;
+            })
+            .catch((err) => {
+                console.error("[Sheet Send Error]:", err);
+                return { ok: false };
+            });
 
-        Promise.all([emailPromise, sheetPromise]).then(([emailResult]) => {
+        Promise.all([emailPromise, sheetPromise]).then(([emailResult, sheetResult]) => {
             syncingOrderIds.delete(String(orderId));
             renderActiveOrdersSection();
-            if (emailResult && emailResult.ok) {
-                showSafeToast(`تم إرسال الطلب ${orderId} بنجاح ✓`);
+
+            const emailOk = Boolean(emailResult && emailResult.ok);
+            const sheetOk = Boolean(newActiveOrder.syncedToSheet || (sheetResult && sheetResult.ok));
+
+            if (emailOk && sheetOk) {
+                showSafeToast(`تم إرسال الطلب ${orderId} عبر الإيميل والجدول بنجاح ✓`);
+            } else if (emailOk) {
+                showSafeToast(`تم إرسال إيميل الطلب ${orderId} بنجاح ✓`);
+            } else if (sheetOk) {
+                showSafeToast(`تم تسجيل الطلب ${orderId} بالجدول — يمكنك إعادة إرسال الإيميل من الكارت`);
             } else {
-                const reason = emailResult?.error ? ` (${emailResult.error})` : "";
-                showSafeToast(`لم يصل إيميل الطلب ${orderId}${reason}`);
+                showSafeToast(`لم يصل إيميل الطلب ${orderId} — اضغط إعادة إرسال من الكارت`);
             }
         });
     } catch (err) {
