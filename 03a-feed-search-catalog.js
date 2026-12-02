@@ -1088,7 +1088,8 @@ function renderContinuationAfterRecommendations() {
     const favMode = readGlobalState("onlyFavoritesMode", false);
     const maxPrice = readGlobalState("currentMaxPrice", 0);
 
-    const searchQuery = document.getElementById("homeSearchInput")?.value.trim() || "";
+    const searchInputEl = document.getElementById("homeSearchInput");
+    const searchQuery = searchInputEl ? searchInputEl.value.trim() : "";
     const recommendedIds = new Set(currentFeedItems.map(p => p.id));
     let pool = prods.filter(p => !recommendedIds.has(p.id));
     if (favMode && Array.isArray(wlIds)) pool = pool.filter(p => wlIds.includes(String(p.id)));
@@ -1238,7 +1239,8 @@ function renderProducts(category = "all", renderOptions = {}) {
         return;
     }
 
-    const searchQuery = document.getElementById("homeSearchInput")?.value.trim() || "";
+    const searchInputEl = document.getElementById("homeSearchInput");
+    const searchQuery = searchInputEl ? searchInputEl.value.trim() : "";
     const hasSearch = searchQuery.length > 0;
 
     let basePool = prods;
