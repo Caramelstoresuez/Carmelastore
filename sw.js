@@ -1,13 +1,11 @@
-const CACHE_NAME = "caramel-store-v20261202-03";
+const CACHE_NAME = "caramel-store-v20261201-01";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./style.css",
   "./01-config-theme-whatsapp.js",
   "./02-catalog-search-ranking.js",
-  "./03a-feed-search-catalog.js",
-  "./03b-pricing-cart-orders.js",
-  "./03c-modals-navigation-push-sync.js",
+  "./03-cart-orders-notifications.js",
   "./04-modals-merchant-init.js",
   "./manifest.json",
   "./compressed_1795766509611.jpeg"
@@ -67,6 +65,7 @@ self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Always prefer fresh JSON catalog data with offline cache fallback
   if (url.pathname.endsWith(".json")) {
     event.respondWith(
       (async () => {
@@ -86,6 +85,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+  // Cache First for images and icons, with background refresh
   if (/\.(jpe?g|png|webp|gif|svg|ico)$/i.test(url.pathname)) {
     event.respondWith(
       (async () => {
@@ -109,6 +109,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+  // Stale-While-Revalidate for HTML/CSS/JS/manifest
   event.respondWith(
     (async () => {
       const cached = await caches.match(event.request);
