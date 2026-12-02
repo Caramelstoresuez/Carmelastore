@@ -51,7 +51,12 @@ function resolveWhatsAppNumberSafe() {
 
 function callSafe(fnName, ...args) {
     if (typeof window !== "undefined" && typeof window[fnName] === "function") {
-        return window[fnName](...args);
+        try {
+            return window[fnName](...args);
+        } catch (err) {
+            console.warn("callSafe caught error in", fnName, err);
+            return undefined;
+        }
     }
     return undefined;
 }
@@ -65,6 +70,23 @@ function launchWhatsAppSafe(url) {
     if (typeof window !== "undefined") {
         window.open(url, "_blank", "noopener,noreferrer");
     }
+}
+
+function dismissCaramelSplashImmediate() {
+    try {
+        const splash = document.getElementById("caramelSplashScreen");
+        if (!splash) return;
+        splash.classList.add("hide");
+        splash.style.opacity = "0";
+        splash.style.pointerEvents = "none";
+        setTimeout(() => {
+            try {
+                if (splash && splash.parentNode) {
+                    splash.parentNode.removeChild(splash);
+                }
+            } catch (_) {}
+        }, 350);
+    } catch (_) {}
 }
 
 function initCaramelSplashScreen() {
@@ -95,28 +117,24 @@ function initCaramelSplashScreen() {
         if (dismissed) return;
         dismissed = true;
         cleanupTimers();
-        splash.classList.add("hide");
-        const delay = prefersReducedMotion ? 80 : 480;
-        removeTimer = setTimeout(() => {
-            if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
-        }, delay);
+        dismissCaramelSplashImmediate();
     };
 
     if (typedTextEl) typedTextEl.textContent = "كل قطعة وليها دور";
 
     if (prefersReducedMotion) {
         if (subRect) subRect.classList.add("descend-in");
-        dismissTimer = setTimeout(finishSplash, 400);
+        dismissTimer = setTimeout(finishSplash, 300);
         return;
     }
 
     descendTimer = setTimeout(() => {
         if (dismissed) return;
         if (subRect) subRect.classList.add("descend-in");
-        dismissTimer = setTimeout(finishSplash, 1450);
-    }, 340);
+        dismissTimer = setTimeout(finishSplash, 1100);
+    }, 250);
 
-    ceilingTimer = setTimeout(finishSplash, 2400);
+    ceilingTimer = setTimeout(finishSplash, 1800);
     splash.addEventListener("click", finishSplash, { once: true });
 }
 
@@ -919,6 +937,14 @@ function closeCategoriesDrawer(fromPopState = false) {
     if (backdrop) backdrop.classList.remove("open");
     callSafe("syncBodyScrollLock");
     if (!fromPopState) callSafe("removeOverlayState", "categories");
+}
+
+// Global safety net so splash screen never blocks the page
+if (typeof window !== "undefined") {
+    setTimeout(dismissCaramelSplashImmediate, 2200);
+    window.addEventListener("load", () => {
+        setTimeout(dismissCaramelSplashImmediate, 600);
+    }, { once: true });
 }
 
 let __caramelAppInitialized = false;
