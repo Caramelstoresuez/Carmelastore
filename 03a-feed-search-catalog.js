@@ -181,6 +181,9 @@ function interleaveMerchantsSmartly(list) {
 }
 
 const SEARCH_SYNONYMS = {
+    "ترندات": ["ترند", "trends", "trend", "الترندات", "الترند", "رائج", "مشهور"],
+    "ترند": ["ترندات", "trends", "trend", "الترندات", "الترند", "رائج"],
+    "trends": ["ترندات", "ترند", "trend", "الترندات", "الترند"],
     "كهرباء": ["كهربائيه", "كهربائية", "خلاط", "مكواه", "مكواة", "كاتل", "غلايه", "مروحه", "اجهزه"],
     "خلاط": ["كهربائيه", "مطبخ", "هاند بلندر", "كبه"],
     "موبايل": ["هاتف", "هواتف", "تليفون", "شاحن", "سماعه", "كفر", "باور بنك", "ايربودز"],
@@ -587,6 +590,7 @@ function scoreProductForUser(product, seedOffset = 0) {
 
 function buildEngagingHookForProduct(product) {
     if (!product) return "اختيار عملي ومناسب ليك من متجر كارامل.";
+    if (product.category === "trends" || (Array.isArray(product.categories) && product.categories.includes("trends"))) return "من أحدث الترندات المطلوبة حالياً في متجر كارامل.";
     if (product.category === "gifts") return "هدية بتفاصيل تلمس القلب وتفضل ذكرى مميزة مع صاحبها.";
     if (product.category === "perfume") return "لمسة حضور وراحة تدوم معاك في يومك بسعر مميز من كارامل.";
     if (product.category === "tafse") return "شغل وتفاصيل بتدي شكل مختلف ومميز — جاهزة للطلب فوراً.";
@@ -599,6 +603,61 @@ function setMotionPaused(kind, paused) {
     const pausedMap = readGlobalState("pausedMotionKind", { trends: false, deals: false });
     pausedMap[kind] = Boolean(paused);
     writeGlobalState("pausedMotionKind", pausedMap);
+}
+
+function getMerchantControlPriority(product) {
+    if (!product || typeof product !== "object") return 0;
+    const rawPriority = product.priority ?? product.pinPriority ?? product.sortOrder ?? product.rank;
+    const numPriority = Number(rawPriority);
+    if (Number.isFinite(numPriority) && numPriority !== 0) return numPriority;
+    if (product.pin === true || product.pinned === true || product.isPinned === true) return 100;
+    return 0;
+}
+
+function compareByMerchantControl(a, b) {
+    const prioA = getMerchantControlPriority(a);
+    const prioB = getMerchantControlPriority(b);
+    if (prioA !== prioB) return prioB - prioA;
+    const pinA = (a && (a.pin === true || a.pinned === true || a.isPinned === true)) ? 1 : 0;
+    const pinB = (b && (b.pin === true || b.pinned === true || b.isPinned === true)) ? 1 : 0;
+    if (pinA !== pinB) return pinB - pinA;
+    return 0;
+}
+
+function getLatestProductImage(product) {
+    if (!product) return "";
+    const imgs = typeof getProductImagesList === "function"
+        ? getProductImagesList(product)
+        : [normalizeProductImageUrl(product.img)].filter(Boolean);
+    if (!imgs.length) return "";
+    return imgs[imgs.length - 1];
+}
+
+function matchesSpotlightTarget(product, targetKind) {
+    if (!product || typeof product !== "object") return false;
+    const spotlightVal = String(product.spotlight || product.spotlights || "").trim().toLowerCase();
+    if (spotlightVal === "both") return true;
+    if (targetKind === "trends") {
+        if (spotlightVal === "trends" || spotlightVal === "trend") return true;
+        if (product.trend === true || product.isTrend === true) return true;
+        return false;
+    }
+    if (targetKind === "deals") {
+        if (spotlightVal === "deals" || spotlightVal === "deal") return true;
+        if (product.deal === true || product.isDeal === true) return true;
+        return false;
+    }
+    return false;
+}
+
+function isProductInTrendsCategory(product) {
+    if (!product || typeof product !== "object") return false;
+    if (product.category === "trends") return true;
+    if (Array.isArray(product.categories) && product.categories.includes("trends")) return true;
+    if (matchesSpotlightTarget(product, "trends")) return true;
+    const normFn = typeof normalizeText === "function" ? normalizeText : (s => String(s || "").toLowerCase());
+    const combined = normFn(`${product.category || ""} ${product.desc || ""} ${product.badge || ""}`);
+    return /(ترندات|ترند|trends|trend)/i.test(combined);
 }
 
 function paintSpotlightSlide(kind) {
@@ -620,11 +679,17 @@ function paintSpotlightSlide(kind) {
         return;
     }
 
-    const forbiddenImg = (otherList && otherList.length) ? otherList[otherIdx % otherList.length].img : "";
+    const resolveSlideImg = item => kind === "trends"
+        ? (item._spotlightImg || getLatestProductImage(item) || normalizeProductImageUrl(item.img))
+        : (item._spotlightImg || normalizeProductImageUrl(item.img));
+
+    const otherSlideImg = (otherList && otherList.length)
+        ? (otherList[otherIdx % otherList.length]._spotlightImg || normalizeProductImageUrl(otherList[otherIdx % otherList.length].img))
+        : "";
     let idx = (kind === "trends" ? tIdx : dIdx) % list.length;
 
-    if (list.length > 1 && list[idx].img === forbiddenImg) {
-        const altIndex = list.findIndex((item, i) => i !== idx && item.img !== forbiddenImg);
+    if (list.length > 1 && resolveSlideImg(list[idx]) === otherSlideImg) {
+        const altIndex = list.findIndex((item, i) => i !== idx && resolveSlideImg(item) !== otherSlideImg);
         if (altIndex !== -1) {
             idx = altIndex;
             if (kind === "trends") writeGlobalState("trendSlideIdx", idx);
@@ -634,7 +699,7 @@ function paintSpotlightSlide(kind) {
 
     const p = list[idx];
     const displayPrice = formatPriceNumber(p.priceLabel || p.price);
-    const imgSrc = normalizeProductImageUrl(p.img);
+    const imgSrc = resolveSlideImg(p);
 
     const dotsHTML = list.map((_, i) =>
         `<button type="button" class="showcase-dot ${i === idx ? "active" : ""}" onclick="event.stopPropagation(); jumpSpotlightSlide('${kind}', ${i})" aria-label="صورة ${i + 1}"></button>`
@@ -672,26 +737,55 @@ function renderSpotlightBoxes() {
     }
     const hasTaste = Object.keys(interestData.categories).length > 0 || Object.keys(interestData.keywords).length > 0 || activeCart.length > 0 || (Array.isArray(wlIds) && wlIds.length > 0);
 
-    const lowStockCandidates = interleaveMerchantsSmartly([...prods].sort((a, b) => {
-        const scoreA = scoreProductForUser(a, 3) + (a.badge ? 8 : 0);
-        const scoreB = scoreProductForUser(b, 3) + (b.badge ? 8 : 0);
-        return scoreB - scoreA;
-    }));
+    // 1. Trends Spotlight Box: explicit spotlight:"trends"/both or trend:true + newest trends products (latest image priority)
+    const explicitTrends = prods.filter(p => matchesSpotlightTarget(p, "trends"));
+    const categoryTrends = prods.filter(p => !matchesSpotlightTarget(p, "trends") && isProductInTrendsCategory(p));
 
-    const pickedLowStock = [];
-    for (const p of lowStockCandidates) {
-        if (!pickedLowStock.some(x => x.img === p.img)) pickedLowStock.push(p);
-        if (pickedLowStock.length === 5) break;
+    const sortTrendsNewest = list => [...list].reverse().sort((a, b) => compareByMerchantControl(a, b));
+    const orderedTrendsPool = [
+        ...sortTrendsNewest(explicitTrends),
+        ...sortTrendsNewest(categoryTrends)
+    ];
+
+    const fallbackTrendsPool = orderedTrendsPool.length
+        ? orderedTrendsPool
+        : interleaveMerchantsSmartly([...prods].reverse().sort((a, b) => {
+            const ctrl = compareByMerchantControl(a, b);
+            if (ctrl !== 0) return ctrl;
+            return (scoreProductForUser(b, 3) + (b.badge ? 8 : 0)) - (scoreProductForUser(a, 3) + (a.badge ? 8 : 0));
+        }));
+
+    const pickedTrends = [];
+    for (const p of fallbackTrendsPool) {
+        const latestImg = getLatestProductImage(p);
+        if (!latestImg) continue;
+        if (!pickedTrends.some(x => x.id === p.id || x._spotlightImg === latestImg)) {
+            pickedTrends.push({ ...p, _spotlightImg: latestImg });
+        }
+        if (pickedTrends.length === 5) break;
     }
-    const nextTrendList = pickedLowStock.length ? pickedLowStock : lowStockCandidates.slice(0, 5);
+    const nextTrendList = pickedTrends.length
+        ? pickedTrends
+        : fallbackTrendsPool.slice(0, 5).map(p => ({ ...p, _spotlightImg: getLatestProductImage(p) }));
     const curTrendIdx = readGlobalState("trendSlideIdx", 0) % Math.max(1, nextTrendList.length);
     writeGlobalState("trendSlideList", nextTrendList);
     writeGlobalState("trendSlideIdx", curTrendIdx);
 
-    const usedLowStockImgs = new Set(nextTrendList.map(x => x.img));
-    const dealRanked = interleaveMerchantsSmartly([...prods]
-        .filter(p => Number(p.price) > 0 && Number.isFinite(Number(p.price)))
+    // 2. Economic Deals Spotlight Box: explicit spotlight:"deals"/both or deal:true + smart budget ranking
+    const usedTrendImgs = new Set(nextTrendList.map(x => x._spotlightImg || x.img));
+    const explicitDeals = [...prods]
+        .filter(p => matchesSpotlightTarget(p, "deals"))
         .sort((a, b) => {
+            const ctrl = compareByMerchantControl(a, b);
+            if (ctrl !== 0) return ctrl;
+            return (Number(a.price) || 0) - (Number(b.price) || 0);
+        });
+
+    const autoDealsRanked = interleaveMerchantsSmartly([...prods]
+        .filter(p => !matchesSpotlightTarget(p, "deals") && Number(p.price) > 0 && Number.isFinite(Number(p.price)))
+        .sort((a, b) => {
+            const ctrl = compareByMerchantControl(a, b);
+            if (ctrl !== 0) return ctrl;
             const tasteA = scoreProductForUser(a, 5);
             const tasteB = scoreProductForUser(b, 5);
             const priceFactorA = 1000 / (Number(a.price) + 15);
@@ -701,15 +795,22 @@ function renderSpotlightBoxes() {
             return totalB - totalA;
         }));
 
+    const dealCandidates = [
+        ...explicitDeals.map(p => ({ ...p, _spotlightImg: normalizeProductImageUrl(p.img) })),
+        ...autoDealsRanked.map(p => ({ ...p, _spotlightImg: normalizeProductImageUrl(p.img) }))
+    ];
+
     const pickedDeals = [];
-    for (const p of dealRanked) {
-        if (!usedLowStockImgs.has(p.img) && !pickedDeals.some(x => x.img === p.img)) {
+    for (const p of dealCandidates) {
+        const isExplicitDeal = matchesSpotlightTarget(p, "deals");
+        if ((isExplicitDeal || !usedTrendImgs.has(p._spotlightImg)) && !pickedDeals.some(x => x.id === p.id || x._spotlightImg === p._spotlightImg)) {
             pickedDeals.push(p);
         }
         if (pickedDeals.length === 5) break;
     }
-    const nextDealList = pickedDeals.length ? pickedDeals : dealRanked.slice(0, 5);
+    const nextDealList = pickedDeals.length ? pickedDeals : dealCandidates.slice(0, 5);
     const curDealIdx = readGlobalState("dealSlideIdx", 0) % Math.max(1, nextDealList.length);
+    writeGlobalState("dealSlideList", nextDealList);
     writeGlobalState("dealSlideIdx", curDealIdx);
 
     paintSpotlightSlide("trends");
@@ -1252,21 +1353,33 @@ function renderProducts(category = "all", renderOptions = {}) {
     const hasSpecificCategory = Boolean(category && category !== "all");
 
     if (feedMode === "deals") {
-        filtered = [...filtered].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
-    } else if (feedMode === "new") {
-        filtered = [...filtered].reverse();
+        filtered = [...filtered].sort((a, b) => {
+            const ctrl = compareByMerchantControl(a, b);
+            if (ctrl !== 0) return ctrl;
+            return (Number(a.price) || 0) - (Number(b.price) || 0);
+        });
+    } else if (feedMode === "new" || category === "trends") {
+        filtered = [...filtered].reverse().sort((a, b) => compareByMerchantControl(a, b));
         if (!hasSpecificCategory && !curMerchant && !hasSearch) {
             filtered = interleaveMerchantsSmartly(filtered);
         }
     } else {
-        filtered = [...filtered].sort((a, b) => scoreProductForUser(b, 1) - scoreProductForUser(a, 1));
+        filtered = [...filtered].sort((a, b) => {
+            const ctrl = compareByMerchantControl(a, b);
+            if (ctrl !== 0) return ctrl;
+            return scoreProductForUser(b, 1) - scoreProductForUser(a, 1);
+        });
         if (!hasSpecificCategory && !curMerchant && (!category || category === "all") && !hasSearch) {
             filtered = interleaveMerchantsSmartly(filtered);
         }
     }
 
     if (hasSearch && searchScores && sortMode === "smart") {
-        filtered = [...filtered].sort((a, b) => (searchScores.get(b.id) || 0) - (searchScores.get(a.id) || 0));
+        filtered = [...filtered].sort((a, b) => {
+            const ctrl = compareByMerchantControl(a, b);
+            if (ctrl !== 0) return ctrl;
+            return (searchScores.get(b.id) || 0) - (searchScores.get(a.id) || 0);
+        });
     }
 
     if (sortMode === "price-asc") {
