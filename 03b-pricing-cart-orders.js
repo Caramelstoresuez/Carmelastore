@@ -273,6 +273,24 @@ function injectModernCartStyles() {
             from { transform: rotate(0deg); }
             to { transform: rotate(360deg); }
         }
+        /* Modern Smooth Buttons & Tactile Micro-interactions */
+        .caramel-icon-btn,
+        .caramel-action-pill-btn,
+        .caramel-order-accordion-btn {
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+        }
+        .caramel-icon-btn:active,
+        .caramel-action-pill-btn:active {
+            transform: scale(0.94) !important;
+        }
+        .caramel-action-pill-btn.wa-track:hover {
+            background: rgba(37, 211, 102, 0.22);
+            box-shadow: 0 4px 12px rgba(37, 211, 102, 0.18);
+        }
+        .caramel-action-pill-btn.receive-btn:hover {
+            background: rgba(16, 185, 129, 0.24);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.18);
+        }
     `;
     document.head.appendChild(style);
 }
@@ -1459,7 +1477,7 @@ function copyOrderSummaryText() {
 
 function sendOrderToGoogleSheets(orderOrId) {
     const orderData = (typeof orderOrId === "string")
-        ? getSyncedActiveOrders().find(o => String(o.orderId) === String(orderId))
+        ? getSyncedActiveOrders().find(o => String(o.orderId) === String(orderOrId))
         : orderOrId;
 
     const webhookUrl = getOrdersGoogleSheetsWebhookUrl();
