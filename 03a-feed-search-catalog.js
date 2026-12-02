@@ -2,24 +2,6 @@
 // 03a-feed-search-catalog.js — FEED, SEARCH, RANKING, SPOTLIGHTS & CATALOG
 // ============================================================================
 
-
-if (typeof formatPriceNumber !== "function") {
-    function formatPriceNumber(val) {
-        if (typeof val === "number") return Number.isFinite(val) ? val.toLocaleString("en-US") : "0";
-        const m = String(val || "0").replace(/[٠-٩۰-۹]/g, d => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)] || "0").match(/\d+(?:\.\d+)?/);
-        return m ? Number(m[0]).toLocaleString("en-US") : "0";
-    }
-}
-
-if (typeof normalizeProductImageUrl !== "function") {
-    function normalizeProductImageUrl(src) {
-        const s = String(src || "").trim();
-        if (!s) return "";
-        if (/^(https?:\/\/|data:|blob:|\.\/|\/)/i.test(s)) return s;
-        return `./${s}`;
-    }
-}
-
 let currentFeedItems = [];
 let renderedCount = 0;
 let feedCycle = 0;
@@ -56,8 +38,7 @@ if (typeof readGlobalState !== "function") {
     function readGlobalState(name, fallback) {
         try {
             if (typeof name !== "string" || !name) return fallback;
-            if (typeof window !== "undefined" && name in window && window[name] !== undefined && window[name] !== null) {
-                if (Array.isArray(fallback) && !Array.isArray(window[name])) return fallback;
+            if (typeof window !== "undefined" && name in window && window[name] !== undefined) {
                 return window[name];
             }
             return fallback;
@@ -83,7 +64,7 @@ if (typeof safeEscapeCssId !== "function") {
         if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
             return CSS.escape(str);
         }
-        return str.replace(/([!"#$%&'()*+,./:;<=>?@[\\]^`{|}~])/g, "\\$1");
+        return str.replace(/([!"#$%&'()*+,./:;<=>?@[\\\]^`{|}~])/g, "\\$1");
     }
 }
 
@@ -150,7 +131,7 @@ if (typeof handleProductImageError !== "function") {
 
         if (retryStep <= 1 && currentSrc && !/^https?:\/\//i.test(currentSrc) && typeof GITHUB_MERCHANTS_CONFIG === "object" && GITHUB_MERCHANTS_CONFIG) {
             imgEl.setAttribute("data-retry-step", "2");
-            const cleanPath = currentSrc.replace(/^\.?\/+/, "");
+            const cleanPath = currentSrc.replace(/^\.?\/+/ , "");
             const owner = GITHUB_MERCHANTS_CONFIG.owner || "Caramelstoresuez";
             const repo = GITHUB_MERCHANTS_CONFIG.repo || "Carmelastore";
             const branch = GITHUB_MERCHANTS_CONFIG.branch || "main";
@@ -460,6 +441,9 @@ function updateSearchCancelButton() {
 
 function performSearchRender() {
     updateSearchCancelButton();
+    if (typeof searchScoreCache !== "undefined" && searchScoreCache && typeof searchScoreCache.clear === "function") {
+        searchScoreCache.clear();
+    }
     const curCategory = readGlobalState("currentCategory", "all");
     const val = document.getElementById("homeSearchInput")?.value || "";
     const tokens = extractTokens(val).filter(t => t.length >= 2);
@@ -537,7 +521,7 @@ function bumpCatalogStateVersion() {
 
 function getCartCategorySet() {
     const prods = readGlobalState("PRODUCTS", []);
-    const activeCart = Array.isArray(window.cart) ? window.cart : readGlobalState("cart", []);
+    const activeCart = Array.isArray(cart) ? cart : readGlobalState("cart", []);
     const set = new Set();
     activeCart.forEach(ci => {
         const match = prods.find(p => p.id === ci.id);
@@ -592,10 +576,11 @@ function scoreProductForUser(product, seedOffset = 0) {
 
     const isSeen = interestData.seenIds.includes(product.id);
     const freshnessBonus = isSeen ? -5 : 10;
-    const safeIdStr = String(product.id || "0");
-    const lastCharCode = safeIdStr.charCodeAt(Math.max(0, safeIdStr.length - 1)) || 48;
+    const idStr = String(product.id || "0");
+    const lastCharCode = idStr.charCodeAt(idStr.length - 1) || 0;
     const dynamicJitter = ((lastCharCode * 13 + seedOffset * 17 + Math.floor(interestData.sessionRoll * 100)) % 9) * 0.8;
     const total = catScore + kwScore + freshnessBonus + dynamicJitter;
+    if (userScoreCache.size > 5000) userScoreCache.clear();
     userScoreCache.set(cacheKey, total);
     return total;
 }
@@ -657,7 +642,7 @@ function paintSpotlightSlide(kind) {
 
     container.innerHTML = `
         <div class="visual-motion-card" onclick="openImageModal('${escapeHtmlAttr(imgSrc)}', '${escapeHtmlAttr(p.id)}')">
-            <img src="${escapeHtmlAttr(imgSrc)}" alt="${escapeHtmlAttr(p.title)}" onerror="handleProductImageError(this, '${escapeHtmlAttr(p.id)}')">
+            <img key="${escapeHtmlAttr(p.id)}-${idx}" src="${escapeHtmlAttr(imgSrc)}" alt="${escapeHtmlAttr(p.title)}" onerror="handleProductImageError(this, '${escapeHtmlAttr(p.id)}')">
             <div class="visual-price-overlay">
                 <div class="visual-price-pill">${displayPrice}<span>جنيه</span></div>
                 <div class="showcase-dots-row" onclick="event.stopPropagation()">${dotsHTML}</div>
@@ -676,7 +661,7 @@ function jumpSpotlightSlide(kind, idx) {
 function renderSpotlightBoxes() {
     const prods = readGlobalState("PRODUCTS", []);
     const wlIds = readGlobalState("wishlistIds", []);
-    const activeCart = Array.isArray(window.cart) ? window.cart : readGlobalState("cart", []);
+    const activeCart = Array.isArray(cart) ? cart : readGlobalState("cart", []);
 
     if (!prods.length) {
         writeGlobalState("trendSlideList", []);
@@ -705,7 +690,7 @@ function renderSpotlightBoxes() {
 
     const usedLowStockImgs = new Set(nextTrendList.map(x => x.img));
     const dealRanked = interleaveMerchantsSmartly([...prods]
-        .filter(p => Number(p.price) > 0)
+        .filter(p => Number(p.price) > 0 && Number.isFinite(Number(p.price)))
         .sort((a, b) => {
             const tasteA = scoreProductForUser(a, 5);
             const tasteB = scoreProductForUser(b, 5);
@@ -725,7 +710,6 @@ function renderSpotlightBoxes() {
     }
     const nextDealList = pickedDeals.length ? pickedDeals : dealRanked.slice(0, 5);
     const curDealIdx = readGlobalState("dealSlideIdx", 0) % Math.max(1, nextDealList.length);
-    writeGlobalState("dealSlideList", nextDealList);
     writeGlobalState("dealSlideIdx", curDealIdx);
 
     paintSpotlightSlide("trends");
@@ -771,29 +755,6 @@ function jumpToFeedMode(mode) {
     scrollToProductsTop();
 }
 
-function getCategoryCountMap(products) {
-    const counts = { all: Array.isArray(products) ? products.length : 0 };
-    if (!Array.isArray(products)) return counts;
-    products.forEach(p => {
-        if (!p) return;
-        const cats = new Set([p.category, ...(Array.isArray(p.categories) ? p.categories : [])].filter(Boolean));
-        cats.forEach(c => {
-            counts[c] = (counts[c] || 0) + 1;
-        });
-    });
-    return counts;
-}
-
-function syncCategoryBodyMode(category = "all") {
-    const body = document.body;
-    if (!body) return;
-    Array.from(body.classList)
-        .filter(cls => cls.startsWith("cat-mode-"))
-        .forEach(cls => body.classList.remove(cls));
-    const normCat = String(category || "all").trim() || "all";
-    body.classList.add(`cat-mode-${normCat}`);
-}
-
 function renderSideCategoriesList() {
     const container = document.getElementById("sideCategoriesList");
     if (!container) return;
@@ -802,8 +763,6 @@ function renderSideCategoriesList() {
     const catSubtitles = readGlobalState("CATEGORY_SUBTITLES", {});
     const curMerchant = readGlobalState("currentMerchant", "");
     const curCategory = readGlobalState("currentCategory", "all");
-    const prods = readGlobalState("PRODUCTS", []);
-    const counts = getCategoryCountMap(prods);
 
     const keys = Object.keys(catNamesMap);
     container.innerHTML = keys.map(catKey => {
@@ -811,16 +770,14 @@ function renderSideCategoriesList() {
         const theme = catThemeMeta[catKey] || catThemeMeta.all || { bg: "#fff4ec", stroke: "#c86d2d" };
         const iconSvg = typeof buildCategoryGraphicSvg === "function" ? buildCategoryGraphicSvg(catKey, theme.stroke) : "";
         const descText = catSubtitles[catKey] || "";
-        const countVal = typeof counts[catKey] === "number" ? counts[catKey] : 0;
 
         return `
             <button type="button"
                 class="clean-cat-tile ${isActive ? "active" : ""}"
-                data-category="${escapeHtmlAttr(catKey)}"
-                onclick="selectCategoryFromDrawer('${escapeHtmlAttr(catKey)}')">
+                onclick="selectCategoryFromDrawer('${catKey}')">
                 <span class="clean-cat-top-row">
-                    <span class="clean-cat-icon-badge" style="background:${escapeHtmlAttr(theme.bg)};" aria-hidden="true">${iconSvg}</span>
-                    <span class="clean-cat-label">${escapeHtmlAttr(catNamesMap[catKey])} (${countVal})</span>
+                    <span class="clean-cat-icon-badge" style="background:${theme.bg};" aria-hidden="true">${iconSvg}</span>
+                    <span class="clean-cat-label">${escapeHtmlAttr(catNamesMap[catKey])}</span>
                 </span>
                 ${descText ? `<span class="clean-cat-desc">${escapeHtmlAttr(descText)}</span>` : ""}
             </button>
@@ -830,8 +787,7 @@ function renderSideCategoriesList() {
 
 function selectCategoryFromDrawer(catKey) {
     if (typeof closeCategoriesDrawer === "function") closeCategoriesDrawer();
-    const topTab = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${catKey}"]`) ||
-        document.querySelector(`.quick-top-tabs .quick-tab-item[data-category="${catKey}"]`);
+    const topTab = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${catKey}"]`);
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => el.classList.remove("active"));
     if (topTab) topTab.classList.add("active");
     filterByCategory(catKey, topTab || null, true);
@@ -846,7 +802,7 @@ function selectTopQuickTab(catKey, tabEl) {
 function hydrateQuickTopTabsIcons() {
     if (typeof buildCategoryGraphicSvg !== "function") return;
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(btn => {
-        const catKey = btn.getAttribute("data-quick") || btn.getAttribute("data-category") || "all";
+        const catKey = btn.getAttribute("data-quick") || "all";
         if (btn.querySelector(".quick-tab-icon")) return;
         const span = document.createElement("span");
         span.className = "quick-tab-icon";
@@ -909,10 +865,8 @@ function filterByMerchant(merchantName, shouldScroll = true) {
     if (!merchantName) return;
     writeGlobalState("currentMerchant", merchantName);
     writeGlobalState("currentCategory", "all");
-    syncCategoryBodyMode("all");
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => {
-        const k = el.getAttribute("data-quick") || el.getAttribute("data-category");
-        el.classList.toggle("active", k === "all");
+        el.classList.toggle("active", el.getAttribute("data-quick") === "all");
     });
     if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
     renderProducts("all");
@@ -927,7 +881,6 @@ function filterByMerchant(merchantName, shouldScroll = true) {
 function clearMerchantFilter(shouldScroll = true) {
     const curCategory = readGlobalState("currentCategory", "all");
     writeGlobalState("currentMerchant", "");
-    syncCategoryBodyMode(curCategory);
     if (typeof renderMerchantsQuickStrip === "function") renderMerchantsQuickStrip();
     renderProducts(curCategory);
     if (shouldScroll) {
@@ -1109,10 +1062,9 @@ function renderContinuationAfterRecommendations() {
     const favMode = readGlobalState("onlyFavoritesMode", false);
     const maxPrice = readGlobalState("currentMaxPrice", 0);
 
-    const searchInputEl = document.getElementById("homeSearchInput");
-    const searchQuery = searchInputEl ? searchInputEl.value.trim() : "";
-    const recommendedIds = new Set(currentFeedItems.map(p => p.id));
-    let pool = prods.filter(p => !recommendedIds.has(p.id));
+    const searchQuery = document.getElementById("homeSearchInput")?.value.trim() || "";
+    const recommendedIds = new Set(currentFeedItems.map(p => String(p.id)));
+    let pool = prods.filter(p => !recommendedIds.has(String(p.id)));
     if (favMode && Array.isArray(wlIds)) pool = pool.filter(p => wlIds.includes(String(p.id)));
     if (maxPrice > 0) {
         pool = maxPrice === 1001
@@ -1232,10 +1184,9 @@ function setupInfiniteScrollObserver() {
 
 function renderProducts(category = "all", renderOptions = {}) {
     writeGlobalState("currentCategory", category);
-    const curMerchant = readGlobalState("currentMerchant", "");
-    syncCategoryBodyMode(curMerchant ? "all" : category);
     const prods = readGlobalState("PRODUCTS", []);
     const catNamesMap = readGlobalState("CATEGORY_NAMES", {});
+    const curMerchant = readGlobalState("currentMerchant", "");
     const wlIds = readGlobalState("wishlistIds", []);
     const favMode = readGlobalState("onlyFavoritesMode", false);
     const maxPrice = readGlobalState("currentMaxPrice", 0);
@@ -1260,8 +1211,7 @@ function renderProducts(category = "all", renderOptions = {}) {
         return;
     }
 
-    const searchInputEl = document.getElementById("homeSearchInput");
-    const searchQuery = searchInputEl ? searchInputEl.value.trim() : "";
+    const searchQuery = document.getElementById("homeSearchInput")?.value.trim() || "";
     const hasSearch = searchQuery.length > 0;
 
     let basePool = prods;
@@ -1428,13 +1378,11 @@ function renderProducts(category = "all", renderOptions = {}) {
 
 function filterByCategory(category, tabElement, shouldScroll = true) {
     writeGlobalState("currentCategory", category);
-    syncCategoryBodyMode(category);
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => el.classList.remove("active"));
     if (tabElement) {
         tabElement.classList.add("active");
     } else {
-        const matchedTab = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${category}"]`) ||
-            document.querySelector(`.quick-top-tabs .quick-tab-item[data-category="${category}"]`);
+        const matchedTab = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${category}"]`);
         if (matchedTab) matchedTab.classList.add("active");
     }
 
@@ -1456,7 +1404,6 @@ function resetHomeFresh() {
     if (typeof closeAllOverlays === "function") closeAllOverlays();
     writeGlobalState("currentMerchant", "");
     writeGlobalState("currentCategory", "all");
-    syncCategoryBodyMode("all");
     writeGlobalState("currentMaxPrice", 0);
     writeGlobalState("currentSortMode", "smart");
     writeGlobalState("onlyFavoritesMode", false);
@@ -1472,8 +1419,7 @@ function resetHomeFresh() {
     if (sortSelect) sortSelect.value = "smart";
 
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => {
-        const k = el.getAttribute("data-quick") || el.getAttribute("data-category");
-        el.classList.toggle("active", k === "all");
+        el.classList.toggle("active", el.getAttribute("data-quick") === "all");
     });
     document.querySelectorAll("#feedFilterPills .feed-pill-btn").forEach(b => {
         b.classList.toggle("active", b.getAttribute("data-mode") === "for-you");
