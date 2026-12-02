@@ -118,9 +118,13 @@ body.modal-open {
     gap: 12px;
     padding: 20px;
     background: radial-gradient(circle at 50% 36%, rgba(200, 150, 102, 0.16), #12100e 70%);
+    opacity: 1;
+    visibility: visible;
+    transform: scale(1);
     transition: opacity 0.4s ease, visibility 0.4s ease, transform 0.4s ease;
 }
-.caramel-splash-screen.hide {
+.caramel-splash-screen.hide,
+.caramel-splash-screen.hidden {
     opacity: 0;
     visibility: hidden;
     transform: scale(1.03);
