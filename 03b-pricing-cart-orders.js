@@ -5,8 +5,8 @@
 const ORDERS_WEBAPP_URL = "https://script.google.com/macros/s/AKfycbyBcvFkOZWWeebWQJ9jCE9tZpycAVPa3LbwpK9grmLU5VY0OYi1zUseq9otMCdRtZ1j3g/exec";
 const ORDER_NOTIFICATION_EMAIL = "mo3az.3azoz@gmail.com";
 
-// ضع رقم الواتساب الخاص بك هنا بالصيغة الدولية بدون علامة + (مثال: 201012345678)
-const OWNER_WHATSAPP_NUMBER = "201000000000";
+// رقم الواتساب الخاص بك بالصيغة الدولية بدون علامة +
+const OWNER_WHATSAPP_NUMBER = "201055436305";
 
 const CART_STORAGE_KEY_SAFE = typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim()
     ? CART_STORAGE_KEY
@@ -49,21 +49,32 @@ if (typeof writeGlobalState !== "function") {
     }
 }
 
+function normalizeWhatsAppPhone(rawPhone) {
+    let digits = String(rawPhone || "").replace(/\D/g, "");
+    if (!digits) return "";
+    if (digits.startsWith("00")) digits = digits.slice(2);
+    if (digits.startsWith("0") && digits.length === 11) {
+        digits = "20" + digits.slice(1);
+    }
+    return digits;
+}
+
 if (typeof getSafeWhatsAppNumber !== "function") {
     function getSafeWhatsAppNumber() {
         if (typeof resolveDefaultWhatsAppNumber === "function") {
-            const resolved = resolveDefaultWhatsAppNumber();
+            const resolved = normalizeWhatsAppPhone(resolveDefaultWhatsAppNumber());
             if (resolved) return resolved;
         }
         if (typeof WHATSAPP_NUMBER === "string" && WHATSAPP_NUMBER.trim()) {
-            return WHATSAPP_NUMBER.replace(/\D/g, "");
+            const normalized = normalizeWhatsAppPhone(WHATSAPP_NUMBER);
+            if (normalized) return normalized;
         }
-        return "201000000000";
+        return "201055436305";
     }
 }
 
 function getOwnerWhatsAppTargetNumber() {
-    const configured = String(OWNER_WHATSAPP_NUMBER || "").replace(/\D/g, "");
+    const configured = normalizeWhatsAppPhone(OWNER_WHATSAPP_NUMBER);
     if (configured && configured !== "201000000000") {
         return configured;
     }
@@ -76,7 +87,14 @@ if (typeof safeLaunchWhatsApp !== "function") {
             launchWhatsAppTarget(url);
             return;
         }
-        window.open(url, "_blank", "noopener,noreferrer");
+        try {
+            const opened = window.open(url, "_blank", "noopener,noreferrer");
+            if (!opened) {
+                window.location.href = url;
+            }
+        } catch (e) {
+            window.location.href = url;
+        }
     }
 }
 
