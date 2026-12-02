@@ -27,8 +27,20 @@ function pulseBottomNavButton(btnId) {
 
 let suppressHistoryStep = false;
 let pushedHistoryDepth = 0;
+let historyTimerId = null;
+
+function scheduleReleaseHistorySuppression(delayMs = 120) {
+    if (historyTimerId) {
+        clearTimeout(historyTimerId);
+    }
+    historyTimerId = setTimeout(() => {
+        suppressHistoryStep = false;
+        historyTimerId = null;
+    }, delayMs);
+}
 
 function pushOverlayState(name) {
+    if (!name) return;
     const stack = getOverlayStackRef().filter(n => n !== name);
     stack.push(name);
     if (typeof window !== "undefined") {
@@ -55,7 +67,7 @@ function removeOverlayState(name) {
         } catch (e) {
             suppressHistoryStep = false;
         }
-        setTimeout(() => { suppressHistoryStep = false; }, 90);
+        scheduleReleaseHistorySuppression(120);
     }
 }
 
@@ -81,7 +93,6 @@ function closeTopOverlay(fromPopState = false) {
     const stack = getOverlayStackRef();
     if (!stack.length) { syncBodyScrollLock(); return false; }
     const topName = stack.pop();
-    const prevSuppress = suppressHistoryStep;
     suppressHistoryStep = true;
     try {
         if (topName === "cart") closeCart(true);
@@ -97,7 +108,7 @@ function closeTopOverlay(fromPopState = false) {
             if (typeof closeConfirmModal === "function") closeConfirmModal(true, true);
         }
     } finally {
-        setTimeout(() => { suppressHistoryStep = prevSuppress; }, 90);
+        scheduleReleaseHistorySuppression(120);
     }
     syncBodyScrollLock();
     return true;
