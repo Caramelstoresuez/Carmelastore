@@ -775,7 +775,6 @@ function renderSpotlightBoxes() {
     }
     const hasTaste = Object.keys(interestData.categories).length > 0 || Object.keys(interestData.keywords).length > 0 || activeCart.length > 0 || (Array.isArray(wlIds) && wlIds.length > 0);
 
-    // 1. Trends Spotlight Box: explicit spotlight:"trends"/both or trend:true + newest trends products (latest image priority)
     const explicitTrends = prods.filter(p => matchesSpotlightTarget(p, "trends"));
     const categoryTrends = prods.filter(p => !matchesSpotlightTarget(p, "trends") && isProductInTrendsCategory(p));
 
@@ -809,10 +808,6 @@ function renderSpotlightBoxes() {
     writeGlobalState("trendSlideList", nextTrendList);
     writeGlobalState("trendSlideIdx", curTrendIdx);
 
-    // 2. Economic Deals Spotlight Box:
-    // Priority 1: explicit spotlight:"deals"/both or deal:true or economic/offer/discount badge
-    // Priority 2: lowest effective price > 0 (including numeric priceLabel)
-    // Priority 3: remaining products (including textual priceLabel / 0 price) so box is always populated
     const usedTrendImgs = new Set(nextTrendList.map(x => x._spotlightImg || x.img).filter(Boolean));
 
     const priorityEconomicProducts = [...prods]
@@ -859,7 +854,6 @@ function renderSpotlightBoxes() {
     ];
 
     const pickedDeals = [];
-    // Pass 1: prefer unique product & unique image not in trends
     for (const p of dealCandidates) {
         const img = p._spotlightImg;
         if (!img) continue;
@@ -869,7 +863,6 @@ function renderSpotlightBoxes() {
         }
         if (pickedDeals.length === 5) break;
     }
-    // Pass 2: allow image reuse with trends/slides if fewer than 5 distinct products found
     if (pickedDeals.length < 5) {
         for (const p of dealCandidates) {
             const img = p._spotlightImg;
@@ -1459,6 +1452,10 @@ function renderProducts(category = "all", renderOptions = {}) {
         filtered = [...filtered].sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
     } else if (sortMode === "price-desc") {
         filtered = [...filtered].sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+    }
+
+    if (!hasSearch && sortMode === "smart" && feedMode !== "deals" && typeof rankProductsSmartlyForSession === "function") {
+        filtered = rankProductsSmartlyForSession(filtered);
     }
 
     currentFeedItems = filtered;
