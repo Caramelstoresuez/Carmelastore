@@ -1,4 +1,4 @@
-// ============================================================================
+ط// ============================================================================
 // MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP (UPDATED: 2026-12-02)
 // ============================================================================
 
@@ -849,6 +849,78 @@ if (typeof window !== "undefined" && typeof window.syncSupportWhatsAppLinks !== 
     };
 }
 
+function renderSideCategoriesList() {
+    const container = document.getElementById("sideCategoriesList");
+    if (!container) return;
+
+    const catNames = readGlobalStateSafe("CATEGORY_NAMES", {
+        all: "الكل",
+        trends: "ترندات",
+        home: "المنزل",
+        appliances: "الأدوات الكهربائية",
+        phones: "الهواتف والإكسسوارات",
+        jewelry: "مجوهرات وإكسسوارات",
+        perfume: "الجمال والصحة",
+        school: "اللوازم المكتبية والمدرسة",
+        gifts: "الهدايا",
+        tafse: "هاند ميد",
+        women: "النساء",
+        men: "الرجال",
+        kids: "الأطفال"
+    });
+
+    const activeCat = readGlobalStateSafe("currentCategory", "all");
+
+    container.innerHTML = Object.entries(catNames).map(([catKey, label]) => {
+        const isActive = activeCat === catKey;
+        const svgIcon = typeof buildCategoryGraphicSvg === "function"
+            ? buildCategoryGraphicSvg(catKey)
+            : "";
+
+        return `
+            <button type="button" class="side-cat-item ${isActive ? "active" : ""}" onclick="selectCategoryFromDrawer('${escapeHtmlAttributeValue(catKey)}')">
+                <span class="side-cat-icon">${svgIcon}</span>
+                <span class="side-cat-label">${escapeHtmlText(label)}</span>
+            </button>
+        `;
+    }).join("");
+}
+
+function selectCategoryFromDrawer(catKey) {
+    closeCategoriesDrawer(false);
+    if (typeof filterByCategory === "function") {
+        const tabEl = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${catKey}"]`);
+        filterByCategory(catKey, tabEl || null, false);
+    } else if (typeof selectTopQuickTab === "function") {
+        const tabEl = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${catKey}"]`);
+        selectTopQuickTab(catKey, tabEl || null);
+    } else {
+        writeGlobalStateSafe("currentCategory", catKey || "all");
+        callSafe("renderProducts", catKey || "all");
+    }
+    callSafe("scrollToProductsTop");
+}
+
+function openCategoriesDrawer() {
+    const drawer = document.getElementById("catsDrawer");
+    const backdrop = document.getElementById("catsBackdrop");
+    if (!drawer) return;
+    renderSideCategoriesList();
+    drawer.classList.add("open");
+    if (backdrop) backdrop.classList.add("open");
+    callSafe("syncBodyScrollLock");
+    callSafe("pushOverlayState", "categories");
+}
+
+function closeCategoriesDrawer(fromPopState = false) {
+    const drawer = document.getElementById("catsDrawer");
+    const backdrop = document.getElementById("catsBackdrop");
+    if (drawer) drawer.classList.remove("open");
+    if (backdrop) backdrop.classList.remove("open");
+    callSafe("syncBodyScrollLock");
+    if (!fromPopState) callSafe("removeOverlayState", "categories");
+}
+
 let __caramelAppInitialized = false;
 
 async function initApp() {
@@ -880,6 +952,7 @@ async function initApp() {
         if (typeof loadMerchantProductsFromJson === "function") {
             await loadMerchantProductsFromJson(false);
         }
+        renderSideCategoriesList();
         const loadedProds = readGlobalStateSafe("PRODUCTS", []);
         if (Array.isArray(loadedProds) && loadedProds.length > 0 && typeof getCatalogChangeSignature === "function") {
             lastKnownCatalogSig = getCatalogChangeSignature(loadedProds);
