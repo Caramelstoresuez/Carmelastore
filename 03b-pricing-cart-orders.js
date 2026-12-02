@@ -2,22 +2,7 @@
 // 03b-pricing-cart-orders.js — PRICING, CART, ORDERS & CHECKOUT
 // ============================================================================
 
-// تشفير بسيط (Base64) لبيانات السكربت والإيميل لتجنب الظهور المباشر للنص الصريح
-const _ENCODED_WEBAPP_URL = "aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J5QmN2RmtPWldXZWViV1FKOWpDRTl0WnB5Y0FWUGEzTGJ3cEs5Z3JtTFU1VlkwT1lpMXpVc2VxOW90TUNkUnRaMWozZy9leGVj";
-const _ENCODED_NOTIF_EMAIL = "bW8zYXouM2F6b3pAZ21haWwuY29t";
-
-function _decodeSecret(b64) {
-    try {
-        return typeof atob === "function" ? atob(b64) : "";
-    } catch (e) {
-        return "";
-    }
-}
-
-const ORDERS_WEBAPP_URL = _decodeSecret(_ENCODED_WEBAPP_URL);
-const ORDER_NOTIFICATION_EMAIL = _decodeSecret(_ENCODED_NOTIF_EMAIL);
-
-// رقم الواتساب الخاص بك بالصيغة الدولية بدون علامة +
+// إرسال الطلبات يتم مباشرة عبر واتساب فقط إلى رقم المتجر المعتمد (01055436305 -> 201055436305) بدون إرسال لـ Google Sheets أو البريد الإلكتروني
 const OWNER_WHATSAPP_NUMBER = "201055436305";
 
 const CART_STORAGE_KEY_SAFE = (typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim())
@@ -144,10 +129,10 @@ if (typeof getSafeWhatsAppNumber !== "function") {
 
 function getOwnerWhatsAppTargetNumber() {
     const configured = normalizeWhatsAppPhone(OWNER_WHATSAPP_NUMBER);
-    if (configured && configured !== "201000000000") {
+    if (configured === "201055436305") {
         return configured;
     }
-    return getSafeWhatsAppNumber();
+    return "201055436305";
 }
 
 function openWhatsAppUrlDirect(url) {
@@ -753,31 +738,12 @@ function copyOrderSummaryText() {
     }
 }
 
-// دالة إرسال احتياطية تدعم keepalive لضمان استمرار الإرسال حتى لو تم تحويل الصفحة
-function dispatchOrderBackgroundKeepalive(payload) {
-    if (typeof sendOrderToGoogleSheetsAndEmail === "function") {
-        try {
-            const maybePromise = sendOrderToGoogleSheetsAndEmail(payload);
-            if (maybePromise && typeof maybePromise.then === "function") {
-                maybePromise.catch(() => {});
-            }
-            return;
-        } catch (e) {}
-    }
-
-    if (!ORDERS_WEBAPP_URL) return;
-    try {
-        fetch(ORDERS_WEBAPP_URL, {
-            method: "POST",
-            mode: "no-cors",
-            keepalive: true,
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-                ...payload,
-                notificationEmail: ORDER_NOTIFICATION_EMAIL
-            })
-        }).catch(() => {});
-    } catch (e) {}
+// تم إلغاء الإرسال إلى Google Sheets والبريد الإلكتروني؛ يتم توجيه الطلب مباشرة إلى واتساب (201055436305)
+function dispatchOrderToWhatsAppOnly(orderData) {
+    if (!orderData) return "";
+    const waText = buildWhatsAppOrderMessage(orderData);
+    const waTargetNumber = getOwnerWhatsAppTargetNumber();
+    return `https://wa.me/${waTargetNumber}?text=${encodeURIComponent(waText)}`;
 }
 
 let isCheckoutSubmitting = false;
@@ -890,7 +856,7 @@ function checkoutOnWhatsApp() {
             writeGlobalState("expandedOrderIds", expandedSet);
         }
 
-        const waText = buildWhatsAppOrderMessage({
+        const waUrl = dispatchOrderToWhatsAppOnly({
             orderId,
             createdAtText: nowText,
             customerName,
@@ -899,34 +865,20 @@ function checkoutOnWhatsApp() {
             locationUrl,
             items: snapshotItems
         });
-        const waTargetNumber = getOwnerWhatsAppTargetNumber();
-        const waUrl = `https://wa.me/${waTargetNumber}?text=${encodeURIComponent(waText)}`;
 
-        // 1. بدء إرسال البيانات إلى Google Sheets / الإيميل في الخلفية أولاً (بدون await)
-        dispatchOrderBackgroundKeepalive({
-            orderId,
-            customerName,
-            customerPhone,
-            customerAddress,
-            locationUrl,
-            items: snapshotItems,
-            action: "new_order",
-            statusLabel: "طلب جديد مؤكد"
-        });
-
-        // 2. تفريغ السلة فوراً وتحديث الواجهة
+        // 1. تفريغ السلة فوراً وتحديث الواجهة
         clearCartStateCompletely();
         updateCartUI();
         switchCartOrdersTab("pending");
 
         if (typeof showCaramelToast === "function") {
-            showCaramelToast(`تم تأكيد الطلب ${orderId} وتفريغ السلة — جاري فتح واتساب...`);
+            showCaramelToast(`تم تأكيد الطلب ${orderId} — جاري فتح واتساب على 01055436305...`);
         }
 
-        // 3. فتح واتساب على رقم 01055436305 (201055436305) بعد مهلة قصيرة جداً لضمان خروج طلب الخلفية
+        // 2. فتح واتساب مباشرة على رقم 01055436305 (201055436305)
         setTimeout(() => {
             openWhatsAppUrlDirect(waUrl);
-        }, 80);
+        }, 60);
     } finally {
         setTimeout(() => {
             isCheckoutSubmitting = false;
