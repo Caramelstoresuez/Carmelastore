@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 1: CONFIG, BRANDING, THEME, ICONS & WHATSAPP DEEP-LINKS (UPDATED: 2026-12-02)
+// MODULE 1: CONFIG, BRANDING, THEME, ICONS & WHATSAPP DEEP-LINKS
 // ============================================================================
 
 const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201055436305";
@@ -21,36 +21,36 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
 });
 
 const CARAMEL_LIGHT_TOKENS = Object.freeze({
-    "--caramel-bg": "#f7f4ef",
+    "--caramel-bg": "#faf8f5",
     "--caramel-surface": "#ffffff",
-    "--caramel-surface-elevated": "#fffefb",
-    "--caramel-surface-soft": "#f1ece4",
-    "--caramel-text": "#191512",
-    "--caramel-text-muted": "#5e554c",
-    "--caramel-border": "rgba(25, 21, 18, 0.08)",
-    "--caramel-shadow": "0 10px 24px -12px rgba(25, 21, 18, 0.12)",
-    "--caramel-glass-bg": "rgba(255, 254, 251, 0.88)"
+    "--caramel-surface-elevated": "#fffdf9",
+    "--caramel-surface-soft": "#f4efe8",
+    "--caramel-text": "#1c1917",
+    "--caramel-text-muted": "#57534e",
+    "--caramel-border": "rgba(28, 25, 23, 0.10)",
+    "--caramel-shadow": "0 10px 26px rgba(28, 25, 23, 0.06)",
+    "--caramel-glass-bg": "rgba(255, 253, 249, 0.86)"
 });
 
 const CARAMEL_DARK_TOKENS = Object.freeze({
-    "--caramel-bg": "#110f0d",
-    "--caramel-surface": "#1a1714",
-    "--caramel-surface-elevated": "#231f1b",
-    "--caramel-surface-soft": "#2b2621",
-    "--caramel-text": "#faf7f2",
-    "--caramel-text-muted": "#b5a99c",
-    "--caramel-border": "rgba(250, 247, 242, 0.09)",
-    "--caramel-shadow": "0 14px 30px -12px rgba(0, 0, 0, 0.48)",
-    "--caramel-glass-bg": "rgba(21, 18, 15, 0.88)"
+    "--caramel-bg": "#121110",
+    "--caramel-surface": "#1c1917",
+    "--caramel-surface-elevated": "#26221f",
+    "--caramel-surface-soft": "#2e2925",
+    "--caramel-text": "#fafaf9",
+    "--caramel-text-muted": "#a8a29e",
+    "--caramel-border": "rgba(250, 250, 249, 0.11)",
+    "--caramel-shadow": "0 14px 32px rgba(0, 0, 0, 0.45)",
+    "--caramel-glass-bg": "rgba(24, 21, 19, 0.86)"
 });
 
 const CARAMEL_THEME_TOKENS = Object.freeze({
-    "--caramel-accent": "#c89666",
-    "--caramel-accent-soft": "rgba(200, 150, 102, 0.15)",
-    "--caramel-accent-strong": "#9e6d40",
+    "--caramel-accent": "#d97706",
+    "--caramel-accent-soft": "rgba(217, 119, 6, 0.15)",
+    "--caramel-accent-strong": "#b45309",
     "--caramel-whatsapp-green": "#25d366",
     "--caramel-whatsapp-dark": "#128c7e",
-    "--caramel-surface-radius": "20px",
+    "--caramel-surface-radius": "18px",
     ...CARAMEL_DARK_TOKENS
 });
 
@@ -137,25 +137,17 @@ function hydrateCaramelIcons(rootEl = null) {
 function syncCaramelThemeToggleButtons(mode) {
     if (typeof document === "undefined") return;
     const isDark = mode === "dark";
-    const iconMarkup = isDark ? CARAMEL_MODERN_ICONS.sun : CARAMEL_MODERN_ICONS.moon;
-    const labelText = isDark ? "تفعيل المظهر الفاتح" : "تفعيل المظهر الليلي";
-
     document.querySelectorAll("[data-caramel-theme-toggle]").forEach((btn) => {
-        btn.setAttribute("aria-label", labelText);
+        btn.setAttribute("aria-label", isDark ? "تفعيل المظهر الفاتح" : "تفعيل المظهر الليلي");
         btn.setAttribute("title", isDark ? "المظهر الفاتح" : "المظهر الليلي");
-        if (btn.id === "themeToggleBtn") {
-            const svgEl = btn.querySelector("#themeIconSvg");
-            if (svgEl) {
-                svgEl.innerHTML = isDark
-                    ? `<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l1.41 1.41M19.07 4.93l1.41 1.41"></path>`
-                    : `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
-            } else {
-                btn.innerHTML = iconMarkup;
-            }
-        } else {
-            btn.innerHTML = iconMarkup;
-        }
+        btn.innerHTML = isDark ? CARAMEL_MODERN_ICONS.sun : CARAMEL_MODERN_ICONS.moon;
     });
+    const iconSvg = document.getElementById("themeIconSvg");
+    if (iconSvg) {
+        iconSvg.innerHTML = isDark
+            ? `<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l1.41 1.41M19.07 4.93l1.41 1.41"></path>`
+            : `<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>`;
+    }
 }
 
 function setCaramelColorMode(mode, persist = true) {
@@ -165,7 +157,6 @@ function setCaramelColorMode(mode, persist = true) {
         if (document.documentElement) {
             document.documentElement.setAttribute("data-caramel-theme", normalized);
             document.documentElement.classList.toggle("boot-dark-root", isDark);
-            document.documentElement.style.backgroundColor = isDark ? "#110f0d" : "#f7f4ef";
         }
         if (document.body) {
             document.body.classList.toggle("dark-theme", isDark);
@@ -188,7 +179,8 @@ function setCaramelColorMode(mode, persist = true) {
 }
 
 function toggleCaramelColorMode() {
-    const current = (typeof document !== "undefined" && document.documentElement && document.documentElement.getAttribute("data-caramel-theme")) || getSavedCaramelColorMode();
+    const current = (typeof document !== "undefined" && document.documentElement && document.documentElement.getAttribute("data-caramel-theme"))
+        || getSavedCaramelColorMode();
     return setCaramelColorMode(current === "dark" ? "light" : "dark", true);
 }
 
@@ -252,27 +244,22 @@ function clampWhatsAppTextLength(text, maxLen = CARAMEL_BRAND_CONFIG.maxMessageL
 
 function parseWhatsAppInput(input) {
     const fallbackPhone = sanitizePhoneNumber(resolveDefaultWhatsAppNumber());
-
     if (!input) {
         return { phone: fallbackPhone, text: "", rawUrl: "" };
     }
-
     if (typeof input === "object") {
         const phone = sanitizePhoneNumber(input.phone || input.number || input.waNumber) || fallbackPhone;
         const rawText = typeof input.text === "string" ? input.text : (typeof input.message === "string" ? input.message : (typeof input.body === "string" ? input.body : ""));
         return { phone, text: clampWhatsAppTextLength(rawText), rawUrl: typeof input.url === "string" ? input.url : "" };
     }
-
     const rawStr = String(input).trim();
     if (!rawStr) {
         return { phone: fallbackPhone, text: "", rawUrl: "" };
     }
-
     const digitsOnly = rawStr.replace(/\D/g, "");
     if (/^\+?\d[\d\s\-().]{6,}$/.test(rawStr) && digitsOnly.length >= 8) {
         return { phone: sanitizePhoneNumber(digitsOnly) || fallbackPhone, text: "", rawUrl: "" };
     }
-
     try {
         let parsableUrl = rawStr;
         if (/^whatsapp:\/\//i.test(parsableUrl)) {
@@ -283,22 +270,18 @@ function parseWhatsAppInput(input) {
         } else if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(parsableUrl)) {
             parsableUrl = `https://${parsableUrl}`;
         }
-
         const parsed = new URL(parsableUrl);
         const host = (parsed.hostname || "").toLowerCase();
         const pathSegments = parsed.pathname.replace(/^\/+|\/+$/g, "").split("/").filter(Boolean);
-
         let candidatePhone = "";
         if (host === "wa.me" && pathSegments.length > 0) {
             candidatePhone = pathSegments[0];
         } else if (pathSegments.length > 0 && /^\d{7,}$/.test(pathSegments[0].replace(/\D/g, ""))) {
             candidatePhone = pathSegments[0];
         }
-
         const queryPhone = (parsed.searchParams.get("phone") || "").trim();
         const phone = sanitizePhoneNumber(queryPhone || candidatePhone) || fallbackPhone;
         const rawText = parsed.searchParams.get("text") || parsed.searchParams.get("body") || "";
-
         return { phone, text: clampWhatsAppTextLength(rawText), rawUrl: rawStr };
     } catch (e) {
         const queryTextMatch = rawStr.match(/[?&](?:text|body)=([^&]+)/i);
@@ -316,7 +299,6 @@ function parseWhatsAppInput(input) {
 
 function buildWhatsAppDeepLink(urlOrConfig) {
     const { phone, text, rawUrl } = parseWhatsAppInput(urlOrConfig);
-
     const params = new URLSearchParams();
     if (phone) params.set("phone", phone);
     if (text) params.set("text", text);
@@ -497,7 +479,6 @@ if (typeof window !== "undefined") {
     window.getSavedCaramelColorMode = getSavedCaramelColorMode;
     window.setCaramelColorMode = setCaramelColorMode;
     window.toggleCaramelColorMode = toggleCaramelColorMode;
-    window.toggleThemeMode = toggleCaramelColorMode;
     window.hydrateCaramelIcons = hydrateCaramelIcons;
 }
 
@@ -513,7 +494,7 @@ if (typeof document !== "undefined") {
     }
     document.addEventListener("click", (ev) => {
         const btn = ev.target && ev.target.closest ? ev.target.closest("[data-caramel-theme-toggle]") : null;
-        if (btn && !btn.hasAttribute("onclick")) {
+        if (btn) {
             ev.preventDefault();
             toggleCaramelColorMode();
         }
