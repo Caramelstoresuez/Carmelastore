@@ -1,4 +1,4 @@
-const CACHE_NAME = "caramel-store-v20261202-01";
+const CACHE_NAME = "caramel-store-v20261202-02";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -76,7 +76,9 @@ self.addEventListener("fetch", event => {
           await cachePutSafe(CACHE_NAME, event.request, networkResponse);
           return networkResponse;
         } catch (_) {
-          const cached = await caches.match(event.request);
+          const cached =
+            (await caches.match(event.request)) ||
+            (await caches.match(event.request, { ignoreSearch: true }));
           return cached || new Response(JSON.stringify({ offline: true }), {
             status: 503,
             headers: { "Content-Type": "application/json; charset=utf-8" }
@@ -87,11 +89,45 @@ self.addEventListener("fetch", event => {
     return;
   }
 
+  // Navigation requests (HTML) with offline fallback to index.html
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      (async () => {
+        const cachedPage =
+          (await caches.match(event.request, { ignoreSearch: true })) ||
+          (await caches.match("./index.html", { ignoreSearch: true }));
+
+        const networkPromise = fetch(event.request)
+          .then(async response => {
+            if (response && response.status === 200) {
+              await cachePutSafe(CACHE_NAME, "./index.html", response);
+            }
+            return response;
+          })
+          .catch(() => null);
+
+        if (cachedPage) {
+          event.waitUntil(networkPromise);
+          return cachedPage;
+        }
+
+        const fresh = await networkPromise;
+        return fresh || new Response("أنت غير متصل بالإنترنت حالياً", {
+          status: 503,
+          headers: { "Content-Type": "text/html; charset=utf-8" }
+        });
+      })()
+    );
+    return;
+  }
+
   // Cache First for images and icons, with background refresh
   if (/\.(jpe?g|png|webp|gif|svg|ico)$/i.test(url.pathname)) {
     event.respondWith(
       (async () => {
-        const cached = await caches.match(event.request);
+        const cached =
+          (await caches.match(event.request)) ||
+          (await caches.match(event.request, { ignoreSearch: true }));
         const networkPromise = fetch(event.request)
           .then(async response => {
             await cachePutSafe(CACHE_NAME, event.request, response);
@@ -111,10 +147,12 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // Stale-While-Revalidate for HTML/CSS/JS/manifest
+  // Stale-While-Revalidate for CSS/JS/manifest and static assets
   event.respondWith(
     (async () => {
-      const cached = await caches.match(event.request);
+      const cached =
+        (await caches.match(event.request)) ||
+        (await caches.match(event.request, { ignoreSearch: true }));
       const networkPromise = fetch(event.request)
         .then(async response => {
           await cachePutSafe(CACHE_NAME, event.request, response);
