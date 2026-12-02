@@ -138,7 +138,7 @@ function handleMerchantLogoError(imgEl, fallbackChar = "ت") {
 
     if (step === 0 && src && !/^https?:\/\//i.test(src) && hasGlobalConfig()) {
         imgEl.setAttribute("data-logo-step", "1");
-        const cleanPath = src.replace(/^\.?\/+/ , "");
+        const cleanPath = src.replace(/^\.?\/+/, "");
         imgEl.src = `https://raw.githubusercontent.com/${GITHUB_MERCHANTS_CONFIG.owner}/${GITHUB_MERCHANTS_CONFIG.repo}/${GITHUB_MERCHANTS_CONFIG.branch}/${cleanPath}`;
         return;
     }
@@ -295,8 +295,8 @@ function openConfirmModal(title, message, onConfirm, confirmLabel = "تأكيد"
     titleEl.textContent = title || "تأكيد العملية";
     msgEl.textContent = message || "";
     okBtn.textContent = confirmLabel;
-    pendingConfirmAction = onConfirm;
-    pendingConfirmCancelAction = onCancel;
+    window.pendingConfirmAction = onConfirm;
+    window.pendingConfirmCancelAction = onCancel;
     modal.classList.add("open");
     if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
     if (typeof pushOverlayState === "function") pushOverlayState("confirm");
@@ -305,18 +305,18 @@ function openConfirmModal(title, message, onConfirm, confirmLabel = "تأكيد"
 function closeConfirmModal(fromPopState = false, invokeCancel = false) {
     const modal = document.getElementById("confirmActionModal");
     if (modal) modal.classList.remove("open");
-    const cancelFn = pendingConfirmCancelAction;
-    pendingConfirmAction = null;
-    pendingConfirmCancelAction = null;
+    const cancelFn = window.pendingConfirmCancelAction;
+    window.pendingConfirmAction = null;
+    window.pendingConfirmCancelAction = null;
     if (typeof syncBodyScrollLock === "function") syncBodyScrollLock();
     if (!fromPopState && typeof removeOverlayState === "function") removeOverlayState("confirm");
     if (invokeCancel && typeof cancelFn === "function") cancelFn();
 }
 
 function executeConfirmedAction() {
-    const fn = pendingConfirmAction;
-    pendingConfirmAction = null;
-    pendingConfirmCancelAction = null;
+    const fn = window.pendingConfirmAction;
+    window.pendingConfirmAction = null;
+    window.pendingConfirmCancelAction = null;
     closeConfirmModal(false, false);
     if (typeof fn === "function") fn();
 }
@@ -351,7 +351,7 @@ function updateWishlistUI() {
         badge.textContent = String(wishlistIds.length);
         badge.classList.toggle("visible", wishlistIds.length > 0);
     }
-    if (btn) btn.classList.toggle("active", onlyFavoritesMode);
+    if (btn) btn.classList.toggle("active", Boolean(window.onlyFavoritesMode));
 }
 
 function toggleProductFavorite(productId, btnEl, event) {
@@ -382,22 +382,25 @@ function toggleProductFavorite(productId, btnEl, event) {
         el.setAttribute("aria-pressed", String(added));
     });
 
-    if (onlyFavoritesMode && !added) {
-        renderProducts(currentCategory);
+    const activeCat = typeof currentCategory !== "undefined" ? currentCategory : (window.currentCategory || "all");
+    if (window.onlyFavoritesMode && !added && typeof renderProducts === "function") {
+        renderProducts(activeCat);
     }
     showCaramelToast(added ? "تمت الإضافة إلى المفضلة ♥" : "تمت الإزالة من المفضلة");
 }
 
 function toggleFavoritesFilter() {
-    if (!wishlistIds.length && !onlyFavoritesMode) {
+    if (!wishlistIds.length && !window.onlyFavoritesMode) {
         showCaramelToast("قائمة المفضلة فارغة حالياً — اضغط على القلب في أي منتج لحفظه");
         return;
     }
-    onlyFavoritesMode = !onlyFavoritesMode;
-    window.onlyFavoritesMode = onlyFavoritesMode;
+    const nextFavMode = !window.onlyFavoritesMode;
+    window.onlyFavoritesMode = nextFavMode;
+    try { onlyFavoritesMode = nextFavMode; } catch (_) {}
     updateWishlistUI();
-    renderProducts(currentCategory);
-    if (onlyFavoritesMode && typeof scrollToProductsTop === "function") scrollToProductsTop();
+    const activeCat = typeof currentCategory !== "undefined" ? currentCategory : (window.currentCategory || "all");
+    if (typeof renderProducts === "function") renderProducts(activeCat);
+    if (nextFavMode && typeof scrollToProductsTop === "function") scrollToProductsTop();
 }
 
 function renderMerchantsQuickStrip() {
@@ -408,12 +411,15 @@ function renderMerchantsQuickStrip() {
 }
 
 function selectMerchantInnerCategory(catKey) {
-    if (!currentMerchant) return;
-    currentCategory = catKey || "all";
+    const activeMerchant = typeof currentMerchant !== "undefined" ? currentMerchant : window.currentMerchant;
+    if (!activeMerchant) return;
+    const nextCat = catKey || "all";
+    window.currentCategory = nextCat;
+    try { currentCategory = nextCat; } catch (_) {}
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(el => {
-        el.classList.toggle("active", el.getAttribute("data-quick") === currentCategory);
+        el.classList.toggle("active", el.getAttribute("data-quick") === nextCat);
     });
-    renderProducts(currentCategory);
+    if (typeof renderProducts === "function") renderProducts(nextCat);
     if (typeof scrollToProductsTop === "function") scrollToProductsTop();
 }
 
@@ -517,7 +523,7 @@ function normalizeProductImageUrl(rawImg) {
     if (/^https?:\/\//i.test(cleaned) || cleaned.startsWith("data:") || cleaned.startsWith("blob:")) {
         return cleaned;
     }
-    cleaned = cleaned.replace(/^\.?\/+/ , "");
+    cleaned = cleaned.replace(/^\.?\/+/, "");
     try {
         cleaned = decodeURI(cleaned);
     } catch (e) {}
@@ -914,8 +920,8 @@ function showCaramelToast(message) {
     if (!toastEl || !message) return;
     toastEl.textContent = message;
     toastEl.classList.add("show");
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { toastEl.classList.remove("show"); }, 3200);
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => { toastEl.classList.remove("show"); }, 3200);
 }
 
 function isAppRunningStandalone() {
@@ -962,7 +968,7 @@ function syncHeaderInstallOrUpdateButton() {
         return;
     }
 
-    if (deferredInstallPrompt) {
+    if (window.deferredInstallPrompt) {
         headerBtn.textContent = "تثبيت";
         headerBtn.classList.add("visible");
         headerBtn.style.display = "inline-flex";
@@ -976,15 +982,15 @@ function syncHeaderInstallOrUpdateButton() {
 
 window.addEventListener("beforeinstallprompt", e => {
     e.preventDefault();
-    deferredInstallPrompt = e;
+    window.deferredInstallPrompt = e;
     syncHeaderInstallOrUpdateButton();
 });
 
 async function triggerInstallApp() {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    try { await deferredInstallPrompt.userChoice; } catch (e) {}
-    deferredInstallPrompt = null;
+    if (!window.deferredInstallPrompt) return;
+    window.deferredInstallPrompt.prompt();
+    try { await window.deferredInstallPrompt.userChoice; } catch (e) {}
+    window.deferredInstallPrompt = null;
     syncHeaderInstallOrUpdateButton();
 }
 
@@ -1032,7 +1038,7 @@ function handleInstallOrUpdateAction() {
 }
 
 window.addEventListener("appinstalled", () => {
-    deferredInstallPrompt = null;
+    window.deferredInstallPrompt = null;
     setSavedAppliedBuildVersion(APP_BUILD_VERSION);
     pendingUpdateAvailable = false;
     syncHeaderInstallOrUpdateButton();
@@ -1246,7 +1252,7 @@ function inferCategorySmartly(rawCat, title = "", desc = "") {
     if (/(خلاط|مكواه|مكواة|كاتل|غلايه|مضرب|هاند بلندر|ميكروويف|سشوار|مجفف شعر|مروحه|لمبه|ليد|فيشه|مشترك|كهربائيه|كهربائي)/.test(combined)) return "appliances";
     if (/(مجوهرات|ذهب|فضه|فضة|انسيال|سلسله|سلسلة|خاتم|حلق|اسوره|اسواره|خلخال|دبله|تعليقه|اكسسوارات حريمي|اكسسوار)/.test(combined)) return "jewelry";
     if (/(عطر|برفان|سبلاش|اسبلش|مخمريه|بادي|لوشن|كريم|شامبو|ماسك|تجميل|ميك اب|مكياج|روج|واقي شمس|سيروم|صحه|طبي|عنايه)/.test(combined)) return "perfume";
-    if (/(كشكول|نوت بوك|دفتر|قلم|اقلام|استيكه|برايه|مسطره|كراسه|دفتر|ملف|مكتب|سبوره|الوان|مدرس|مكتبي|قرطاسيه)/.test(combined)) return "school";
+    if (/(كشكول|نوت بوك|دفتر|قلم|اقلام|استيكه|برايه|مسطره|كراسه|ملف|مكتب|سبوره|الوان|مدرس|مكتبي|قرطاسيه)/.test(combined)) return "school";
     if (/(هاند ميد|مكرميه|خرز|لولي|كروشيه|تطريز|عبايه|ملحفه)/.test(combined)) return "tafse";
     if (/(هديه|هدايا|بوكس|مرايا سحريه|طباعه|مج حراري)/.test(combined)) return "gifts";
     if (/(اطفال|طفل|بيبي|لعبه|العاب)/.test(combined)) return "kids";
@@ -1419,7 +1425,7 @@ async function discoverMerchantJsonSources(forceRefresh = false) {
     const folderName = getMerchantsFolderName();
 
     const registerJsonPath = (relPath, customDownloadUrl = "") => {
-        const normalizedPath = String(relPath || "").replace(/^\.?\/+/ , "").trim();
+        const normalizedPath = String(relPath || "").replace(/^\.?\/+/, "").trim();
         if (!normalizedPath || !/\.json$/i.test(normalizedPath)) return;
         const key = normalizedPath.toLowerCase();
         if (!sourcesMap.has(key)) {
@@ -1497,9 +1503,10 @@ async function fetchJsonWithFallback(source, forceRefresh = false) {
 }
 
 async function loadMerchantProductsFromJson(forceRefresh = false) {
-    isLoadingJsonProducts = true;
     window.isLoadingJsonProducts = true;
-    renderProducts(currentCategory);
+    try { isLoadingJsonProducts = true; } catch (_) {}
+    const activeCatBefore = typeof currentCategory !== "undefined" ? currentCategory : (window.currentCategory || "all");
+    if (typeof renderProducts === "function") renderProducts(activeCatBefore);
     await window.loadStoreConfigFromJson(forceRefresh);
 
     const merchantSources = await discoverMerchantJsonSources(forceRefresh);
@@ -1542,13 +1549,14 @@ async function loadMerchantProductsFromJson(forceRefresh = false) {
     window.PRODUCTS = PRODUCTS;
     if (typeof rebuildSearchIndex === "function") rebuildSearchIndex();
     if (typeof bumpCatalogStateVersion === "function") bumpCatalogStateVersion();
-    isLoadingJsonProducts = false;
     window.isLoadingJsonProducts = false;
+    try { isLoadingJsonProducts = false; } catch (_) {}
 
     renderMerchantsQuickStrip();
     renderSmartSearchSuggestions();
     if (typeof renderSpotlightBoxes === "function") renderSpotlightBoxes();
-    renderProducts(currentCategory);
+    const activeCatAfter = typeof currentCategory !== "undefined" ? currentCategory : (window.currentCategory || "all");
+    if (typeof renderProducts === "function") renderProducts(activeCatAfter);
     if (typeof setupInfiniteScrollObserver === "function") setupInfiniteScrollObserver();
     if (typeof updateCartUI === "function") updateCartUI();
     updateWishlistUI();
@@ -1582,24 +1590,25 @@ function applyUrlDeepLinkParams() {
     } catch (e) {}
 }
 
-let currentCategory = "all";
-let currentMerchant = "";
-let currentMaxPrice = 0;
-window.currentCategory = currentCategory;
-window.currentMerchant = currentMerchant;
-window.currentMaxPrice = currentMaxPrice;
+window.currentCategory = window.currentCategory ?? "all";
+window.currentMerchant = window.currentMerchant ?? "";
+window.currentMaxPrice = window.currentMaxPrice ?? 0;
 
 function setPriceFilter(maxPrice) {
-    currentMaxPrice = Number(maxPrice) || 0;
-    window.currentMaxPrice = currentMaxPrice;
-    renderProducts(currentCategory);
+    const nextMax = Number(maxPrice) || 0;
+    window.currentMaxPrice = nextMax;
+    try { currentMaxPrice = nextMax; } catch (_) {}
+    const activeCat = typeof currentCategory !== "undefined" ? currentCategory : (window.currentCategory || "all");
+    if (typeof renderProducts === "function") renderProducts(activeCat);
     if (typeof scrollToProductsTop === "function") scrollToProductsTop();
 }
 
 function setSortMode(mode) {
-    currentSortMode = mode || "smart";
-    window.currentSortMode = currentSortMode;
-    renderProducts(currentCategory);
+    const nextSort = mode || "smart";
+    window.currentSortMode = nextSort;
+    try { currentSortMode = nextSort; } catch (_) {}
+    const activeCat = typeof currentCategory !== "undefined" ? currentCategory : (window.currentCategory || "all");
+    if (typeof renderProducts === "function") renderProducts(activeCat);
 }
 
 function renderSmartPriceChips(baseList) {
@@ -1614,16 +1623,19 @@ function renderSmartPriceChips(baseList) {
     const availableTiers = tiers.filter(tier => prices.some(pr => pr <= tier));
     const hasAbove1000 = prices.some(pr => pr > 1000);
 
-    if (currentMaxPrice > 0 && currentMaxPrice <= 1000 && !availableTiers.includes(currentMaxPrice)) {
-        currentMaxPrice = 0;
+    let maxP = Number(window.currentMaxPrice) || 0;
+    if (maxP > 0 && maxP <= 1000 && !availableTiers.includes(maxP)) {
+        maxP = 0;
+        window.currentMaxPrice = 0;
+        try { currentMaxPrice = 0; } catch (_) {}
     }
 
-    let html = `<button type="button" class="price-chip-btn ${currentMaxPrice === 0 ? "active" : ""}" onclick="setPriceFilter(0)">الكل</button>`;
+    let html = `<button type="button" class="price-chip-btn ${maxP === 0 ? "active" : ""}" onclick="setPriceFilter(0)">الكل</button>`;
     availableTiers.forEach(tier => {
-        html += `<button type="button" class="price-chip-btn ${currentMaxPrice === tier ? "active" : ""}" onclick="setPriceFilter(${tier})">حتى ${tier} ج</button>`;
+        html += `<button type="button" class="price-chip-btn ${maxP === tier ? "active" : ""}" onclick="setPriceFilter(${tier})">حتى ${tier} ج</button>`;
     });
     if (hasAbove1000) {
-        html += `<button type="button" class="price-chip-btn ${currentMaxPrice === 1001 ? "active" : ""}" onclick="setPriceFilter(1001)">أكثر من 1000 ج</button>`;
+        html += `<button type="button" class="price-chip-btn ${maxP === 1001 ? "active" : ""}" onclick="setPriceFilter(1001)">أكثر من 1000 ج</button>`;
     }
     container.innerHTML = html;
 }
@@ -1696,16 +1708,17 @@ function applyQuickSearch(term) {
 }
 
 function shareCurrentMerchantPage() {
-    if (!currentMerchant) return;
+    const activeMerchant = typeof currentMerchant !== "undefined" ? currentMerchant : window.currentMerchant;
+    if (!activeMerchant) return;
     const base = getStorefrontBaseUrl();
     const sep = base.includes("?") ? "&" : "?";
-    const shareUrl = `${base}${sep}merchant=${encodeURIComponent(currentMerchant)}`;
-    const shareText = `تصفح تشكيلة منتجات "${currentMerchant}" في متجر كارامل:\n${shareUrl}`;
+    const shareUrl = `${base}${sep}merchant=${encodeURIComponent(activeMerchant)}`;
+    const shareText = `تصفح تشكيلة منتجات "${activeMerchant}" في متجر كارامل:\n${shareUrl}`;
     if (navigator.share) {
-        navigator.share({ title: `${currentMerchant} - متجر كارامل`, text: shareText, url: shareUrl }).catch(() => {});
+        navigator.share({ title: `${activeMerchant} - متجر كارامل`, text: shareText, url: shareUrl }).catch(() => {});
     } else if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(shareUrl).then(() => {
-            showCaramelToast(`تم نسخ رابط صفحة ${currentMerchant}`);
+            showCaramelToast(`تم نسخ رابط صفحة ${activeMerchant}`);
         }).catch(() => {
             if (typeof launchWhatsAppTarget === "function") {
                 launchWhatsAppTarget(`https://wa.me/?text=${encodeURIComponent(shareText)}`);
