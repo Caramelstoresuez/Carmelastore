@@ -3579,3 +3579,201 @@ body.dark-theme .cats-drawer-body > button {
         inset 0 1px 0 rgba(255, 255, 255, 0.06),
         0 10px 22px -12px rgba(0, 0, 0, 0.6);
 }
+/* ============================================================================
+   MODAL & PREVIEW ALIGNMENT FIXES (PREVENT HORIZONTAL CLIPPING & OVERFLOW)
+   ============================================================================ */
+.image-modal {
+    padding: 10px;
+}
+
+.product-preview-card {
+    width: min(460px, calc(100vw - 20px));
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.preview-top-media {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.preview-top-media img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    max-height: 300px;
+    object-fit: contain;
+}
+
+.preview-body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    padding: 12px 14px 16px;
+}
+
+.preview-story-text,
+.preview-hook-note,
+.preview-title {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.preview-related-section {
+    width: 100%;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.preview-related-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+}
+
+.preview-related-chip {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 7px;
+}
+
+.preview-related-chip img {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    border-radius: 8px;
+    object-fit: cover;
+}
+
+.preview-related-meta {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.preview-related-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.preview-actions-row {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+@media (max-width: 420px) {
+    .preview-related-list {
+        gap: 6px;
+    }
+    .preview-related-chip {
+        padding: 5px 6px;
+        gap: 5px;
+    }
+    .preview-related-chip img {
+        width: 30px;
+        height: 30px;
+        min-width: 30px;
+    }
+    .preview-actions-row .preview-add-btn,
+    .preview-actions-row .preview-wa-btn {
+        font-size: 0.74rem;
+        padding: 0 8px;
+        gap: 5px;
+    }
+}
+/* ============================================================================
+   SLEEK VISUAL-ONLY RELATED PRODUCTS GALLERY (NO TEXT OVERFLOW)
+   ============================================================================ */
+.preview-related-section {
+    margin: 12px 0 14px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--caramel-border);
+}
+
+.preview-related-title-heading {
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+}
+
+.preview-related-list {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+}
+
+.preview-related-chip {
+    position: relative;
+    display: block !important;
+    width: 100% !important;
+    aspect-ratio: 1 / 1;
+    padding: 0 !important;
+    border-radius: 14px !important;
+    border: 1px solid var(--caramel-border) !important;
+    background: var(--surface-soft) !important;
+    overflow: hidden !important;
+    cursor: pointer;
+    box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.16);
+    transition: transform 0.2s var(--ease-smooth), border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.preview-related-chip:hover {
+    transform: translateY(-2px);
+    border-color: var(--caramel-accent) !important;
+    box-shadow: 0 8px 18px -6px var(--accent-glow);
+}
+
+.preview-related-chip:active {
+    transform: scale(0.96);
+}
+
+.preview-related-chip img {
+    width: 100% !important;
+    height: 100% !important;
+    min-width: 0 !important;
+    object-fit: cover !important;
+    display: block;
+    transition: transform 0.3s var(--ease-smooth);
+}
+
+.preview-related-chip:hover img {
+    transform: scale(1.06);
+}
+
+.preview-related-price-badge {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    left: auto;
+    max-width: calc(100% - 10px);
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(17, 15, 13, 0.84);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border: 1px solid rgba(232, 195, 155, 0.35);
+    color: #fff6ea;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.66rem;
+    font-weight: 900;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+
+.preview-related-meta,
+.preview-related-title {
+    display: none !important;
+}
