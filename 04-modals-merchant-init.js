@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP (UPDATED: 2026-12-02)
+// MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP (UPDATED: 2026-12-03)
 // ============================================================================
 
 const HUB_ICONS = {
@@ -143,26 +143,23 @@ function launchWhatsAppSafe(url) {
 
 function initCaramelSplashScreen() {
     const splash = document.getElementById("caramelSplashScreen");
-    const subRect = document.getElementById("caramelSplashSubRect");
-    const typedTextEl = document.getElementById("caramelSplashTypedText");
     if (!splash) return;
 
+    const SPLASH_VIDEO_URL = "https://github.com/Caramelstoresuez/Carmelastore/raw/refs/heads/main/Vid.mp4";
     const prefersReducedMotion = typeof window !== "undefined" &&
         window.matchMedia &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let dismissTimer = null;
-    let descendTimer = null;
     let ceilingTimer = null;
     let removeTimer = null;
     let dismissed = false;
 
     const cleanupTimers = () => {
         if (dismissTimer) clearTimeout(dismissTimer);
-        if (descendTimer) clearTimeout(descendTimer);
         if (ceilingTimer) clearTimeout(ceilingTimer);
         if (removeTimer) clearTimeout(removeTimer);
-        dismissTimer = descendTimer = ceilingTimer = removeTimer = null;
+        dismissTimer = ceilingTimer = removeTimer = null;
     };
 
     const finishSplash = () => {
@@ -170,30 +167,61 @@ function initCaramelSplashScreen() {
         dismissed = true;
         cleanupTimers();
         splash.classList.add("hide");
-        const delay = prefersReducedMotion ? 80 : 480;
+        const delay = prefersReducedMotion ? 80 : 450;
         removeTimer = setTimeout(() => {
             if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
         }, delay);
     };
 
-    if (typedTextEl) typedTextEl.textContent = "كل قطعة وليها دور";
-
     if (prefersReducedMotion) {
-        if (subRect) subRect.classList.add("descend-in");
-        dismissTimer = setTimeout(finishSplash, 400);
+        dismissTimer = setTimeout(finishSplash, 350);
+        splash.addEventListener("click", finishSplash, { once: true });
         return;
     }
 
-    descendTimer = setTimeout(() => {
-        if (dismissed) return;
-        if (subRect) subRect.classList.add("descend-in");
-        dismissTimer = setTimeout(finishSplash, 1450);
-    }, 340);
+    let videoEl = splash.querySelector("video.caramel-splash-video");
+    if (!videoEl) {
+        videoEl = document.createElement("video");
+        videoEl.className = "caramel-splash-video";
+        videoEl.src = SPLASH_VIDEO_URL;
+        videoEl.autoplay = true;
+        videoEl.muted = true;
+        videoEl.defaultMuted = true;
+        videoEl.playsInline = true;
+        videoEl.setAttribute("playsinline", "");
+        videoEl.setAttribute("webkit-playsinline", "");
+        videoEl.preload = "auto";
+        videoEl.style.cssText = [
+            "position:absolute",
+            "inset:0",
+            "width:100%",
+            "height:100%",
+            "object-fit:cover",
+            "z-index:1",
+            "background:#000"
+        ].join(";");
+        splash.appendChild(videoEl);
+    }
 
-    ceilingTimer = setTimeout(finishSplash, 2400);
+    videoEl.addEventListener("ended", () => {
+        dismissTimer = setTimeout(finishSplash, 120);
+    }, { once: true });
+
+    videoEl.addEventListener("error", () => {
+        dismissTimer = setTimeout(finishSplash, 600);
+    }, { once: true });
+
+    const playPromise = videoEl.play?.();
+    if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+            dismissTimer = setTimeout(finishSplash, 600);
+        });
+    }
+
+    ceilingTimer = setTimeout(finishSplash, 5500);
     window.addEventListener("pageshow", () => {
         if (!dismissed && document.visibilityState === "visible") {
-            setTimeout(finishSplash, 1600);
+            setTimeout(finishSplash, 1800);
         }
     }, { once: true });
     splash.addEventListener("click", finishSplash, { once: true });
