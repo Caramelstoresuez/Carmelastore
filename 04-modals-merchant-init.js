@@ -145,6 +145,17 @@ function initCaramelSplashScreen() {
     const splash = document.getElementById("caramelSplashScreen");
     if (!splash) return;
 
+    const SPLASH_SHOWN_KEY = "caramel_splash_shown_session_v1";
+    try {
+        if (window.sessionStorage && sessionStorage.getItem(SPLASH_SHOWN_KEY) === "1") {
+            if (splash.parentNode) splash.parentNode.removeChild(splash);
+            return;
+        }
+        if (window.sessionStorage) {
+            sessionStorage.setItem(SPLASH_SHOWN_KEY, "1");
+        }
+    } catch (_) {}
+
     const SPLASH_VIDEO_URL = "https://github.com/Caramelstoresuez/Carmelastore/raw/refs/heads/main/shotcut--.mp4";
     const prefersReducedMotion = typeof window !== "undefined" &&
         window.matchMedia &&
@@ -167,14 +178,14 @@ function initCaramelSplashScreen() {
         dismissed = true;
         cleanupTimers();
         splash.classList.add("hide");
-        const delay = prefersReducedMotion ? 80 : 450;
+        const delay = prefersReducedMotion ? 100 : 750;
         removeTimer = setTimeout(() => {
             if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
         }, delay);
     };
 
     if (prefersReducedMotion) {
-        dismissTimer = setTimeout(finishSplash, 350);
+        dismissTimer = setTimeout(finishSplash, 600);
         splash.addEventListener("click", finishSplash, { once: true });
         return;
     }
@@ -205,24 +216,26 @@ function initCaramelSplashScreen() {
     }
 
     videoEl.addEventListener("ended", () => {
-        dismissTimer = setTimeout(finishSplash, 120);
+        dismissTimer = setTimeout(finishSplash, 900);
     }, { once: true });
 
     videoEl.addEventListener("error", () => {
-        dismissTimer = setTimeout(finishSplash, 600);
+        dismissTimer = setTimeout(finishSplash, 1200);
     }, { once: true });
 
     const playPromise = videoEl.play?.();
     if (playPromise && typeof playPromise.catch === "function") {
         playPromise.catch(() => {
-            dismissTimer = setTimeout(finishSplash, 600);
+            dismissTimer = setTimeout(finishSplash, 1200);
         });
     }
 
-    ceilingTimer = setTimeout(finishSplash, 5500);
-    window.addEventListener("pageshow", () => {
-        if (!dismissed && document.visibilityState === "visible") {
-            setTimeout(finishSplash, 1800);
+    ceilingTimer = setTimeout(finishSplash, 8500);
+    window.addEventListener("pageshow", (event) => {
+        if (event && event.persisted) {
+            dismissed = true;
+            cleanupTimers();
+            if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
         }
     }, { once: true });
     splash.addEventListener("click", finishSplash, { once: true });
