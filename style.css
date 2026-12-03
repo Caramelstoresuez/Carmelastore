@@ -176,7 +176,7 @@ body.modal-open {
     justify-content: center;
     overflow: hidden;
     background: transparent;
-    transition: opacity 0.35s ease, visibility 0.35s ease;
+    transition: opacity 0.65s ease, visibility 0.65s ease;
 }
 .caramel-splash-screen.hide {
     opacity: 0;
