@@ -85,13 +85,13 @@ function hydrateModalStaticIcons() {
 }
 
 function readOverlayGlobal(key, fallbackVal) {
-    if (typeof readGlobalState === "function") return readOverlayGlobal(key, fallbackVal);
+    if (typeof readGlobalState === "function") return readGlobalState(key, fallbackVal);
     return typeof window[key] !== "undefined" ? window[key] : fallbackVal;
 }
 
 function writeOverlayGlobal(key, val) {
     if (typeof writeGlobalState === "function") {
-        writeOverlayGlobal(key, val);
+        writeGlobalState(key, val);
     } else {
         window[key] = val;
     }
