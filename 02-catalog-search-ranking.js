@@ -945,14 +945,24 @@ function showCaramelToast(message) {
 
 const APP_BUILD_VERSION = typeof CARAMEL_BRAND_CONFIG !== "undefined" && CARAMEL_BRAND_CONFIG.versionTag
     ? CARAMEL_BRAND_CONFIG.versionTag
-    : "v20261202-06";
+    : "v20261203-01";
 const APPLIED_BUILD_KEY = "caramel_applied_build_version_v1";
-let pendingUpdateAvailable = false;
+let pendingSilentUpdate = false;
+let lastHiddenAt = 0;
 
 function isAppRunningStandalone() {
     if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
     if (window.navigator && window.navigator.standalone === true) return true;
     return false;
+}
+
+function isIosDevice() {
+    return /iphone|ipad|ipod/i.test(navigator.userAgent || "");
+}
+
+function isInAppBrowser() {
+    const ua = navigator.userAgent || "";
+    return /FBAN|FBAV|Instagram|Line|Twitter|MicroMessenger/i.test(ua);
 }
 
 function getSavedAppliedBuildVersion() {
@@ -973,33 +983,19 @@ function syncHeaderInstallOrUpdateButton() {
     const headerBtn = document.getElementById("headerInstallBtn");
     if (!headerBtn) return;
 
-    const standalone = isAppRunningStandalone();
-    const savedBuild = getSavedAppliedBuildVersion();
-    const hasNewBuild = standalone && savedBuild !== APP_BUILD_VERSION;
-    const needsUpdate = Boolean(pendingUpdateAvailable || hasNewBuild);
-
-    if (needsUpdate) {
-        headerBtn.textContent = "تحديث";
-        headerBtn.classList.add("visible");
-        headerBtn.style.display = "inline-flex";
-        headerBtn.setAttribute("aria-label", "تحديث التطبيق");
-        return;
-    }
-
-    if (standalone) {
+    if (isAppRunningStandalone()) {
         headerBtn.textContent = "تثبيت";
         headerBtn.classList.remove("visible");
         headerBtn.style.display = "none";
         return;
     }
 
-    if (deferredInstallPrompt) {
+    if (deferredInstallPrompt || isIosDevice()) {
         headerBtn.textContent = "تثبيت";
         headerBtn.classList.add("visible");
         headerBtn.style.display = "inline-flex";
         headerBtn.setAttribute("aria-label", "تثبيت التطبيق");
     } else {
-        headerBtn.textContent = "تثبيت";
         headerBtn.classList.remove("visible");
         headerBtn.style.display = "none";
     }
@@ -1012,60 +1008,35 @@ window.addEventListener("beforeinstallprompt", e => {
 });
 
 async function triggerInstallApp() {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    try { await deferredInstallPrompt.userChoice; } catch (e) {}
-    deferredInstallPrompt = null;
-    syncHeaderInstallOrUpdateButton();
-}
-
-async function applyStoreUpdateAndHideButton() {
-    const headerBtn = document.getElementById("headerInstallBtn");
-    if (headerBtn) {
-        headerBtn.disabled = true;
-        headerBtn.textContent = "جاري التحديث...";
+    if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        try { await deferredInstallPrompt.userChoice; } catch (e) {}
+        deferredInstallPrompt = null;
+        syncHeaderInstallOrUpdateButton();
+        return;
     }
 
-    try {
-        if ("serviceWorker" in navigator) {
-            const regs = await navigator.serviceWorker.getRegistrations();
-            for (const reg of regs) {
-                await reg.update().catch(() => {});
-                if (reg.waiting) {
-                    reg.waiting.postMessage({ type: "SKIP_WAITING" });
-                }
-            }
+    if (isIosDevice() && !isAppRunningStandalone()) {
+        if (isInAppBrowser()) {
+            showCaramelToast("افتح الرابط في Safari أولاً، ثم اضغط مشاركة ← إضافة إلى الشاشة الرئيسية");
+        } else {
+            showCaramelToast("لتثبيت المتجر على الآيفون: اضغط مشاركة (Share) ثم «إضافة إلى الشاشة الرئيسية»");
         }
-        if ("caches" in window) {
-            const keys = await caches.keys();
-            await Promise.all(keys.map(k => caches.delete(k)));
-        }
-    } catch (e) {}
+        return;
+    }
 
-    setSavedAppliedBuildVersion(APP_BUILD_VERSION);
-    pendingUpdateAvailable = false;
-
-    const cleanUrl = window.location.pathname + window.location.search + window.location.hash;
-    const sep = cleanUrl.includes("?") ? "&" : "?";
-    window.location.replace(`${cleanUrl}${sep}sw_refresh=${Date.now()}`);
+    if (isInAppBrowser()) {
+        showCaramelToast("لأفضل تجربة تثبيت، افتح الرابط في متصفح Chrome أو Safari");
+    }
 }
 
 function handleInstallOrUpdateAction() {
-    const standalone = isAppRunningStandalone();
-    const savedBuild = getSavedAppliedBuildVersion();
-    const needsUpdate = Boolean(pendingUpdateAvailable || (standalone && savedBuild !== APP_BUILD_VERSION));
-
-    if (needsUpdate) {
-        applyStoreUpdateAndHideButton();
-        return;
-    }
     triggerInstallApp();
 }
 
 window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
     setSavedAppliedBuildVersion(APP_BUILD_VERSION);
-    pendingUpdateAvailable = false;
     syncHeaderInstallOrUpdateButton();
     showCaramelToast("تم تثبيت تطبيق متجر كارامل بنجاح!");
 });
@@ -1095,27 +1066,65 @@ async function shareStoreApp() {
 }
 
 (function initServiceWorkerQuietly() {
-    if (isAppRunningStandalone() && !getSavedAppliedBuildVersion()) {
-        setSavedAppliedBuildVersion("legacy-installed");
+    if (isAppRunningStandalone() && getSavedAppliedBuildVersion() !== APP_BUILD_VERSION) {
+        setSavedAppliedBuildVersion(APP_BUILD_VERSION);
     }
     syncHeaderInstallOrUpdateButton();
 
     if (!("serviceWorker" in navigator)) return;
+
+    let isReloadingForUpdate = false;
+
+    const activateWorker = reg => {
+        if (reg && reg.waiting) {
+            reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        }
+    };
+
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (isReloadingForUpdate) return;
+        if (document.hidden) {
+            isReloadingForUpdate = true;
+            window.location.reload();
+        } else {
+            pendingSilentUpdate = true;
+        }
+    });
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+            lastHiddenAt = Date.now();
+            return;
+        }
+        const awayDuration = lastHiddenAt ? (Date.now() - lastHiddenAt) : 0;
+        if (pendingSilentUpdate && awayDuration > 10000 && !isReloadingForUpdate) {
+            isReloadingForUpdate = true;
+            pendingSilentUpdate = false;
+            window.location.reload();
+        }
+    });
+
     window.addEventListener("load", async () => {
         try {
-            const reg = await navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" });
+            const reg = await navigator.serviceWorker.register("./sw.js", {
+                scope: "./",
+                updateViaCache: "none"
+            });
+
             if (reg.waiting && navigator.serviceWorker.controller) {
-                pendingUpdateAvailable = true;
-                syncHeaderInstallOrUpdateButton();
+                pendingSilentUpdate = true;
+                activateWorker(reg);
             }
+
             reg.update().catch(() => {});
+
             reg.addEventListener("updatefound", () => {
                 const newWorker = reg.installing;
                 if (!newWorker) return;
                 newWorker.addEventListener("statechange", () => {
                     if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-                        pendingUpdateAvailable = true;
-                        syncHeaderInstallOrUpdateButton();
+                        pendingSilentUpdate = true;
+                        activateWorker(reg);
                     }
                 });
             });
