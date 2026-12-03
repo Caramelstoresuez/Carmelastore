@@ -1,4 +1,4 @@
-const CACHE_NAME = "caramel-store-v20261202-08";
+const CACHE_NAME = "caramel-store-v20261203-01";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -69,7 +69,13 @@ self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.endsWith(".json")) {
+  // للصفحات وملفات JSON: نحاول الشبكة أولاً لتحديث البيانات والواجهة، مع الرجوع للكاش عند انقطاع الاتصال
+  const isDocOrJson =
+    event.request.mode === "navigate" ||
+    url.pathname.endsWith(".html") ||
+    url.pathname.endsWith(".json");
+
+  if (isDocOrJson) {
     event.respondWith(
       (async () => {
         try {
@@ -77,7 +83,7 @@ self.addEventListener("fetch", event => {
           await cachePutSafe(CACHE_NAME, event.request, networkResponse);
           return networkResponse;
         } catch (_) {
-          const cached = await caches.match(event.request);
+          const cached = await caches.match(event.request) || await caches.match("./index.html");
           return cached || new Response(JSON.stringify({ offline: true }), {
             status: 503,
             headers: { "Content-Type": "application/json; charset=utf-8" }
@@ -88,29 +94,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  if (/\.(jpe?g|png|webp|gif|svg|ico)$/i.test(url.pathname)) {
-    event.respondWith(
-      (async () => {
-        const cached = await caches.match(event.request);
-        const networkPromise = fetch(event.request)
-          .then(async response => {
-            await cachePutSafe(CACHE_NAME, event.request, response);
-            return response;
-          })
-          .catch(() => null);
-
-        if (cached) {
-          event.waitUntil(networkPromise);
-          return cached;
-        }
-
-        const fresh = await networkPromise;
-        return fresh || Response.error();
-      })()
-    );
-    return;
-  }
-
+  // للملفات الثابتة والصور: عرض السريع من الكاش مع التحديث الصامت في الخلفية
   event.respondWith(
     (async () => {
       const cached = await caches.match(event.request);
