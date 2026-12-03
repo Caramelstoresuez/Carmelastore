@@ -2104,6 +2104,89 @@
         "Shren/compressed_1796246512726.webp"
       ],
       "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-kids-burgundy-cat-tracksuit-300",
+      "title": "ترنج أطفال قطيفة نبيتي بطباعة قطة",
+      "desc": "ترنج أطفال قطيفة ناعم باللون النبيتي بطباعة قطة لطيفة في المنتصف مريح ودافئ، بسعر 300 جنيه.",
+      "price": 300,
+      "category": "kids",
+      "categories": [
+        "kids"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796321497135.webp",
+      "images": [
+        "Shren/compressed_1796321497135.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-kids-pink-clever-cat-tracksuit-300",
+      "title": "ترنج أطفال هودي بينك CLEVER CAT",
+      "desc": "ترنج أطفال هودي وبنطلون باللون البينك بطباعة CLEVER CAT وتفاصيل قلوب لطيفة، بسعر 300 جنيه.",
+      "price": 300,
+      "category": "kids",
+      "categories": [
+        "kids"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796321497448.webp",
+      "images": [
+        "Shren/compressed_1796321497448.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-kids-pink-white-stars-pajama-200",
+      "title": "بيجامة أطفال أبيض وبينك مربعات ونجوم",
+      "desc": "بيجامة أطفال قطن ناعمة باللون الأبيض والبينك بنقشة مربعات ونجوم ورسومات كرتونية لطيفة، بسعر 200 جنيه.",
+      "price": 200,
+      "category": "kids",
+      "categories": [
+        "kids"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796321497753.webp",
+      "images": [
+        "Shren/compressed_1796321497753.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-womens-purple-floral-bermuda-100",
+      "title": "شورت برمودا نسائي موف مشجر بالورود",
+      "desc": "شورت برمودا نسائي مريح باللون الموف الفاتح مشجر برسومات ورود رقيقة مناسب للبيت والصيف، بسعر 100 جنيه.",
+      "price": 100,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796321498046.webp",
+      "images": [
+        "Shren/compressed_1796321498046.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-myway-bride-package-6pcs-920",
+      "title": "عرض باكدج العروسة ماي واي (6 قطع)",
+      "desc": "عرض باكدج العروسة المتكامل من ماي واي مكون من 6 قطع بأجمل الروائح (Allure Gold + Tender + Pink + L'été + لمسة + Simply) في بوكس واحد بسعر 920 جنيه.",
+      "price": 920,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "trends",
+        "gifts",
+        "women"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796321498348.webp",
+      "images": [
+        "Shren/compressed_1796321498348.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
     }
   ],
   "watermarkLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
