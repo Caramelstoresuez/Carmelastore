@@ -175,9 +175,7 @@ body.modal-open {
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    background: #110f0d;
-    opacity: 1;
-    visibility: visible;
+    background: transparent;
     transition: opacity 0.35s ease, visibility 0.35s ease;
 }
 .caramel-splash-screen.hide {
@@ -190,9 +188,9 @@ body.modal-open {
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain;
+    object-fit: cover;
     display: block;
-    background: #110f0d;
+    background: transparent;
 }
 /* ============================================================================
    HEADER & THEME BUTTON
