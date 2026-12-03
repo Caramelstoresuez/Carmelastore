@@ -191,6 +191,11 @@ function initCaramelSplashScreen() {
     }, 340);
 
     ceilingTimer = setTimeout(finishSplash, 2400);
+    window.addEventListener("pageshow", () => {
+        if (!dismissed && document.visibilityState === "visible") {
+            setTimeout(finishSplash, 1600);
+        }
+    }, { once: true });
     splash.addEventListener("click", finishSplash, { once: true });
 }
 
@@ -214,45 +219,7 @@ function closeBecomeMerchantModal(fromPopState = false) {
 
 function submitBecomeMerchantForm(event) {
     if (event) event.preventDefault();
-    const nameInput = document.getElementById("merchantRegName");
-    const activityInput = document.getElementById("merchantRegActivity");
-    const phoneInput = document.getElementById("merchantRegPhone");
-    const detailsInput = document.getElementById("merchantRegDetails");
-
-    const merchantName = (nameInput?.value || "").trim();
-    const activityName = (activityInput?.value || "").trim();
-    const contactPhone = (phoneInput?.value || "").trim();
-    const extraDetails = (detailsInput?.value || "").trim();
-
-    if (!merchantName || !activityName || !contactPhone) {
-        callSafe("showCaramelToast", "برجاء إدخال اسم المكان/البراند والنشاط ورقم التواصل");
-        return;
-    }
-
-    const waPhone = resolveWhatsAppNumberSafe();
-    if (!waPhone) {
-        callSafe("showCaramelToast", "رقم واتساب المتجر غير مضبوط حالياً");
-        return;
-    }
-
-    const lines = [
-        "طلب انضمام تاجر جديد — *متجر كارامل*",
-        "",
-        `*اسم المكان / البراند:* ${merchantName}`,
-        `*النشاط والمنتجات:* ${activityName}`,
-        `*رقم التواصل:* ${contactPhone}`
-    ];
-    if (extraDetails) lines.push(`*تفاصيل إضافية:* ${extraDetails}`);
-
-    closeBecomeMerchantModal(false);
-    if (nameInput) nameInput.value = "";
-    if (activityInput) activityInput.value = "";
-    if (phoneInput) phoneInput.value = "";
-    if (detailsInput) detailsInput.value = "";
-
-    callSafe("showCaramelToast", "جاري تحويلك إلى واتساب لإرسال طلب الانضمام...");
-    const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
-    launchWhatsAppSafe(waUrl);
+    openBecomeMerchantModal();
 }
 
 function isProductImageSoldOut(product, imgSrc) {
@@ -722,12 +689,9 @@ function renderMerchantInnerCategories(merchantName) {
     });
 }
 
-const _origExtractRawItemsFromJsonPayload = typeof extractRawItemsFromJsonPayload === "function"
-    ? extractRawItemsFromJsonPayload
-    : null;
-
-if (_origExtractRawItemsFromJsonPayload) {
-    extractRawItemsFromJsonPayload = function(payload, fileMerchantName = "") {
+if (typeof extractRawItemsFromJsonPayload === "function" && !extractRawItemsFromJsonPayload.__caramelProfileWrapped) {
+    const _origExtractRawItemsFromJsonPayload = extractRawItemsFromJsonPayload;
+    const wrappedExtractRawItems = function(payload, fileMerchantName = "") {
         const res = _origExtractRawItemsFromJsonPayload(payload, fileMerchantName);
         const effectiveMerchant = (res && res.fileMerchant) || fileMerchantName || "";
         if (effectiveMerchant && payload && typeof payload === "object" && !Array.isArray(payload)) {
@@ -735,6 +699,8 @@ if (_origExtractRawItemsFromJsonPayload) {
         }
         return res;
     };
+    wrappedExtractRawItems.__caramelProfileWrapped = true;
+    extractRawItemsFromJsonPayload = wrappedExtractRawItems;
 }
 
 if (typeof window !== "undefined" && typeof window.syncSupportWhatsAppLinks !== "function") {
