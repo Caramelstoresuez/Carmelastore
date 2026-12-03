@@ -42,6 +42,20 @@ function normalizeMerchantLogoKey(name) {
         : String(name || "").trim().toLowerCase();
 }
 
+function normalizeArabicQuery(str) {
+    if (typeof normalizeText === "function") {
+        return normalizeText(str || "");
+    }
+    return String(str || "")
+        .toLowerCase()
+        .replace(/[\u064B-\u065F\u0670]/g, "")
+        .replace(/[إأآا]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
 function registerMerchantLogo(merchantName, rawLogo) {
     const cleanName = String(merchantName || "").trim();
     const normLogo = normalizeProductImageUrl(rawLogo || "");
@@ -1096,8 +1110,9 @@ async function shareStoreApp() {
             lastHiddenAt = Date.now();
             return;
         }
+        syncHeaderInstallOrUpdateButton();
         const awayDuration = lastHiddenAt ? (Date.now() - lastHiddenAt) : 0;
-        if (pendingSilentUpdate && awayDuration > 10000 && !isReloadingForUpdate) {
+        if (pendingSilentUpdate && awayDuration > 8000 && !isReloadingForUpdate) {
             isReloadingForUpdate = true;
             pendingSilentUpdate = false;
             window.location.reload();
@@ -1531,6 +1546,27 @@ async function discoverMerchantJsonSources(forceRefresh = false) {
     return Array.from(sourcesMap.values());
 }
 
+async function fetchWithTimeoutAndRetry(url, fetchInit = {}, timeoutMs = 6500, retries = 1) {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+        try {
+            const resp = await fetch(url, {
+                ...fetchInit,
+                signal: controller ? controller.signal : undefined
+            });
+            if (timer) clearTimeout(timer);
+            if (resp && resp.ok) return resp;
+        } catch (e) {
+            if (timer) clearTimeout(timer);
+            if (attempt < retries) {
+                await new Promise(r => setTimeout(r, 180 * (attempt + 1)));
+            }
+        }
+    }
+    return null;
+}
+
 async function fetchJsonWithFallback(source, forceRefresh = false) {
     const qSuffix = forceRefresh ? `?ts=${Date.now()}` : "";
     const urlsToTry = [
@@ -1540,7 +1576,12 @@ async function fetchJsonWithFallback(source, forceRefresh = false) {
 
     for (const url of urlsToTry) {
         try {
-            const resp = await fetch(url, { cache: forceRefresh ? "no-store" : "default" });
+            const resp = await fetchWithTimeoutAndRetry(
+                url,
+                { cache: forceRefresh ? "no-store" : "default" },
+                6500,
+                1
+            );
             if (resp && resp.ok) {
                 const text = await resp.text();
                 const cleanText = text.replace(/^\uFEFF/, "").trim();
@@ -1637,7 +1678,8 @@ function applyUrlDeepLinkParams() {
         if (productParam && PRODUCTS.length && typeof openImageModal === "function") {
             const found = PRODUCTS.find(p => String(p.id) === productParam);
             if (found) {
-                setTimeout(() => openImageModal(found.img, found.id), 350);
+                const targetImg = found.img || (Array.isArray(found.images) ? found.images[0] : "") || "";
+                setTimeout(() => openImageModal(targetImg, found.id), 420);
             }
         }
     } catch (e) {}
