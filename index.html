@@ -6,6 +6,9 @@
 <title>متجر كارامل - Caramel Store | كل قطعة وليها دور</title>
 <meta name="description" content="متجر كارامل - تسوق منتجات متنوعة وعروض مميزة بسهولة عبر واتساب">
 <meta name="theme-color" content="#110f0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="كارامل ستور">
 
 <!-- Open Graph / WhatsApp / Facebook -->
 <meta property="og:type" content="website">
@@ -691,26 +694,6 @@ function syncSupportWhatsAppLinks() {
     });
 }
 
-if ("serviceWorker" in navigator) {
-    window.addEventListener("load", function() {
-        navigator.serviceWorker.register("./sw.js?v=v20261202-08", { scope: "./" })
-            .then(function(reg) {
-                if (reg.waiting) {
-                    reg.waiting.postMessage({ type: "SKIP_WAITING" });
-                }
-                reg.addEventListener("updatefound", function() {
-                    var newWorker = reg.installing;
-                    if (!newWorker) return;
-                    newWorker.addEventListener("statechange", function() {
-                        if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-                            newWorker.postMessage({ type: "SKIP_WAITING" });
-                        }
-                    });
-                });
-            })
-            .catch(function() {});
-    });
-}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js" defer></script>
 <script src="./01-config-theme-whatsapp.js?v=v20261202-08" defer></script>
