@@ -1,4 +1,4 @@
-const CACHE_NAME = "caramel-store-v20261203-01";
+const CACHE_NAME = "caramel-store-v20261203-02";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -69,13 +69,15 @@ self.addEventListener("fetch", event => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // للصفحات وملفات JSON: نحاول الشبكة أولاً لتحديث البيانات والواجهة، مع الرجوع للكاش عند انقطاع الاتصال
-  const isDocOrJson =
+  // للصفحات وملفات JSON وملفات الكود (JS/CSS): نحاول الشبكة أولاً لتطبيق التحديثات فوراً، مع الرجوع للكاش عند انقطاع الاتصال
+  const isNetworkFirstAsset =
     event.request.mode === "navigate" ||
     url.pathname.endsWith(".html") ||
-    url.pathname.endsWith(".json");
+    url.pathname.endsWith(".json") ||
+    url.pathname.endsWith(".js") ||
+    url.pathname.endsWith(".css");
 
-  if (isDocOrJson) {
+  if (isNetworkFirstAsset) {
     event.respondWith(
       (async () => {
         try {
