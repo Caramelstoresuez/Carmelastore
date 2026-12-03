@@ -172,12 +172,10 @@ body.modal-open {
     inset: 0;
     z-index: 9999;
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 12px;
-    padding: 20px;
-    background: radial-gradient(circle at 50% 38%, rgba(200, 150, 102, 0.15), #110f0d 72%);
+    overflow: hidden;
+    background: #110f0d;
     transition: opacity 0.35s ease, visibility 0.35s ease;
 }
 .caramel-splash-screen.hide {
@@ -185,79 +183,15 @@ body.modal-open {
     visibility: hidden;
     pointer-events: none;
 }
-.splash-logo-stage {
-    position: relative;
-    width: 108px;
-    height: 108px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.splash-logo-ring {
-    width: 92px;
-    height: 92px;
-    border-radius: 50%;
-    padding: 3px;
-    background: linear-gradient(135deg, #fff5e6, #c89666, #7a4e26);
-    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    animation: splashRingPulse 1.4s ease-in-out infinite;
-    will-change: transform;
-}
-.splash-logo-ring img {
+.caramel-splash-video {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: 50%;
     display: block;
+    background: #110f0d;
 }
-@keyframes splashRingPulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.035); }
-}
-.splash-brand-name {
-    color: #f3dcc0;
-    font-size: 1.22rem;
-    font-weight: 900;
-    letter-spacing: 2px;
-}
-.splash-slogan-slot {
-    min-height: 46px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-.splash-sub-rect {
-    position: relative;
-    overflow: hidden;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 208px;
-    padding: 8px 24px;
-    border-radius: 14px;
-    background: rgba(232, 195, 155, 0.14);
-    border: 1px solid rgba(232, 195, 155, 0.45);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
-    opacity: 0;
-    transform: translateY(-16px);
-    transition: opacity 0.45s var(--ease-smooth), transform 0.5s var(--ease-smooth);
-}
-.splash-sub-rect.descend-in {
-    opacity: 1;
-    transform: translateY(0);
-}
-.splash-typed-text {
-    color: #fff4e4;
-    font-size: 0.98rem;
-    font-weight: 800;
-    letter-spacing: 0.3px;
-    display: inline-block;
-}
-
 /* ============================================================================
    HEADER & THEME BUTTON
    ============================================================================ */
