@@ -15,7 +15,7 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultCurrency: "جنيه",
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
-    versionTag: "v20261202-08",
+    versionTag: "v20261203-01",
     defaultDeepLinkTimeoutMs: 1400,
     maxMessageLength: 3800,
     emailjsPublicKey: EMAILJS_PUBLIC_KEY,
