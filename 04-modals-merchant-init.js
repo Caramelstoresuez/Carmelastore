@@ -145,7 +145,7 @@ function initCaramelSplashScreen() {
     const splash = document.getElementById("caramelSplashScreen");
     if (!splash) return;
 
-    const SPLASH_VIDEO_URL = "https://github.com/Caramelstoresuez/Carmelastore/raw/refs/heads/main/Vid.mp4";
+    const SPLASH_VIDEO_URL = "https://github.com/Caramelstoresuez/Carmelastore/raw/refs/heads/main/shotcut--.mp4";
     const prefersReducedMotion = typeof window !== "undefined" &&
         window.matchMedia &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -196,9 +196,10 @@ function initCaramelSplashScreen() {
             "inset:0",
             "width:100%",
             "height:100%",
-            "object-fit:cover",
+            "object-fit:contain",
             "z-index:1",
-            "background:#000"
+            "background:transparent",
+            "mix-blend-mode:screen"
         ].join(";");
         splash.appendChild(videoEl);
     }
