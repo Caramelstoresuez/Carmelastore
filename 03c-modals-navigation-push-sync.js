@@ -502,15 +502,12 @@ function openImageModal(src, productId = "") {
         }
 
         if (relatedSection && relatedList) {
-            const sameMerchantOrCat = prods.filter(p => p.id !== product.id && (p.merchant === product.merchant || p.category === product.category)).slice(0, 4);
+            const sameMerchantOrCat = prods.filter(p => p.id !== product.id && (p.merchant === product.merchant || p.category === product.category)).slice(0, 6);
             if (sameMerchantOrCat.length) {
                 relatedList.innerHTML = sameMerchantOrCat.map(rp => `
-                    <button type="button" class="preview-related-chip" onclick="openImageModal('${escapeHtmlAttr(rp.img)}', '${escapeHtmlAttr(rp.id)}')">
-                        <img src="${escapeHtmlAttr(rp.img)}" alt="${escapeHtmlAttr(rp.title)}" onerror="handleProductImageError(this, '${escapeHtmlAttr(rp.id)}')">
-                        <span class="preview-related-meta">
-                            <span class="preview-related-title">${escapeHtmlAttr(rp.title)}</span>
-                            <span class="preview-related-price">${formatPriceNumber(rp.priceLabel || rp.price)} جنيه</span>
-                        </span>
+                    <button type="button" class="preview-related-chip" onclick="openImageModal('${escapeHtmlAttr(rp.img)}', '${escapeHtmlAttr(rp.id)}')" aria-label="${escapeHtmlAttr(rp.title)}">
+                        <img src="${escapeHtmlAttr(rp.img)}" alt="${escapeHtmlAttr(rp.title)}" loading="lazy" onerror="handleProductImageError(this, '${escapeHtmlAttr(rp.id)}')">
+                        <span class="preview-related-price-badge">${formatPriceNumber(rp.priceLabel || rp.price)} ج</span>
                     </button>
                 `).join("");
                 relatedSection.classList.remove("is-hidden");
