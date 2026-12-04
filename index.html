@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" style="background-color:#110f0d;">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -27,13 +27,13 @@
 <meta name="twitter:description" content="متجر كارامل - تسوق منتجات متنوعة وعروض مميزة بسهولة عبر واتساب">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/Caramelstoresuez/Carmelastore/main/compressed_1795766509611.jpeg">
 
-<link rel="icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261203-01">
-<link rel="shortcut icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261203-01">
-<link rel="apple-touch-icon" href="./compressed_1795766509611.jpeg?v=v20261203-01">
-<link rel="manifest" href="./manifest.json?v=v20261203-01">
+<link rel="icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261204-01">
+<link rel="shortcut icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261204-01">
+<link rel="apple-touch-icon" href="./compressed_1795766509611.jpeg?v=v20261204-01">
+<link rel="manifest" href="./manifest.json?v=v20261204-01">
 <script>
 (function() {
-    var v = "v20261203-01";
+    var v = "v20261204-01";
     document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach(function(el) {
         var base = el.getAttribute("href").split("?")[0];
         el.setAttribute("href", base + "?v=" + v);
@@ -54,8 +54,33 @@
     } catch (e) {}
 })();
 </script>
-<link rel="stylesheet" href="./style.css?v=v20261203-01">
+<!-- Critical Inline Splash CSS so it covers the viewport before style.css loads -->
 <style>
+.caramel-splash-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #110f0d;
+    transition: opacity 0.65s ease, visibility 0.65s ease;
+}
+.caramel-splash-screen.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+.caramel-splash-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    background: #110f0d;
+}
 .caramel-logo-mark {
     object-fit: cover;
     border-radius: 50%;
@@ -67,6 +92,7 @@
     display: block;
 }
 </style>
+<link rel="stylesheet" href="./style.css?v=v20261204-01">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -113,6 +139,34 @@
         preload="auto"
     ></video>
 </div>
+<script>
+(function() {
+    var splash = document.getElementById("caramelSplashScreen");
+    var video = document.getElementById("caramelSplashVideo");
+    if (!splash) return;
+
+    function hideSplash() {
+        splash.classList.add("hide");
+        setTimeout(function() {
+            if (splash && splash.parentNode) splash.style.display = "none";
+        }, 700);
+    }
+
+    if (video) {
+        video.muted = true;
+        var tryPlay = function() {
+            var p = video.play();
+            if (p && typeof p.catch === "function") p.catch(function() {});
+        };
+        tryPlay();
+        video.addEventListener("canplay", tryPlay, { once: true });
+        video.addEventListener("ended", hideSplash, { once: true });
+        video.addEventListener("error", hideSplash, { once: true });
+    }
+
+    setTimeout(hideSplash, 8000);
+})();
+</script>
 
 <!-- Header -->
 <header class="top-app-bar">
@@ -128,7 +182,7 @@
         </div>
 
         <button type="button" class="logo-pill" onclick="resetHomeFresh()" aria-label="متجر كارامل - الرئيسية">
-            <img src="./compressed_1795766509611.jpeg?v=v20261203-01" data-brand-logo="1" alt="لوجو متجر كارامل" class="header-brand-img caramel-logo-mark" width="36" height="36" decoding="async">
+            <img src="./compressed_1795766509611.jpeg?v=v20261204-01" data-brand-logo="1" alt="لوجو متجر كارامل" class="header-brand-img caramel-logo-mark" width="36" height="36" decoding="async">
             <div class="logo-text-group">
                 <div class="logo">CARAMEL STORE</div>
                 <div class="logo-sub">كل قطعة وليها دور</div>
@@ -534,7 +588,7 @@
         <div class="confirm-modal-message" id="confirmModalMessage"></div>
         <div class="confirm-modal-actions">
             <button type="button" class="confirm-cancel-btn" onclick="closeConfirmModal(false, true)">إلغاء</button>
-            <button type="button" class="confirm-ok-btn" id="confirmModalOkBtn" onclick="executeConfirmedAction()">تكيد</button>
+            <button type="button" class="confirm-ok-btn" id="confirmModalOkBtn" onclick="executeConfirmedAction()">تأكيد</button>
         </div>
     </div>
 </div>
@@ -604,7 +658,7 @@
 
                 <div class="merchant-calc-actions">
                     <button type="button" class="merchant-preset-btn" onclick="applySampleProfitExample()">تجربة المثال العملي (500 ج)</button>
-                    <button type="button" class="merchant-preset-btn secondary" onclick="switchMerchantHubTab('join', document.querySelector('.merchant-hub-tab[data-m-tab=\'join\']'))">ابدأ بإضافة منتجاتك ←</button>
+                    <button type="button" class="merchant-preset-btn secondary" onclick="switchMerchantHubTab('join', document.querySelector('.merchant-hub-tab[data-m-tab='join']'))">ابدأ بإضافة منتجاتك ←</button>
                 </div>
             </div>
 
@@ -695,13 +749,13 @@ function syncSupportWhatsAppLinks() {
 
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js" defer></script>
-<script src="./01-config-theme-whatsapp.js?v=v20261203-01" defer></script>
-<script src="./02-catalog-search-ranking.js?v=v20261203-01" defer></script>
-<script src="./03a-feed-search-catalog.js?v=v20261203-01" defer></script>
-<script src="./03b-pricing-cart-orders.js?v=v20261203-01" defer></script>
-<script src="./03c-modals-navigation-push-sync.js?v=v20261203-01" defer></script>
-<script src="./04-modals-merchant-init.js?v=v20261203-01" defer></script>
-<script src="./05-smart-rotation-recommendations.js?v=v20261203-01" defer></script>
-<script src="./store-enhancements.js?v=v20261203-01" defer></script>
+<script src="./01-config-theme-whatsapp.js?v=v20261204-01" defer></script>
+<script src="./02-catalog-search-ranking.js?v=v20261204-01" defer></script>
+<script src="./03a-feed-search-catalog.js?v=v20261204-01" defer></script>
+<script src="./03b-pricing-cart-orders.js?v=v20261204-01" defer></script>
+<script src="./03c-modals-navigation-push-sync.js?v=v20261204-01" defer></script>
+<script src="./04-modals-merchant-init.js?v=v20261204-01" defer></script>
+<script src="./05-smart-rotation-recommendations.js?v=v20261204-01" defer></script>
+<script src="./store-enhancements.js?v=v20261204-01" defer></script>
 </body>
 </html>
