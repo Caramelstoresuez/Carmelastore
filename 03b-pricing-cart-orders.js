@@ -4,7 +4,7 @@
 
 const OWNER_WHATSAPP_NUMBER = "201055436305";
 const GOOGLE_APPS_SCRIPT_ORDER_CONFIG = {
-    webAppUrl: "https://script.google.com/macros/s/AKfycbwT8-TMSfrpbNyTZ98fb8-kmABRq4bdGEaqkpEd86ChECZdgndypVZmai9wWDNfaSs4uA/exec",
+    webAppUrl: "https://script.google.com/macros/s/AKfycbxF_9VvE7lce4T7N6wXMyRcITIVhVnExkfKO1JK-go9c9s-82hqwDs83KgKaHViUot42A/exec",
     toEmail: "caramelstore030@gmail.com"
 };
 
