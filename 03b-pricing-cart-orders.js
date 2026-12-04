@@ -4,7 +4,7 @@
 
 const OWNER_WHATSAPP_NUMBER = "201055436305";
 const GOOGLE_APPS_SCRIPT_ORDER_CONFIG = {
-    webAppUrl: "https://script.google.com/macros/s/AKfycbwIQz-HuqSNZiO50fWLnpws3GhI5KPL4FlyodUgs-VaiVledygZkDVzfpj0IapbHkM0vw/exec",
+    webAppUrl: "https://script.google.com/macros/s/AKfycbwT8-TMSfrpbNyTZ98fb8-kmABRq4bdGEaqkpEd86ChECZdgndypVZmai9wWDNfaSs4uA/exec",
     toEmail: "caramelstore030@gmail.com"
 };
 
@@ -1591,22 +1591,27 @@ async function retrySingleOrderSync(orderId) {
         showSafeToast("لم يتم العثور على الطلب");
         return;
     }
-    syncingOrderIds.add(String(order.orderId));
+    const idStr = String(order.orderId);
+    if (syncingOrderIds.has(idStr)) return;
+
+    syncingOrderIds.add(idStr);
     renderActiveOrdersSection();
 
     let emailOk = Boolean(order.emailSent);
     let emailErr = "";
-    if (!emailOk) {
-        const emailRes = await sendOrderNotificationEmail(order, "طلب جديد", "لا يوجد");
-        emailOk = Boolean(emailRes && emailRes.ok);
-        emailErr = emailOk ? "" : String(emailRes?.error || "email_error");
-        order.emailSent = emailOk;
-        order.emailError = emailErr;
-        saveActiveOrders();
+    try {
+        if (!emailOk) {
+            const emailRes = await sendOrderNotificationEmail(order, "طلب جديد", "لا يوجد");
+            emailOk = Boolean(emailRes && emailRes.ok);
+            emailErr = emailOk ? "" : String(emailRes?.error || "email_error");
+            order.emailSent = emailOk;
+            order.emailError = emailErr;
+            saveActiveOrders();
+        }
+    } finally {
+        syncingOrderIds.delete(idStr);
+        renderActiveOrdersSection();
     }
-
-    syncingOrderIds.delete(String(order.orderId));
-    renderActiveOrdersSection();
 
     if (emailOk) {
         showSafeToast(`تم إرسال إيميل الطلب ${order.orderId} بنجاح ✓`);
@@ -1619,7 +1624,7 @@ async function retryUnsyncedActiveOrders(options = {}) {
     const silent = Boolean(options?.silent);
     if (isSyncingPendingOrders) return { attempted: 0, synced: 0 };
 
-    const pendingOrders = getSyncedActiveOrders().filter(o => o && o.orderId && !o.emailSent);
+    const pendingOrders = getSyncedActiveOrders().filter(o => o && o.orderId && !o.emailSent && !syncingOrderIds.has(String(o.orderId)));
     if (!pendingOrders.length) {
         if (!silent) showSafeToast("جميع الطلبات قيد التنفيذ مرسلة عبر الإيميل بالفعل ✓");
         return { attempted: 0, synced: 0 };
@@ -1631,12 +1636,21 @@ async function retryUnsyncedActiveOrders(options = {}) {
     let syncedCount = 0;
     try {
         for (const order of pendingOrders) {
-            const emailRes = await sendOrderNotificationEmail(order, "طلب جديد", "لا يوجد");
-            const emailOk = Boolean(emailRes && emailRes.ok);
-            order.emailSent = emailOk;
-            order.emailError = emailOk ? "" : String(emailRes?.error || "email_error");
-            saveActiveOrders();
-            if (emailOk) syncedCount += 1;
+            const idStr = String(order.orderId);
+            if (syncingOrderIds.has(idStr)) continue;
+
+            syncingOrderIds.add(idStr);
+            renderActiveOrdersSection();
+            try {
+                const emailRes = await sendOrderNotificationEmail(order, "طلب جديد", "لا يوجد");
+                const emailOk = Boolean(emailRes && emailRes.ok);
+                order.emailSent = emailOk;
+                order.emailError = emailOk ? "" : String(emailRes?.error || "email_error");
+                saveActiveOrders();
+                if (emailOk) syncedCount += 1;
+            } finally {
+                syncingOrderIds.delete(idStr);
+            }
         }
     } finally {
         isSyncingPendingOrders = false;
