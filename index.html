@@ -588,7 +588,7 @@
         <div class="confirm-modal-message" id="confirmModalMessage"></div>
         <div class="confirm-modal-actions">
             <button type="button" class="confirm-cancel-btn" onclick="closeConfirmModal(false, true)">إلغاء</button>
-            <button type="button" class="confirm-ok-btn" id="confirmModalOkBtn" onclick="executeConfirmedAction()">تأكيد</button>
+            <button type="button" class="confirm-ok-btn" id="confirmModalOkBtn" onclick="executeConfirmedAction()">تكيد</button>
         </div>
     </div>
 </div>
@@ -605,7 +605,7 @@
         <div class="merchant-hub-tabs" role="tablist" aria-label="أقسام بوابة التجار">
             <button type="button" class="merchant-hub-tab active" role="tab" aria-selected="true" data-m-tab="policies" onclick="switchMerchantHubTab('policies', this)">العمولات والرسوم</button>
             <button type="button" class="merchant-hub-tab" role="tab" aria-selected="false" data-m-tab="calculator" onclick="switchMerchantHubTab('calculator', this)">حاسبة الربح</button>
-            <button type="button" class="merchant-hub-tab" role="tab" aria-selected="false" data-m-tab="join" onclick="switchMerchantHubTab('join', this)">البيانات والانضمام</button>
+            <button type="button" class="merchant-hub-tab" role="tab" aria-selected="false" data-m-tab="join" id="merchantTabBtnJoin" onclick="switchMerchantHubTab('join', this)">البيانات والانضمام</button>
         </div>
 
         <div class="merchant-hub-body">
@@ -658,7 +658,7 @@
 
                 <div class="merchant-calc-actions">
                     <button type="button" class="merchant-preset-btn" onclick="applySampleProfitExample()">تجربة المثال العملي (500 ج)</button>
-                    <button type="button" class="merchant-preset-btn secondary" onclick="switchMerchantHubTab('join', document.querySelector('.merchant-hub-tab[data-m-tab='join']'))">ابدأ بإضافة منتجاتك ←</button>
+                    <button type="button" class="merchant-preset-btn secondary" onclick="switchMerchantHubTab('join', document.getElementById('merchantTabBtnJoin'))">ابدأ بإضافة منتجاتك ←</button>
                 </div>
             </div>
 
@@ -746,7 +746,6 @@ function syncSupportWhatsAppLinks() {
         }
     });
 }
-
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js" defer></script>
 <script src="./01-config-theme-whatsapp.js?v=v20261204-01" defer></script>
