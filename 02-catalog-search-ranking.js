@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-12-02)
+// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-12-05)
 // ============================================================================
 
 const MERCHANT_LOGOS_MAP = new Map();
@@ -959,7 +959,7 @@ function showCaramelToast(message) {
 
 const APP_BUILD_VERSION = typeof CARAMEL_BRAND_CONFIG !== "undefined" && CARAMEL_BRAND_CONFIG.versionTag
     ? CARAMEL_BRAND_CONFIG.versionTag
-    : "v20261203-01";
+    : "v20261205-01";
 const APPLIED_BUILD_KEY = "caramel_applied_build_version_v1";
 let pendingSilentUpdate = false;
 let lastHiddenAt = 0;
@@ -1004,15 +1004,10 @@ function syncHeaderInstallOrUpdateButton() {
         return;
     }
 
-    if (deferredInstallPrompt || isIosDevice()) {
-        headerBtn.textContent = "تثبيت";
-        headerBtn.classList.add("visible");
-        headerBtn.style.display = "inline-flex";
-        headerBtn.setAttribute("aria-label", "تثبيت التطبيق");
-    } else {
-        headerBtn.classList.remove("visible");
-        headerBtn.style.display = "none";
-    }
+    headerBtn.textContent = "تثبيت";
+    headerBtn.classList.add("visible");
+    headerBtn.style.display = "inline-flex";
+    headerBtn.setAttribute("aria-label", "تثبيت التطبيق");
 }
 
 window.addEventListener("beforeinstallprompt", e => {
@@ -1022,26 +1017,39 @@ window.addEventListener("beforeinstallprompt", e => {
 });
 
 async function triggerInstallApp() {
+    if (isAppRunningStandalone()) {
+        showCaramelToast("التطبيق مثبت بالفعل على جهازك");
+        return;
+    }
+
     if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
-        try { await deferredInstallPrompt.userChoice; } catch (e) {}
+        try {
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === "accepted") {
+                showCaramelToast("جاري تثبيت متجر كارامل...");
+            }
+        } catch (e) {}
         deferredInstallPrompt = null;
         syncHeaderInstallOrUpdateButton();
         return;
     }
 
-    if (isIosDevice() && !isAppRunningStandalone()) {
+    if (isIosDevice()) {
         if (isInAppBrowser()) {
             showCaramelToast("افتح الرابط في Safari أولاً، ثم اضغط مشاركة ← إضافة إلى الشاشة الرئيسية");
         } else {
-            showCaramelToast("لتثبيت المتجر على الآيفون: اضغط مشاركة (Share) ثم «إضافة إلى الشاشة الرئيسية»");
+            showCaramelToast("لتثبيت المتجر على الآيفون: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»");
         }
         return;
     }
 
     if (isInAppBrowser()) {
-        showCaramelToast("لأفضل تجربة تثبيت، افتح الرابط في متصفح Chrome أو Safari");
+        showCaramelToast("افتح الرابط في متصفح Chrome أو Edge ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»");
+        return;
     }
+
+    showCaramelToast("لتثبيت المتجر: افتح قائمة المتصفح (⋮) واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»");
 }
 
 function handleInstallOrUpdateAction() {
@@ -1121,8 +1129,13 @@ async function shareStoreApp() {
 
     window.addEventListener("load", async () => {
         try {
-            const reg = await navigator.serviceWorker.register("./sw.js", {
-                scope: "./",
+            const pathname = window.location.pathname || "/";
+            const isSubdir = pathname.indexOf("/Carmelastore/") === 0 || pathname === "/Carmelastore";
+            const swUrl = isSubdir ? "/Carmelastore/sw.js" : "./sw.js";
+            const swScope = isSubdir ? "/Carmelastore/" : "./";
+
+            const reg = await navigator.serviceWorker.register(swUrl, {
+                scope: swScope,
                 updateViaCache: "none"
             });
 
