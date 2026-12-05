@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP (UPDATED: 2026-12-03)
+// MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP (CLEANED & UNIFIED)
 // ============================================================================
 
 const HUB_ICONS = {
@@ -40,8 +40,7 @@ function injectMerchantHubStyles() {
             height: 15px;
             flex-shrink: 0;
         }
-        .merchant-wa-inquiry-btn svg,
-        .side-cat-icon svg {
+        .merchant-wa-inquiry-btn svg {
             width: 100%;
             height: 100%;
             fill: none;
@@ -50,46 +49,17 @@ function injectMerchantHubStyles() {
             stroke-linecap: round;
             stroke-linejoin: round;
         }
-        .side-cat-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            width: 100%;
-            border-radius: 12px;
-            transition: background-color 0.16s ease, transform 0.16s ease;
-        }
-        .side-cat-icon {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 20px;
-            height: 20px;
-            flex-shrink: 0;
-            color: var(--merchant-accent, #f59e0b);
-        }
-        .side-cat-label {
-            flex: 1;
-            text-align: right;
-            font-weight: 600;
-        }
     `;
     document.head.appendChild(style);
 }
 
-function escapeHtmlText(value) {
+function escapeHubText(value) {
     return String(value ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
-}
-
-function escapeHtmlAttributeValue(value) {
-    if (typeof escapeHtmlAttr === "function") {
-        return escapeHtmlAttr(value);
-    }
-    return escapeHtmlText(value);
 }
 
 function readGlobalStateSafe(name, fallback) {
@@ -120,7 +90,7 @@ function resolveWhatsAppNumberSafe() {
         const digits = directNum.replace(/\D/g, "");
         if (digits.length >= 8) return digits;
     }
-    return "";
+    return "201055436305";
 }
 
 function callSafe(fnName, ...args) {
@@ -246,10 +216,6 @@ function initCaramelSplashScreen() {
 
 function openBecomeMerchantModal() {
     const waPhone = resolveWhatsAppNumberSafe();
-    if (!waPhone) {
-        callSafe("showCaramelToast", "رقم واتساب المتجر غير مضبوط حالياً");
-        return;
-    }
     const msg = "مرحباً متجر كارامل، أرغب في الانضمام كتاجر وعرض منتجاتي لديكم.";
     const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
     launchWhatsAppSafe(waUrl);
@@ -527,7 +493,7 @@ function renderMerchantAvatarContent(avatarEl, merchantName) {
     const logoUrl = typeof getMerchantLogoUrl === "function" ? getMerchantLogoUrl(merchantName) : "";
 
     const renderFallback = () => {
-        avatarEl.innerHTML = `<span class="merchant-logo-fallback-char">${escapeHtmlText(firstChar)}</span>`;
+        avatarEl.innerHTML = `<span class="merchant-logo-fallback-char">${escapeHubText(firstChar)}</span>`;
     };
 
     if (!logoUrl) {
@@ -615,13 +581,13 @@ function updateActiveMerchantBanner() {
                 : "أسعار متنوعة";
 
             const chips = [
-                `<span class="merchant-stat-chip"><strong>${escapeHtmlText(stats.totalCount)}</strong> منتج</span>`,
-                `<span class="merchant-stat-chip"><strong>${escapeHtmlText(Math.max(1, stats.categoriesCount))}</strong> ${stats.categoriesCount === 1 ? "قسم" : "أقسام"}</span>`,
-                `<span class="merchant-stat-chip">الأسعار: <strong>${escapeHtmlText(priceText)}</strong></span>`
+                `<span class="merchant-stat-chip"><strong>${escapeHubText(stats.totalCount)}</strong> منتج</span>`,
+                `<span class="merchant-stat-chip"><strong>${escapeHubText(Math.max(1, stats.categoriesCount))}</strong> ${stats.categoriesCount === 1 ? "قسم" : "أقسام"}</span>`,
+                `<span class="merchant-stat-chip">الأسعار: <strong>${escapeHubText(priceText)}</strong></span>`
             ];
 
             if (stats.multiImgCount > 0) {
-                chips.push(`<span class="merchant-stat-chip"><strong>${escapeHtmlText(stats.multiImgCount)}</strong> منتج بصور متعددة</span>`);
+                chips.push(`<span class="merchant-stat-chip"><strong>${escapeHubText(stats.multiImgCount)}</strong> منتج بصور متعددة</span>`);
             }
 
             extras.statsRow.innerHTML = chips.join("");
@@ -760,86 +726,9 @@ if (typeof window !== "undefined" && typeof window.syncSupportWhatsAppLinks !== 
     };
 }
 
-function renderSideCategoriesList() {
-    injectMerchantHubStyles();
-    const container = document.getElementById("sideCategoriesList");
-    if (!container) return;
-
-    const catNames = readGlobalStateSafe("CATEGORY_NAMES", {
-        all: "الكل",
-        trends: "ترندات",
-        home: "المنزل",
-        appliances: "الأدوات الكهربائية",
-        phones: "الهواتف والإكسسوارات",
-        jewelry: "مجوهرات وإكسسوارات",
-        perfume: "الجمال والصحة",
-        school: "اللوازم المكتبية والمدرسة",
-        gifts: "الهدايا",
-        tafse: "هاند ميد",
-        women: "النساء",
-        men: "الرجال",
-        kids: "الأطفال"
-    });
-
-    const activeCat = readGlobalStateSafe("currentCategory", "all");
-
-    container.innerHTML = Object.entries(catNames).map(([catKey, label]) => {
-        const isActive = activeCat === catKey;
-        const svgIcon = typeof buildCategoryGraphicSvg === "function"
-            ? buildCategoryGraphicSvg(catKey)
-            : HUB_ICONS.categoryFallback;
-
-        return `
-            <button type="button" class="side-cat-item ${isActive ? "active" : ""}" onclick="selectCategoryFromDrawer('${escapeHtmlAttributeValue(catKey)}')">
-                <span class="side-cat-icon" aria-hidden="true">${svgIcon || HUB_ICONS.categoryFallback}</span>
-                <span class="side-cat-label">${escapeHtmlText(label)}</span>
-            </button>
-        `;
-    }).join("");
-}
-
-function selectCategoryFromDrawer(catKey) {
-    closeCategoriesDrawer(false);
-    if (typeof filterByCategory === "function") {
-        const tabEl = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${catKey}"]`);
-        filterByCategory(catKey, tabEl || null, false);
-    } else if (typeof selectTopQuickTab === "function") {
-        const tabEl = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${catKey}"]`);
-        selectTopQuickTab(catKey, tabEl || null);
-    } else {
-        writeGlobalStateSafe("currentCategory", catKey || "all");
-        callSafe("renderProducts", catKey || "all");
-    }
-    callSafe("scrollToProductsTop");
-}
-
-function openCategoriesDrawer() {
-    injectMerchantHubStyles();
-    callSafe("closeCart", true);
-    const drawer = document.getElementById("catsDrawer");
-    const backdrop = document.getElementById("catsBackdrop") || document.getElementById("cartBackdrop");
-    if (!drawer) return;
-    renderSideCategoriesList();
-    drawer.classList.add("open");
-    if (backdrop) backdrop.classList.add("open");
-    callSafe("syncBodyScrollLock");
-    callSafe("pushOverlayState", "cats");
-}
-
-function closeCategoriesDrawer(fromPopState = false) {
-    const drawer = document.getElementById("catsDrawer");
-    const backdrop = document.getElementById("catsBackdrop");
-    if (drawer) drawer.classList.remove("open");
-    if (backdrop && !document.getElementById("cartDrawer")?.classList.contains("open")) {
-        backdrop.classList.remove("open");
-    }
-    callSafe("syncBodyScrollLock");
-    if (!fromPopState) callSafe("removeOverlayState", "cats");
-}
-
 function refreshUiAfterCatalogLoad() {
     const activeCat = readGlobalStateSafe("currentCategory", "all");
-    renderSideCategoriesList();
+    callSafe("renderSideCategoriesList");
     callSafe("hydrateQuickTopTabsIcons");
     callSafe("renderSmartSearchSuggestions");
     callSafe("renderMerchantsQuickStrip");
@@ -857,7 +746,7 @@ async function initApp() {
 
     injectMerchantHubStyles();
     callSafe("initThemeMode");
-    renderSideCategoriesList();
+    callSafe("renderSideCategoriesList");
     callSafe("syncBrandLogos");
     initCaramelSplashScreen();
     callSafe("hydrateQuickTopTabsIcons");
