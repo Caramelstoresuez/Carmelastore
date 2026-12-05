@@ -1996,6 +1996,7 @@ function openWhatsAppChatDirect() {
 const PUSH_SUBSCRIBED_KEY = "caramel_push_subscribed_v1";
 const PUSH_PILL_COLLAPSED_KEY = "caramel_push_pill_collapsed_v1";
 let pushPillHideTimer = null;
+let __oneSignalInitializedOnce = false;
 
 function buildPushCheckIconSvg() {
     return `<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
@@ -2047,6 +2048,51 @@ function getNativeNotificationPermission() {
     return "default";
 }
 
+function resolveConfiguredOneSignalAppId() {
+    if (typeof window.ONESIGNAL_APP_ID === "string") {
+        const clean = window.ONESIGNAL_APP_ID.trim();
+        if (clean && clean.indexOf("YOUR-") !== 0) return clean;
+    }
+    const cfg = readGlobalState("STORE_CONFIG", null) || readGlobalState("storeConfig", null);
+    if (cfg && typeof cfg === "object") {
+        const candidate = String(cfg.onesignalAppId || cfg.ONESIGNAL_APP_ID || cfg.oneSignalAppId || "").trim();
+        if (candidate && candidate.indexOf("YOUR-") !== 0) {
+            window.ONESIGNAL_APP_ID = candidate;
+            return candidate;
+        }
+    }
+    return "";
+}
+
+async function ensureOneSignalInitialized(OneSignal) {
+    if (!OneSignal) return false;
+    const appId = resolveConfiguredOneSignalAppId();
+    if (!appId) return false;
+    if (__oneSignalInitializedOnce || OneSignal.__caramelInitialized) return true;
+
+    try {
+        const basePath = window.location.pathname || "/";
+        const isSubdir = basePath.indexOf("/Carmelastore/") === 0 || basePath === "/Carmelastore";
+        const swScope = isSubdir ? "/Carmelastore/" : "/";
+        const swPath = isSubdir ? "/Carmelastore/OneSignalSDKWorker.js" : "/OneSignalSDKWorker.js";
+
+        if (typeof OneSignal.init === "function") {
+            await OneSignal.init({
+                appId,
+                notifyButton: { enable: false },
+                serviceWorkerParam: { scope: swScope },
+                serviceWorkerPath: swPath
+            });
+            __oneSignalInitializedOnce = true;
+            OneSignal.__caramelInitialized = true;
+            return true;
+        }
+    } catch (e) {
+        console.warn("[OneSignal Init]:", e);
+    }
+    return false;
+}
+
 function syncPushButtonState() {
     const btn = document.getElementById("caramelPushBtn");
     const txt = document.getElementById("caramelPushBtnText");
@@ -2080,6 +2126,8 @@ function syncPushButtonState() {
 
 async function ensureOneSignalSubscription(OneSignal) {
     if (!OneSignal) return false;
+    await ensureOneSignalInitialized(OneSignal);
+
     const permGranted = Boolean(
         OneSignal.Notifications?.permission ||
         OneSignal.Notifications?.permissionNative ||
@@ -2111,12 +2159,25 @@ async function enableCaramelPush() {
         return;
     }
 
-    if (Array.isArray(window.OneSignalDeferred) || (window.OneSignal && typeof window.OneSignal === "object")) {
+    if (typeof loadStoreConfigFromJson === "function" && !resolveConfiguredOneSignalAppId()) {
+        try {
+            const cfg = await loadStoreConfigFromJson(false);
+            if (cfg && typeof cfg === "object") {
+                writeGlobalState("STORE_CONFIG", cfg);
+                resolveConfiguredOneSignalAppId();
+            }
+        } catch (_) {}
+    }
+
+    const hasAppId = Boolean(resolveConfiguredOneSignalAppId());
+
+    if (hasAppId && (Array.isArray(window.OneSignalDeferred) || (window.OneSignal && typeof window.OneSignal === "object"))) {
         let handledByOneSignal = false;
         const oneSignalPromise = new Promise(resolve => {
             const runWithOS = async (OneSignal) => {
                 handledByOneSignal = true;
                 try {
+                    await ensureOneSignalInitialized(OneSignal);
                     const isOptedIn = Boolean(OneSignal?.User?.PushSubscription?.optedIn);
                     const hasPerm = Boolean(OneSignal?.Notifications?.permission || getNativeNotificationPermission() === "granted");
                     if (isOptedIn && hasPerm) {
@@ -2147,14 +2208,14 @@ async function enableCaramelPush() {
 
             if (window.OneSignal && typeof window.OneSignal.Notifications !== "undefined") {
                 runWithOS(window.OneSignal);
-            } else if (window.OneSignalDeferred) {
+            } else if (Array.isArray(window.OneSignalDeferred)) {
                 window.OneSignalDeferred.push(runWithOS);
             } else {
                 resolve(false);
             }
         });
 
-        const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(false), 3500));
+        const timeoutPromise = new Promise(resolve => setTimeout(() => resolve(false), 6000));
         const osResult = await Promise.race([oneSignalPromise, timeoutPromise]);
         if (osResult || handledByOneSignal) return;
     }
@@ -2433,6 +2494,9 @@ if (typeof window !== "undefined") {
         setTimeout(() => {
             retryUnsyncedActiveOrders({ silent: true });
         }, 800);
+        setTimeout(() => {
+            try { syncPushButtonState(); } catch (_) {}
+        }, 400);
     });
     window.addEventListener("online", () => {
         retryUnsyncedActiveOrders({ silent: true });
@@ -2441,6 +2505,7 @@ if (typeof window !== "undefined") {
     const ensureModernCartRendered = () => {
         try { injectModernCartStyles(); } catch (_) {}
         try { updateCartUI(); } catch (_) {}
+        try { syncPushButtonState(); } catch (_) {}
     };
 
     if (document.readyState === "loading") {
