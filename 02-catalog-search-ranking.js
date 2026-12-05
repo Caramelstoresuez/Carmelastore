@@ -966,6 +966,7 @@ let lastHiddenAt = 0;
 
 function isAppRunningStandalone() {
     if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+    if (window.matchMedia && window.matchMedia("(display-mode: minimal-ui)").matches) return true;
     if (window.navigator && window.navigator.standalone === true) return true;
     return false;
 }
@@ -976,7 +977,7 @@ function isIosDevice() {
 
 function isInAppBrowser() {
     const ua = navigator.userAgent || "";
-    return /FBAN|FBAV|Instagram|Line|Twitter|MicroMessenger/i.test(ua);
+    return /FBAN|FBAV|Instagram|Line|Twitter|MicroMessenger|Snapchat/i.test(ua);
 }
 
 function getSavedAppliedBuildVersion() {
@@ -998,16 +999,18 @@ function syncHeaderInstallOrUpdateButton() {
     if (!headerBtn) return;
 
     if (isAppRunningStandalone()) {
-        headerBtn.textContent = "تثبيت";
         headerBtn.classList.remove("visible");
         headerBtn.style.display = "none";
         return;
     }
 
-    headerBtn.textContent = "تثبيت";
+    headerBtn.textContent = pendingSilentUpdate ? "تحديث" : "تثبيت";
     headerBtn.classList.add("visible");
     headerBtn.style.display = "inline-flex";
-    headerBtn.setAttribute("aria-label", "تثبيت التطبيق");
+    headerBtn.setAttribute(
+        "aria-label",
+        pendingSilentUpdate ? "تحديث التطبيق" : "تثبيت التطبيق"
+    );
 }
 
 window.addEventListener("beforeinstallprompt", e => {
@@ -1017,20 +1020,33 @@ window.addEventListener("beforeinstallprompt", e => {
 });
 
 async function triggerInstallApp() {
+    if (pendingSilentUpdate) {
+        setSavedAppliedBuildVersion(APP_BUILD_VERSION);
+        window.location.reload();
+        return;
+    }
+
     if (isAppRunningStandalone()) {
         showCaramelToast("التطبيق مثبت بالفعل على جهازك");
+        syncHeaderInstallOrUpdateButton();
         return;
     }
 
     if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
         try {
-            const choice = await deferredInstallPrompt.userChoice;
+            promptEvent.prompt();
+            const choice = await promptEvent.userChoice;
             if (choice && choice.outcome === "accepted") {
                 showCaramelToast("جاري تثبيت متجر كارامل...");
+            } else {
+                deferredInstallPrompt = promptEvent;
+                showCaramelToast("يمكنك تثبيت التطبيق في أي وقت من نفس الزر");
             }
-        } catch (e) {}
-        deferredInstallPrompt = null;
+        } catch (e) {
+            showCaramelToast("تعذر فتح نافذة التثبيت، جرّب من قائمة المتصفح (⋮)");
+        }
         syncHeaderInstallOrUpdateButton();
         return;
     }
@@ -1039,13 +1055,13 @@ async function triggerInstallApp() {
         if (isInAppBrowser()) {
             showCaramelToast("افتح الرابط في Safari أولاً، ثم اضغط مشاركة ← إضافة إلى الشاشة الرئيسية");
         } else {
-            showCaramelToast("لتثبيت المتجر على الآيفون: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»");
+            showCaramelToast("على الآيفون: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»");
         }
         return;
     }
 
     if (isInAppBrowser()) {
-        showCaramelToast("افتح الرابط في متصفح Chrome أو Edge ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»");
+        showCaramelToast("افتح الرابط في Chrome أو Edge ثم اختر «تثبيت التطبيق»");
         return;
     }
 
@@ -1105,11 +1121,13 @@ async function shareStoreApp() {
 
     navigator.serviceWorker.addEventListener("controllerchange", () => {
         if (isReloadingForUpdate) return;
+        setSavedAppliedBuildVersion(APP_BUILD_VERSION);
         if (document.hidden) {
             isReloadingForUpdate = true;
             window.location.reload();
         } else {
             pendingSilentUpdate = true;
+            syncHeaderInstallOrUpdateButton();
         }
     });
 
@@ -1141,6 +1159,7 @@ async function shareStoreApp() {
 
             if (reg.waiting && navigator.serviceWorker.controller) {
                 pendingSilentUpdate = true;
+                syncHeaderInstallOrUpdateButton();
                 activateWorker(reg);
             }
 
@@ -1152,6 +1171,7 @@ async function shareStoreApp() {
                 newWorker.addEventListener("statechange", () => {
                     if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
                         pendingSilentUpdate = true;
+                        syncHeaderInstallOrUpdateButton();
                         activateWorker(reg);
                     }
                 });
