@@ -156,7 +156,7 @@ function initCaramelSplashScreen() {
         }
     } catch (_) {}
 
-    const SPLASH_VIDEO_URL = "https://github.com/Caramelstoresuez/Carmelastore/raw/refs/heads/main/VID-20261203-WA0072.mp4";
+    const SPLASH_VIDEO_URL = "https://github.com/Caramelstoresuez/Carmelastore/raw/refs/heads/main/shotcut--.mp4";
     const prefersReducedMotion = typeof window !== "undefined" &&
         window.matchMedia &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
