@@ -202,18 +202,21 @@ function initCaramelSplashScreen() {
         videoEl.setAttribute("playsinline", "");
         videoEl.setAttribute("webkit-playsinline", "");
         videoEl.preload = "auto";
-        videoEl.style.cssText = [
-            "position:absolute",
-            "inset:0",
-            "width:100%",
-            "height:100%",
-            "object-fit:contain",
-            "z-index:1",
-            "background:transparent",
-            "mix-blend-mode:screen"
-        ].join(";");
         splash.appendChild(videoEl);
     }
+
+    videoEl.style.cssText = [
+        "position:relative",
+        "width:auto",
+        "height:auto",
+        "max-width:min(320px, 82vw)",
+        "max-height:62vh",
+        "object-fit:contain",
+        "z-index:2",
+        "display:block",
+        "border-radius:22px",
+        "background:transparent"
+    ].join(";");
 
     videoEl.addEventListener("ended", () => {
         dismissTimer = setTimeout(finishSplash, 900);
