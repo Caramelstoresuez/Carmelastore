@@ -152,7 +152,7 @@ body.dark-theme.merchant-storefront-mode {
 
 body {
     font-family: 'Cairo', sans-serif;
-    background: var(--caramel-bg, #110f0d);
+    background: var(--caramel-bg, #000000);
     color: var(--caramel-text, #faf7f2);
     line-height: 1.55;
     padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
@@ -195,7 +195,7 @@ body.modal-open {
     transition: width 0.12s linear;
 }
 
-/* Splash Screen */
+/* Splash Screen - Pure Black so video & edges never look grey/washed */
 .caramel-splash-screen {
     position: fixed;
     inset: 0;
@@ -204,7 +204,7 @@ body.modal-open {
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    background: #110f0d;
+    background: #000000;
     transition: opacity 0.65s ease, visibility 0.65s ease;
 }
 .caramel-splash-screen.hide {
@@ -219,7 +219,7 @@ body.modal-open {
     height: 100%;
     object-fit: cover;
     display: block;
-    background: #110f0d;
+    background: #000000;
 }
 
 /* ============================================================================
