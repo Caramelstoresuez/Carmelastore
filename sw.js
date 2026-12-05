@@ -1,4 +1,4 @@
-const CACHE_NAME = "caramel-store-v20261205-01";
+const CACHE_NAME = "caramel-store-v20261205-02";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -71,7 +71,6 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes("OneSignal")) return;
 
-  // للصفحات وملفات JSON وملفات الكود (JS/CSS): نحاول الشبكة أولاً لتطبيق التحديثات فوراً، مع الرجوع للكاش عند انقطاع الاتصال
   const isNetworkFirstAsset =
     event.request.mode === "navigate" ||
     url.pathname.endsWith(".html") ||
@@ -98,7 +97,6 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  // للملفات الثابتة والصور: عرض السريع من الكاش مع التحديث الصامت في الخلفية
   event.respondWith(
     (async () => {
       const cached = await caches.match(event.request);
