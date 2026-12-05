@@ -1,4 +1,4 @@
-const CACHE_NAME = "caramel-store-v20261203-02";
+const CACHE_NAME = "caramel-store-v20261205-01";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -68,6 +68,7 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes("OneSignal")) return;
 
   // للصفحات وملفات JSON وملفات الكود (JS/CSS): نحاول الشبكة أولاً لتطبيق التحديثات فوراً، مع الرجوع للكاش عند انقطاع الاتصال
   const isNetworkFirstAsset =
