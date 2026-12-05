@@ -1,3 +1,42 @@
+    {
+      "id": "om-waleed-buffalo-butter-280",
+      "title": "زبدة جاموسي بلدي",
+      "merchant": "أم وليد",
+      "category": "home",
+      "categories": [
+        "home",
+        "trends"
+      ],
+      "price": 280,
+      "img": "Omwaled/compressed_1796435055446.webp",
+      "images": [
+        "Omwaled/compressed_1796435055446.webp",
+        "Omwaled/compressed_1796435055850.webp"
+      ],
+      "desc": "زبدة جاموسي بلدي صافي ومغلفة بعناية، سعر الكيلو قطاعي 280 جنيه، وسعر الجملة بداية من 5 كيلو بـ 1200 جنيه (240 جنيه للكيلو والزيادة بالكيلو 240 جنيه).",
+      "sizeLabel": "اختر الكمية / الباقة:",
+      "sizes": [
+        {
+          "label": "كيلو قطاعي (280 جنيه)",
+          "price": 280
+        },
+        {
+          "label": "جملة (5 كيلو بـ 1200 جنيه — زيادة 240 جنيه للكيلو)",
+          "price": 1200,
+          "basePrice": 1200,
+          "stepPrice": 240,
+          "stepUnit": 1,
+          "wholesale": true,
+          "unitPrice": 240,
+          "pricingMode": "base_plus_step",
+          "minQty": 5
+        }
+      ],
+      "outOfStock": false,
+      "stock": 1,
+      "merchantLogo": "Omwaled/file_00000000843481f4bb8b7ba1f0049643.png"
+    }
+
 {
   "merchant": "أم عمار",
   "bio": "عبايات قطيفة وتفصيل أنيق للكبار والسن المحير، مع شنط لولي وخرز ومرايا هاند ميد للمناسبات.",
