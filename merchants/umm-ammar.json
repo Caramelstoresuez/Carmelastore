@@ -53,9 +53,9 @@
         "tafse"
       ],
       "price": 600,
-      "img": "Tahra/compressed_1795883399119.webp",
+      "img": "Tahra/compressed_1795883399348.webp",
       "images": [
-        "Tahra/compressed_1795883399119.webp"
+        "Tahra/compressed_1795883399348.webp"
       ],
       "desc": "عباية قطيفة منقوشة هاند ميد باللون الأسود الفخم.",
       "outOfStock": false,
@@ -121,7 +121,7 @@
     },
     {
       "id": "om-ammar-esdal-velvet-teal",
-      "title": "إسدال قطيفة سادة — بترولي",
+      "title": "إسدال قطيفة لامع — بترولي/تركواز",
       "merchant": "أم عمار",
       "category": "women",
       "categories": [
@@ -129,11 +129,11 @@
         "tafse"
       ],
       "price": 600,
-      "img": "Tahra/compressed_1795883399348.webp",
+      "img": "Tahra/compressed_1795883399119.webp",
       "images": [
-        "Tahra/compressed_1795883399348.webp"
+        "Tahra/compressed_1795883399119.webp"
       ],
-      "desc": "إسدال قطيفة سادة بلون بترولي جذاب وتفصيل أكمام مميز.",
+      "desc": "إسدال قطيفة بلمعة جذابة بلون بترولي/تركواز وتفصيل أكمام مميز.",
       "outOfStock": false,
       "stock": 1,
       "merchantLogo": "Tahra/file_00000000a7b081f49a044ebf6894341f.png"
@@ -158,6 +158,25 @@
       "merchantLogo": "Tahra/file_00000000a7b081f49a044ebf6894341f.png"
     },
     {
+      "id": "om-ammar-esdal-crushed-velvet-plum",
+      "title": "إسدال قطيفة كراش — موف غامق",
+      "merchant": "أم عمار",
+      "category": "women",
+      "categories": [
+        "women",
+        "tafse"
+      ],
+      "price": 600,
+      "img": "Tahra/compressed_1795585825051.webp",
+      "images": [
+        "Tahra/compressed_1795585825051.webp"
+      ],
+      "desc": "إسدال قطيفة كراش بلون موف غامق بقصة واسعة وطرحة متناسقة.",
+      "outOfStock": false,
+      "stock": 1,
+      "merchantLogo": "Tahra/file_00000000a7b081f49a044ebf6894341f.png"
+    },
+    {
       "id": "om-ammar-buttoned-abaya-navy",
       "title": "عباية كحلي بزراير هاند ميد",
       "merchant": "أم عمار",
@@ -172,6 +191,25 @@
         "Tahra/compressed_1795585828807.webp"
       ],
       "desc": "عباية كحلي بتصميم عملي وأنيق مزودة بأزرار أمامية وأكمام واسعة.",
+      "outOfStock": false,
+      "stock": 1,
+      "merchantLogo": "Tahra/file_00000000a7b081f49a044ebf6894341f.png"
+    },
+    {
+      "id": "om-ammar-velvet-abaya-brooch-burgundy",
+      "title": "عباية قطيفة عنابي ببروش هاند ميد",
+      "merchant": "أم عمار",
+      "category": "women",
+      "categories": [
+        "women",
+        "tafse"
+      ],
+      "price": 600,
+      "img": "Tahra/compressed_1795585825413.webp",
+      "images": [
+        "Tahra/compressed_1795585825413.webp"
+      ],
+      "desc": "عباية قطيفة ناعمة بلون عنابي فاخر مزينة ببروش أنيق في المنتصف.",
       "outOfStock": false,
       "stock": 1,
       "merchantLogo": "Tahra/file_00000000a7b081f49a044ebf6894341f.png"
@@ -215,6 +253,26 @@
       "merchantLogo": "Tahra/file_00000000a7b081f49a044ebf6894341f.png"
     },
     {
+      "id": "om-ammar-dress-blue",
+      "title": "فستان طويل هاند ميد — أزرق",
+      "merchant": "أم عمار",
+      "category": "women",
+      "categories": [
+        "women",
+        "tafse"
+      ],
+      "price": 600,
+      "img": "Tahra/compressed_1795585825201.webp",
+      "images": [
+        "Tahra/compressed_1795585825201.webp",
+        "Tahra/compressed_179558582046188.webp"
+      ],
+      "desc": "فستان طويل بلون أزرق بتفاصيل كشكشة وأكمام واسعة لإطلالة أنيقة.",
+      "outOfStock": false,
+      "stock": 1,
+      "merchantLogo": "Tahra/file_00000000a7b081f49a044ebf6894341f.png"
+    },
+    {
       "id": "om-ammar-dress-aqua",
       "title": "فستان طويل هاند ميد — سماوي/أزرق فاتح",
       "merchant": "أم عمار",
@@ -226,7 +284,8 @@
       "price": 600,
       "img": "Tahra/compressed_1795585825856.webp",
       "images": [
-        "Tahra/compressed_1795585825856.webp"
+        "Tahra/compressed_1795585825856.webp",
+        "Tahra/compressed_179558582045942.webp"
       ],
       "desc": "فستان طويل بلون سماوي أنيق بتفاصيل أزرار وأكمام واسعة.",
       "outOfStock": false,
@@ -329,6 +388,26 @@
       "merchantLogo": "Tahra/file_00000000a7b081f49a044ebf6894341f.png"
     },
     {
+      "id": "om-ammar-patterned-abaya-black",
+      "title": "عباية سوداء منقوشة هاند ميد",
+      "merchant": "أم عمار",
+      "category": "women",
+      "categories": [
+        "women",
+        "tafse"
+      ],
+      "price": 600,
+      "img": "Tahra/compressed_1795585824891.webp",
+      "images": [
+        "Tahra/compressed_1795585824891.webp",
+        "Tahra/compressed_179558582048000.webp"
+      ],
+      "desc": "عباية سوداء بنقشة بارزة وتفاصيل واسعة ومريحة.",
+      "outOfStock": false,
+      "stock": 1,
+      "merchantLogo": "Tahra/file_00000000a7b081f49a044ebf6894341f.png"
+    },
+    {
       "id": "om-ammar-pearl-bag-rectangular",
       "title": "شنطة لولي مستطيلة هاند ميد",
       "merchant": "أم عمار",
@@ -343,9 +422,11 @@
       "images": [
         "Tahra/compressed_1795585844441.webp",
         "Tahra/compressed_1795585842326.webp",
-        "Tahra/compressed_1795585829175.webp",
+        "Tahra/compressed_1795585839094.webp",
         "Tahra/compressed_1795585838463.webp",
-        "Tahra/compressed_1795585839094.webp"
+        "Tahra/compressed_1795585829175.webp",
+        "Tahra/compressed_179558582046639.webp",
+        "Tahra/compressed_1795582046639.webp"
       ],
       "desc": "شنطة هاند ميد من اللولي الأبيض بتصميم مستطيل أنيق مع يد وحمالة لولي، مناسبة للسهرات والمناسبات.",
       "outOfStock": false,
@@ -395,6 +476,26 @@
       "merchantLogo": "Tahra/file_00000000a7b081f49a044ebf6894341f.png"
     },
     {
+      "id": "om-ammar-pearl-bag-ring-gold-chain",
+      "title": "شنطة لولي مطرزة بحلق وسلسلة ذهبي هاند ميد",
+      "merchant": "أم عمار",
+      "category": "tafse",
+      "categories": [
+        "tafse",
+        "women",
+        "gifts"
+      ],
+      "price": 350,
+      "img": "Tahra/compressed_1795585836892.webp",
+      "images": [
+        "Tahra/compressed_1795585836892.webp"
+      ],
+      "desc": "شنطة هاند ميد مطرزة باللولي بتفاصيل بارزة وحلق وسلسلة ذهبية أنيقة.",
+      "outOfStock": false,
+      "stock": 1,
+      "merchantLogo": "Tahra/file_00000000a7b081f49a044ebf6894341f.png"
+    },
+    {
       "id": "om-ammar-pearl-bag-basket-gold-chain",
       "title": "شنطة لولي بشكل سلة وسلسلة ذهبي هاند ميد",
       "merchant": "أم عمار",
@@ -407,8 +508,7 @@
       "price": 350,
       "img": "Tahra/compressed_1795585833235.webp",
       "images": [
-        "Tahra/compressed_1795585833235.webp",
-        "Tahra/compressed_1795585832248.webp"
+        "Tahra/compressed_1795585833235.webp"
       ],
       "desc": "شنطة هاند ميد من اللولي بتصميم مميز وسلسلة ذهبية أنيقة.",
       "outOfStock": false,
@@ -429,7 +529,8 @@
       "img": "Tahra/compressed_1795585840693.webp",
       "images": [
         "Tahra/compressed_1795585840693.webp",
-        "Tahra/compressed_1795585835094.webp"
+        "Tahra/compressed_1795585835094.webp",
+        "Tahra/compressed_179558582051927.webp"
       ],
       "desc": "شنطة هاند ميد من خرز الكريستال الشفاف مع يد خرز وسلسلة ذهبية.",
       "outOfStock": false,
@@ -484,7 +585,8 @@
         "Tahra/compressed_1795585838666.webp",
         "Tahra/compressed_1795585832793.webp",
         "Tahra/compressed_1795585832248.webp",
-        "Tahra/compressed_1795585826114.webp"
+        "Tahra/compressed_1795582044971.webp",
+        "Tahra/compressed_1795582044771.webp"
       ],
       "desc": "مراية مزينة بالورد واللولي والأسماء والتاريخ لمناسبات كتب الكتاب والخطوبة. السعر يبدأ من 500 جنيه حسب الشغل والتفاصيل المطلوبة.",
       "outOfStock": false,
