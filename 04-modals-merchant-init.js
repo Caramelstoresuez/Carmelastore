@@ -49,6 +49,9 @@ function injectMerchantHubStyles() {
             stroke-linecap: round;
             stroke-linejoin: round;
         }
+        #headerInstallBtn.is-app-installed {
+            display: none !important;
+        }
     `;
     document.head.appendChild(style);
 }
@@ -108,6 +111,158 @@ function launchWhatsAppSafe(url) {
     }
     if (typeof window !== "undefined") {
         window.open(url, "_blank", "noopener,noreferrer");
+    }
+}
+
+const CARAMEL_APP_INSTALLED_KEY = "caramel_app_installed_v1";
+let __caramelDeferredInstallPrompt = null;
+
+function isCaramelIosSafari() {
+    if (typeof navigator === "undefined" || typeof window === "undefined") return false;
+    const ua = navigator.userAgent || "";
+    const isAppleMobile = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isWebKit = /WebKit/i.test(ua);
+    const isOtherIosBrowser = /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+    return isAppleMobile && isWebKit && !isOtherIosBrowser;
+}
+
+function isCaramelStandaloneApp() {
+    if (typeof window === "undefined") return false;
+    const byDisplayMode = Boolean(
+        window.matchMedia &&
+        (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: minimal-ui)").matches)
+    );
+    const byIos = Boolean(window.navigator && window.navigator.standalone === true);
+    const byAndroid = Boolean(typeof document !== "undefined" && document.referrer && document.referrer.startsWith("android-app://"));
+    return byDisplayMode || byIos || byAndroid;
+}
+
+function hasCaramelInstallFlag() {
+    try {
+        return typeof localStorage !== "undefined" && localStorage.getItem(CARAMEL_APP_INSTALLED_KEY) === "1";
+    } catch (_) {
+        return false;
+    }
+}
+
+function setCaramelInstallFlag(installed = true) {
+    try {
+        if (typeof localStorage !== "undefined") {
+            if (installed) {
+                localStorage.setItem(CARAMEL_APP_INSTALLED_KEY, "1");
+            } else {
+                localStorage.removeItem(CARAMEL_APP_INSTALLED_KEY);
+            }
+        }
+    } catch (_) {}
+}
+
+function notifyCaramelInstallMessage(msg) {
+    if (typeof window !== "undefined" && typeof window.showToast === "function") {
+        window.showToast(msg);
+        return;
+    }
+    const toast = typeof document !== "undefined" ? document.getElementById("caramelToast") : null;
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(window.__caramelInstallToastTimer);
+    window.__caramelInstallToastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+    }, 3200);
+}
+
+function syncHeaderInstallOrUpdateButton() {
+    if (typeof document === "undefined") return;
+    const btn = document.getElementById("headerInstallBtn");
+    if (!btn) return;
+
+    if (isCaramelStandaloneApp()) {
+        setCaramelInstallFlag(true);
+        __caramelDeferredInstallPrompt = null;
+        btn.classList.add("is-app-installed");
+        btn.setAttribute("hidden", "");
+        btn.setAttribute("aria-hidden", "true");
+        return;
+    }
+
+    if (hasCaramelInstallFlag()) {
+        btn.classList.add("is-app-installed");
+        btn.setAttribute("hidden", "");
+        btn.setAttribute("aria-hidden", "true");
+        return;
+    }
+
+    btn.classList.remove("is-app-installed");
+    btn.removeAttribute("hidden");
+    btn.removeAttribute("aria-hidden");
+}
+
+async function handleInstallOrUpdateAction() {
+    const btn = typeof document !== "undefined" ? document.getElementById("headerInstallBtn") : null;
+
+    if (isCaramelStandaloneApp() || hasCaramelInstallFlag()) {
+        syncHeaderInstallOrUpdateButton();
+        return;
+    }
+
+    if (__caramelDeferredInstallPrompt) {
+        try {
+            if (btn) btn.disabled = true;
+            __caramelDeferredInstallPrompt.prompt();
+            const choice = await __caramelDeferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === "accepted") {
+                setCaramelInstallFlag(true);
+                __caramelDeferredInstallPrompt = null;
+                notifyCaramelInstallMessage("تم تثبيت متجر كارامل بنجاح");
+            } else {
+                __caramelDeferredInstallPrompt = null;
+            }
+        } catch (_) {
+            __caramelDeferredInstallPrompt = null;
+        } finally {
+            if (btn) btn.disabled = false;
+            syncHeaderInstallOrUpdateButton();
+        }
+        return;
+    }
+
+    if (isCaramelIosSafari()) {
+        notifyCaramelInstallMessage("اضغط على زر المشاركة (Share) في Safari ثم اختر «إضافة إلى الشاشة الرئيسية»");
+        return;
+    }
+
+    notifyCaramelInstallMessage("يمكنك التثبيت من قائمة المتصفح (⋮) ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»");
+}
+
+if (typeof window !== "undefined") {
+    window.syncHeaderInstallOrUpdateButton = syncHeaderInstallOrUpdateButton;
+    window.handleInstallOrUpdateAction = handleInstallOrUpdateAction;
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+        if (isCaramelStandaloneApp() || hasCaramelInstallFlag()) {
+            syncHeaderInstallOrUpdateButton();
+            return;
+        }
+        event.preventDefault();
+        __caramelDeferredInstallPrompt = event;
+        syncHeaderInstallOrUpdateButton();
+    });
+
+    window.addEventListener("appinstalled", () => {
+        setCaramelInstallFlag(true);
+        __caramelDeferredInstallPrompt = null;
+        syncHeaderInstallOrUpdateButton();
+        notifyCaramelInstallMessage("تم تثبيت متجر كارامل بنجاح على جهازك");
+    });
+
+    if (window.matchMedia) {
+        const displayModeQuery = window.matchMedia("(display-mode: standalone)");
+        if (typeof displayModeQuery.addEventListener === "function") {
+            displayModeQuery.addEventListener("change", syncHeaderInstallOrUpdateButton);
+        } else if (typeof displayModeQuery.addListener === "function") {
+            displayModeQuery.addListener(syncHeaderInstallOrUpdateButton);
+        }
     }
 }
 
@@ -745,6 +900,7 @@ async function initApp() {
     __caramelAppInitialized = true;
 
     injectMerchantHubStyles();
+    syncHeaderInstallOrUpdateButton();
     callSafe("initThemeMode");
     callSafe("renderSideCategoriesList");
     callSafe("syncBrandLogos");
