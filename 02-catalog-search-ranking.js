@@ -1079,6 +1079,21 @@ window.addEventListener("appinstalled", () => {
     showCaramelToast("تم تثبيت تطبيق متجر كارامل بنجاح!");
 });
 
+(function watchStandaloneDisplayMode() {
+    if (!window.matchMedia) return;
+    const queries = [
+        window.matchMedia("(display-mode: standalone)"),
+        window.matchMedia("(display-mode: minimal-ui)")
+    ];
+    queries.forEach(mq => {
+        if (typeof mq.addEventListener === "function") {
+            mq.addEventListener("change", syncHeaderInstallOrUpdateButton);
+        } else if (typeof mq.addListener === "function") {
+            mq.addListener(syncHeaderInstallOrUpdateButton);
+        }
+    });
+})();
+
 async function shareStoreApp() {
     const storeUrl = getStorefrontBaseUrl();
     const shareTitle = "متجر كارامل - Caramel Store";
