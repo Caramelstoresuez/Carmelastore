@@ -8,9 +8,7 @@ const GOOGLE_APPS_SCRIPT_ORDER_CONFIG = {
     toEmail: "caramelstore030@gmail.com"
 };
 
-const CART_STORAGE_KEY_SAFE = (typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim())
-    ? CART_STORAGE_KEY.trim()
-    : "caramel_cart_v1";
+const CART_STORAGE_KEY_SAFE = (typeof CART_STORAGE_KEY === "string" && CART_STORAGE_KEY.trim()) ? CART_STORAGE_KEY.trim() : "caramel_store_cart_v1";
 const ACTIVE_ORDERS_STORAGE_KEY_SAFE = (typeof ACTIVE_ORDERS_STORAGE_KEY === "string" && ACTIVE_ORDERS_STORAGE_KEY.trim())
     ? ACTIVE_ORDERS_STORAGE_KEY.trim()
     : "caramel_active_orders_v1";
@@ -761,7 +759,10 @@ function getOwnerWhatsAppTargetNumber() {
 
 function openWhatsAppUrlDirect(url) {
     if (!url) return;
-
+    if (typeof launchWhatsAppTarget === "function") {
+        launchWhatsAppTarget(url);
+        return;
+    }
     try {
         const opened = window.open(url, "_blank", "noopener,noreferrer");
         if (opened && !opened.closed) {
@@ -769,23 +770,8 @@ function openWhatsAppUrlDirect(url) {
             return;
         }
     } catch (e) {}
-
     try {
-        const a = document.createElement("a");
-        a.href = url;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.style.display = "none";
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => {
-            if (a && a.parentNode) a.parentNode.removeChild(a);
-        }, 250);
-        return;
-    } catch (e) {}
-
-    try {
-        window.open(url, "_self", "noopener,noreferrer");
+        window.location.href = url;
     } catch (e) {}
 }
 
