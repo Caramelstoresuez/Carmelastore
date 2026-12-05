@@ -215,7 +215,7 @@ function initCaramelSplashScreen() {
         "z-index:2",
         "display:block",
         "border-radius:22px",
-        "background:transparent"
+        "background:#000000"
     ].join(";");
 
     videoEl.addEventListener("ended", () => {
