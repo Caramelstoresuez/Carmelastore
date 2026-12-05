@@ -1108,7 +1108,7 @@ async function shareStoreApp() {
     }
     try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(shareUrl);
+            await navigator.clipboard.writeText(storeUrl);
         }
         showCaramelToast("تم نسخ رابط متجر كارامل بنجاح!");
     } catch (e) {
