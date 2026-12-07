@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-12-07)
+// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-12-05)
 // ============================================================================
 
 const MERCHANT_LOGOS_MAP = new Map();
@@ -33,7 +33,7 @@ function getWhatsAppContactNumber() {
     }
     return typeof DEFAULT_WHATSAPP_FALLBACK_NUMBER === "string" && DEFAULT_WHATSAPP_FALLBACK_NUMBER.trim()
         ? DEFAULT_WHATSAPP_FALLBACK_NUMBER.replace(/\D/g, "")
-        : "201055436305";
+        : "201055439305";
 }
 
 function normalizeMerchantLogoKey(name) {
@@ -959,7 +959,7 @@ function showCaramelToast(message) {
 
 const APP_BUILD_VERSION = typeof CARAMEL_BRAND_CONFIG !== "undefined" && CARAMEL_BRAND_CONFIG.versionTag
     ? CARAMEL_BRAND_CONFIG.versionTag
-    : "v20261207-01";
+    : "v20261205-01";
 const APPLIED_BUILD_KEY = "caramel_applied_build_version_v1";
 let pendingSilentUpdate = false;
 let lastHiddenAt = 0;
@@ -2010,7 +2010,7 @@ function computeLineTotalForItem(product, selectedSize = "", qty = 1) {
 function getCartItemLineTotal(item) {
     if (!item) return 0;
     const safeQty = Math.max(1, Number(item.qty) || 1);
-    const prods = typeof readGlobalState === "function" ? readGlobalState("PRODUCTS", []) : (Array.isArray(window.PRODUCTS) ? window.PRODUCTS : []);
+    const prods = typeof readGlobalState === "function" ? readGlobalState("PRODUCTS", []) : [];
     const product = Array.isArray(prods) ? prods.find(p => String(p.id) === String(item.id)) : null;
     if (product) {
         return computeLineTotalForItem(product, item.selectedSize, safeQty);
