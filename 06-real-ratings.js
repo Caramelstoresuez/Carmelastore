@@ -149,6 +149,7 @@
     return (
       (pid && findRatingEntry(ratingsState.products, pid)) ||
       (titleKey && findRatingEntry(ratingsState.products, titleKey)) ||
+      (title && findRatingEntry(ratingsState.products, title)) ||
       null
     );
   }
@@ -660,31 +661,60 @@
     refreshScrollLockAfterRating();
   }
 
+  function mergeServerAndLocalRatings(serverData) {
+    const serverMerchants = (serverData && serverData.merchants) || {};
+    const serverProducts = (serverData && serverData.products) || {};
+    const serverReviews = Array.isArray(serverData && serverData.reviews) ? serverData.reviews : [];
+
+    ratingsState.merchants = { ...ratingsState.merchants, ...serverMerchants };
+    ratingsState.products = { ...ratingsState.products, ...serverProducts };
+
+    if (serverReviews.length > 0) {
+      const seen = new Set();
+      const merged = [];
+      [...serverReviews, ...(ratingsState.reviews || [])].forEach((r) => {
+        if (!r) return;
+        const key = `${r.orderId || ""}|${r.productId || ""}|${normalizeKey(r.productTitle)}|${normalizeKey(r.comment)}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          merged.push(r);
+        }
+      });
+      ratingsState.reviews = merged.slice(0, 120);
+    }
+  }
+
   async function fetchRealRatings() {
     loadLocalCache();
     renderAllRatingsBadges();
 
     const apiUrl = getApiUrl();
-    if (!apiUrl) return;
+    if (!apiUrl) {
+      console.warn("[CaramelRealRatings] Missing ratings API URL.");
+      return;
+    }
 
     try {
       const sep = apiUrl.includes("?") ? "&" : "?";
       const resp = await fetch(`${apiUrl}${sep}action=getRatings&ts=${Date.now()}`, {
         cache: "no-store"
       });
-      if (!resp.ok) return;
+      if (!resp.ok) {
+        console.error("[CaramelRealRatings] HTTP error on getRatings:", resp.status);
+        return;
+      }
       const data = await resp.json();
       if (data && data.ok) {
-        ratingsState.merchants = data.merchants || {};
-        ratingsState.products = data.products || {};
-        if (Array.isArray(data.reviews)) {
-          ratingsState.reviews = data.reviews.length > 0 ? data.reviews : ratingsState.reviews;
-        }
+        mergeServerAndLocalRatings(data);
         ratingsState.loaded = true;
         saveLocalCache();
         renderAllRatingsBadges();
+      } else {
+        console.warn("[CaramelRealRatings] Unexpected getRatings response:", data);
       }
-    } catch (e) {}
+    } catch (e) {
+      console.error("[CaramelRealRatings] Failed to fetch ratings:", e);
+    }
   }
 
   function formatRatingBadgeHtml(entry, labelPrefix, fallbackText) {
@@ -717,7 +747,7 @@
   }
 
   function resolveProductIdFromCard(card) {
-    const idEl = card.matches("[data-product-id]")
+    const idEl = card.matches("[data-product-id], [data-id]")
       ? card
       : card.querySelector("[data-product-id], [data-id]");
     if (idEl) {
@@ -728,6 +758,10 @@
     }
     const titleEl = card.querySelector(".product-title, .card-title, h3, h4");
     const title = titleEl ? String(titleEl.textContent || "").trim() : "";
+    const rec = findProductRecord("", title);
+    if (rec && (rec.id || rec.productId)) {
+      return String(rec.id || rec.productId).trim();
+    }
     return title ? `title:${normalizeKey(title)}` : "";
   }
 
@@ -891,19 +925,35 @@
     }
   }
 
-  function injectPreviewModalRateButton() {
+  function getPreviewContext() {
     const previewModal = document.getElementById("imageModal");
     const previewBody = previewModal ? previewModal.querySelector(".preview-body") : null;
-    if (!previewModal || !previewBody) return;
+    if (!previewModal || !previewBody) return null;
 
     const modalImg = document.getElementById("modalImagePreview");
-    const pid = modalImg ? String(modalImg.getAttribute("data-product-id") || "").trim() : "";
     const titleEl = previewBody.querySelector(".preview-title");
     const merchantBtn = previewBody.querySelector(".preview-merchant-btn");
     const title = titleEl ? String(titleEl.textContent || "").trim() : "منتج";
+
+    let pid = modalImg ? String(modalImg.getAttribute("data-product-id") || "").trim() : "";
+    if (!pid && title) {
+      const rec = findProductRecord("", title);
+      if (rec && (rec.id || rec.productId)) {
+        pid = String(rec.id || rec.productId).trim();
+      }
+    }
+
     const merchantName = merchantBtn
       ? String(merchantBtn.textContent || "").replace(/^(متجر|التاجر)\s*:?\s*/i, "").trim() || "متجر كارامل"
       : "متجر كارامل";
+
+    return { previewModal, previewBody, pid, title, merchantName, titleEl };
+  }
+
+  function injectPreviewModalRateButton() {
+    const ctx = getPreviewContext();
+    if (!ctx) return;
+    const { previewBody, pid, title, merchantName } = ctx;
 
     const alreadyRated = isTargetAlreadyRated(
       "",
@@ -1011,17 +1061,9 @@
         }
       }
 
-      const previewModal = document.getElementById("imageModal");
-      const previewBody = previewModal ? previewModal.querySelector(".preview-body") : null;
-      if (previewModal && previewBody) {
-        const modalImg = document.getElementById("modalImagePreview");
-        const pid = modalImg ? String(modalImg.getAttribute("data-product-id") || "").trim() : "";
-        const titleEl = previewBody.querySelector(".preview-title");
-        const merchantBtn = previewBody.querySelector(".preview-merchant-btn");
-        const title = titleEl ? String(titleEl.textContent || "").trim() : "منتج";
-        const merchantName = merchantBtn
-          ? String(merchantBtn.textContent || "").replace(/^(متجر|التاجر)\s*:?\s*/i, "").trim() || "متجر كارامل"
-          : "متجر كارامل";
+      const previewCtx = getPreviewContext();
+      if (previewCtx) {
+        const { previewModal, previewBody, pid, title, merchantName, titleEl } = previewCtx;
         const pInfo = resolveProductInfo(pid, title);
 
         let pSlot = document.getElementById("previewModalRatingSlot");
@@ -1110,7 +1152,7 @@
   function applyOptimisticSummary(merchantName, merchantRating, items, productRatings, fitChoice, comment) {
     const mKey = String(merchantName || "").trim();
     if (mKey && merchantRating > 0) {
-      const prevM = ratingsState.merchants[mKey] || { count: 0, average: 0 };
+      const prevM = findRatingEntry(ratingsState.merchants, mKey) || { count: 0, average: 0 };
       const nextCount = Number(prevM.count || 0) + 1;
       const nextAvg =
         (Number(prevM.average || 0) * Number(prevM.count || 0) + Number(merchantRating)) / nextCount;
@@ -1128,17 +1170,23 @@
       const pid = String(it.id || it.productId || (items.length ? `item-${i}` : "")).trim();
       const title = String(it.title || it.name || "").trim();
       const rateVal = Number(productRatings[pid] || 5);
-      const keys = [pid, title ? `title:${normalizeKey(title)}` : ""].filter(Boolean);
+      const keys = [
+        pid,
+        title ? `title:${normalizeKey(title)}` : "",
+        title || ""
+      ].filter(Boolean);
+
+      const existing = resolveProductInfo(pid, title) || { count: 0, average: 0 };
+      const nextCount = Number(existing.count || 0) + 1;
+      const nextAvg =
+        (Number(existing.average || 0) * Number(existing.count || 0) + rateVal) / nextCount;
+      const updatedSummary = {
+        count: nextCount,
+        average: Number(nextAvg.toFixed(2))
+      };
 
       keys.forEach((k) => {
-        const prevP = ratingsState.products[k] || { count: 0, average: 0 };
-        const nextCount = Number(prevP.count || 0) + 1;
-        const nextAvg =
-          (Number(prevP.average || 0) * Number(prevP.count || 0) + rateVal) / nextCount;
-        ratingsState.products[k] = {
-          count: nextCount,
-          average: Number(nextAvg.toFixed(2))
-        };
+        ratingsState.products[k] = updatedSummary;
       });
 
       if (title || pid || comment) {
@@ -1454,11 +1502,7 @@
         }
 
         if (lastSummary && lastSummary.ok && (lastSummary.merchants || lastSummary.products)) {
-          ratingsState.merchants = lastSummary.merchants || ratingsState.merchants;
-          ratingsState.products = lastSummary.products || ratingsState.products;
-          if (Array.isArray(lastSummary.reviews) && lastSummary.reviews.length > 0) {
-            ratingsState.reviews = lastSummary.reviews;
-          }
+          mergeServerAndLocalRatings(lastSummary);
           const listItems = items.length > 0 ? items : [{ id: "", title: "" }];
           listItems.forEach((it, i) => {
             const pid = String(it.id || it.productId || (items.length ? `item-${i}` : "")).trim();
@@ -1500,7 +1544,12 @@
         closeRatingModal(true);
         renderAllRatingsBadges();
         notifyRatingSuccess("شكراً لك! تم تسجيل تقييمك الفعلي بنجاح ★");
+
+        setTimeout(() => {
+          fetchRealRatings();
+        }, 1200);
       } catch (err) {
+        console.error("[CaramelRealRatings] Submit failed:", err);
         submitBtn.dataset.submitting = "0";
         submitBtn.disabled = false;
         submitBtn.textContent = "إرسال التقييم الفعلي";
@@ -1539,9 +1588,40 @@
       }
     });
 
-    window.addEventListener("load", function () {
-      scheduleRenderAllRatingsBadges(350);
-    }, { once: true });
+    if (typeof MutationObserver !== "undefined" && document.body) {
+      const observer = new MutationObserver((mutations) => {
+        if (__isRenderingRatings) return;
+        for (const m of mutations) {
+          if (m.type === "childList" && (m.addedNodes.length > 0 || m.removedNodes.length > 0)) {
+            scheduleRenderAllRatingsBadges(150);
+            break;
+          }
+          if (
+            m.type === "attributes" &&
+            m.target &&
+            (m.target.id === "imageModal" || m.target.id === "activeMerchantBanner")
+          ) {
+            scheduleRenderAllRatingsBadges(150);
+            break;
+          }
+        }
+      });
+
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class", "style"]
+      });
+    }
+
+    window.addEventListener(
+      "load",
+      function () {
+        scheduleRenderAllRatingsBadges(350);
+      },
+      { once: true }
+    );
   }
 
   function bootRealRatings() {
