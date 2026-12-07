@@ -774,10 +774,6 @@ function updateActiveMerchantBanner() {
             extras.bioEl.textContent = "";
             extras.bioEl.classList.add("is-hidden");
         }
-        if (extras.waBtn) {
-            extras.waBtn.removeAttribute("href");
-            extras.waBtn.classList.add("is-hidden");
-        }
         renderMerchantInnerCategories("");
     }
 }
