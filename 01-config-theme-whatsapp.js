@@ -13,7 +13,7 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultCurrency: "جنيه",
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
-    versionTag: "v20261202-08",
+    versionTag: "v20261207-02",
     defaultDeepLinkTimeoutMs: 1400,
     maxMessageLength: 3800,
     orderWebhookUrl: GOOGLE_SHEETS_ORDER_WEBHOOK_URL,
@@ -69,6 +69,99 @@ const CARAMEL_MODERN_ICONS = Object.freeze({
     store: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>`,
     spark: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>`
 });
+
+// ============================================================================
+// MODERN CATEGORY ICONS, NAMES & METADATA (FOR BENTO CATEGORIES DRAWER)
+// ============================================================================
+
+const DEFAULT_CARAMEL_CATEGORY_NAMES = Object.freeze({
+    all: "الكل",
+    trends: "ترندات",
+    home: "المنزل",
+    appliances: "الأدوات الكهربائية",
+    phones: "الهواتف والإكسسوارات",
+    jewelry: "مجوهرات وإكسسوارات",
+    perfume: "الجمال والصحة",
+    school: "اللوازم المكتبية والمدرسة",
+    gifts: "الهدايا",
+    tafse: "هاند ميد",
+    women: "النساء",
+    men: "الرجال",
+    kids: "الأطفال"
+});
+
+const DEFAULT_CARAMEL_CATEGORY_SUBTITLES = Object.freeze({
+    all: "تصفح جميع منتجات المتجر",
+    trends: "الأكثر طلباً ورواجاً الآن",
+    home: "ديكور وأدوات المطبخ والبيت",
+    appliances: "أجهزة منزلية وكهربائية عملية",
+    phones: "كفرات، شواحن وسماعات",
+    jewelry: "خواتم، سلاسل، خلاخيل وتوك شعر",
+    perfume: "عطور، سبلاش وعناية يومية",
+    school: "كشاكيل، أقلام وأدوات مكتبية",
+    gifts: "بوكسات وهدايا لكل المناسبات",
+    tafse: "قطع يدوية وتفصيل مميز",
+    women: "أزياء وإكسسوارات حريمي",
+    men: "مستلزمات وأناقة رجالي",
+    kids: "مستلزمات وهدايا للأطفال"
+});
+
+const DEFAULT_CARAMEL_CATEGORY_THEME_META = Object.freeze({
+    all:        { bg: "rgba(212, 161, 110, 0.16)", stroke: "#d4a16e" },
+    trends:     { bg: "rgba(245, 158, 11, 0.16)",  stroke: "#f59e0b" },
+    home:       { bg: "rgba(200, 150, 102, 0.16)", stroke: "#d99b66" },
+    appliances: { bg: "rgba(56, 189, 248, 0.15)",  stroke: "#38bdf8" },
+    phones:     { bg: "rgba(129, 140, 248, 0.16)", stroke: "#818cf8" },
+    jewelry:    { bg: "rgba(251, 113, 133, 0.16)", stroke: "#fb7185" },
+    perfume:    { bg: "rgba(96, 165, 250, 0.16)",  stroke: "#60a5fa" },
+    school:     { bg: "rgba(45, 212, 191, 0.15)",  stroke: "#2dd4bf" },
+    gifts:      { bg: "rgba(244, 114, 182, 0.16)", stroke: "#f472b6" },
+    tafse:      { bg: "rgba(163, 230, 53, 0.15)",  stroke: "#a3e635" },
+    women:      { bg: "rgba(251, 191, 36, 0.16)",  stroke: "#fbbf24" },
+    men:        { bg: "rgba(148, 163, 184, 0.16)", stroke: "#94a3b8" },
+    kids:       { bg: "rgba(34, 211, 238, 0.15)",  stroke: "#22d3ee" }
+});
+
+const CARAMEL_CATEGORY_SVG_PATHS = Object.freeze({
+    all: `<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/>`,
+    trends: `<path d="M12 2c.6 3.2-1.2 5.3-3 7.2-1.6 1.7-3 3.4-3 6.1a6 6 0 0 0 12 0c0-2.8-1.5-4.8-3.2-6.7-.5 1.5-1.6 2.4-2.8 2.4.7-2.4.8-5.3 0-9Z"/>`,
+    home: `<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/><path d="M9.5 21v-6h5v6"/>`,
+    appliances: `<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>`,
+    phones: `<rect x="6" y="2" width="12" height="20" rx="2.8"/><path d="M10 5h4"/><circle cx="12" cy="18" r="0.8" fill="currentColor"/>`,
+    jewelry: `<path d="M6 3h12l4 6-10 12L2 9l4-6Z"/><path d="M2 9h20"/><path d="M12 21 8.5 9 12 3l3.5 6L12 21Z"/>`,
+    perfume: `<rect x="9.5" y="2" width="5" height="3" rx="1"/><path d="M12 5v3"/><rect x="5.5" y="8" width="13" height="13" rx="3.5"/><path d="M9 14.5h6"/>`,
+    school: `<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8.5 7h7"/><path d="M8.5 11h4.5"/>`,
+    gifts: `<rect x="3" y="8" width="18" height="4" rx="1.2"/><rect x="5" y="12" width="14" height="9" rx="1.5"/><path d="M12 8v13"/><path d="M12 8c-1.6-2.8-5.2-2.8-5.2 0S10.4 8 12 8Zm0 0c1.6-2.8 5.2-2.8 5.2 0S13.6 8 12 8Z"/>`,
+    tafse: `<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"/><path d="m14 6 4 4"/>`,
+    women: `<path d="M9 3h6l1.5 5.5L19 20H5L7.5 8.5 9 3Z"/><path d="M8 9.5h8"/>`,
+    men: `<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23Z"/>`,
+    kids: `<circle cx="12" cy="12" r="9"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/><path d="M8.5 14.5c1 1.5 2.2 2 3.5 2s2.5-.5 3.5-2"/>`
+});
+
+function buildCategoryGraphicSvg(catKey, strokeColor = "currentColor") {
+    const key = String(catKey || "all").trim();
+    const innerPaths = CARAMEL_CATEGORY_SVG_PATHS[key] || CARAMEL_CATEGORY_SVG_PATHS.all;
+    return `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="${strokeColor}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${innerPaths}</svg>`;
+}
+
+function ensureCaramelCategoryMetadata() {
+    if (typeof window === "undefined") return;
+    if (!window.CATEGORY_NAMES || typeof window.CATEGORY_NAMES !== "object" || Object.keys(window.CATEGORY_NAMES).length === 0) {
+        window.CATEGORY_NAMES = { ...DEFAULT_CARAMEL_CATEGORY_NAMES };
+    } else {
+        window.CATEGORY_NAMES = { ...DEFAULT_CARAMEL_CATEGORY_NAMES, ...window.CATEGORY_NAMES };
+    }
+    if (!window.CATEGORY_SUBTITLES || typeof window.CATEGORY_SUBTITLES !== "object") {
+        window.CATEGORY_SUBTITLES = { ...DEFAULT_CARAMEL_CATEGORY_SUBTITLES };
+    } else {
+        window.CATEGORY_SUBTITLES = { ...DEFAULT_CARAMEL_CATEGORY_SUBTITLES, ...window.CATEGORY_SUBTITLES };
+    }
+    if (!window.CATEGORY_THEME_META || typeof window.CATEGORY_THEME_META !== "object") {
+        window.CATEGORY_THEME_META = { ...DEFAULT_CARAMEL_CATEGORY_THEME_META };
+    } else {
+        window.CATEGORY_THEME_META = { ...DEFAULT_CARAMEL_CATEGORY_THEME_META, ...window.CATEGORY_THEME_META };
+    }
+}
 
 function isValidThemeTokenKey(key) {
     return typeof key === "string" && /^--[a-zA-Z0-9_-]{1,80}$/.test(key);
@@ -461,6 +554,8 @@ function launchWhatsAppTarget(urlOrConfig, options = {}) {
     return { launched: true, schemeUrl, intentUrl, apiUrl };
 }
 
+ensureCaramelCategoryMetadata();
+
 if (typeof window !== "undefined") {
     window.DEFAULT_WHATSAPP_FALLBACK_NUMBER = DEFAULT_WHATSAPP_FALLBACK_NUMBER;
     window.GOOGLE_SHEETS_ORDER_WEBHOOK_URL = GOOGLE_SHEETS_ORDER_WEBHOOK_URL;
@@ -469,6 +564,11 @@ if (typeof window !== "undefined") {
     window.CARAMEL_DARK_TOKENS = CARAMEL_DARK_TOKENS;
     window.CARAMEL_THEME_TOKENS = CARAMEL_THEME_TOKENS;
     window.CARAMEL_MODERN_ICONS = CARAMEL_MODERN_ICONS;
+    window.DEFAULT_CARAMEL_CATEGORY_NAMES = DEFAULT_CARAMEL_CATEGORY_NAMES;
+    window.DEFAULT_CARAMEL_CATEGORY_SUBTITLES = DEFAULT_CARAMEL_CATEGORY_SUBTITLES;
+    window.DEFAULT_CARAMEL_CATEGORY_THEME_META = DEFAULT_CARAMEL_CATEGORY_THEME_META;
+    window.buildCategoryGraphicSvg = buildCategoryGraphicSvg;
+    window.ensureCaramelCategoryMetadata = ensureCaramelCategoryMetadata;
     window.applyCaramelThemeTokens = applyCaramelThemeTokens;
     window.getCaramelBrandInfo = getCaramelBrandInfo;
     window.resolveDefaultWhatsAppNumber = resolveDefaultWhatsAppNumber;
@@ -484,8 +584,15 @@ if (typeof window !== "undefined") {
 
 if (typeof document !== "undefined") {
     const bootThemeAndIcons = () => {
+        ensureCaramelCategoryMetadata();
         setCaramelColorMode(getSavedCaramelColorMode(), false);
         hydrateCaramelIcons();
+        if (typeof hydrateQuickTopTabsIcons === "function") {
+            hydrateQuickTopTabsIcons();
+        }
+        if (typeof renderSideCategoriesList === "function") {
+            renderSideCategoriesList();
+        }
     };
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", bootThemeAndIcons, { once: true });
