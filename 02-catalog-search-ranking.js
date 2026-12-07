@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-12-05)
+// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-12-02)
 // ============================================================================
 
 const MERCHANT_LOGOS_MAP = new Map();
@@ -40,20 +40,6 @@ function normalizeMerchantLogoKey(name) {
     return typeof normalizeText === "function"
         ? normalizeText(name || "")
         : String(name || "").trim().toLowerCase();
-}
-
-function normalizeArabicQuery(str) {
-    if (typeof normalizeText === "function") {
-        return normalizeText(str || "");
-    }
-    return String(str || "")
-        .toLowerCase()
-        .replace(/[\u064B-\u065F\u0670]/g, "")
-        .replace(/[إأآا]/g, "ا")
-        .replace(/ى/g, "ي")
-        .replace(/ة/g, "ه")
-        .replace(/\s+/g, " ")
-        .trim();
 }
 
 function registerMerchantLogo(merchantName, rawLogo) {
@@ -959,25 +945,14 @@ function showCaramelToast(message) {
 
 const APP_BUILD_VERSION = typeof CARAMEL_BRAND_CONFIG !== "undefined" && CARAMEL_BRAND_CONFIG.versionTag
     ? CARAMEL_BRAND_CONFIG.versionTag
-    : "v20261205-01";
+    : "v20261202-06";
 const APPLIED_BUILD_KEY = "caramel_applied_build_version_v1";
-let pendingSilentUpdate = false;
-let lastHiddenAt = 0;
+let pendingUpdateAvailable = false;
 
 function isAppRunningStandalone() {
     if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
-    if (window.matchMedia && window.matchMedia("(display-mode: minimal-ui)").matches) return true;
     if (window.navigator && window.navigator.standalone === true) return true;
     return false;
-}
-
-function isIosDevice() {
-    return /iphone|ipad|ipod/i.test(navigator.userAgent || "");
-}
-
-function isInAppBrowser() {
-    const ua = navigator.userAgent || "";
-    return /FBAN|FBAV|Instagram|Line|Twitter|MicroMessenger|Snapchat/i.test(ua);
 }
 
 function getSavedAppliedBuildVersion() {
@@ -998,19 +973,36 @@ function syncHeaderInstallOrUpdateButton() {
     const headerBtn = document.getElementById("headerInstallBtn");
     if (!headerBtn) return;
 
-    if (isAppRunningStandalone()) {
+    const standalone = isAppRunningStandalone();
+    const savedBuild = getSavedAppliedBuildVersion();
+    const hasNewBuild = standalone && savedBuild !== APP_BUILD_VERSION;
+    const needsUpdate = Boolean(pendingUpdateAvailable || hasNewBuild);
+
+    if (needsUpdate) {
+        headerBtn.textContent = "تحديث";
+        headerBtn.classList.add("visible");
+        headerBtn.style.display = "inline-flex";
+        headerBtn.setAttribute("aria-label", "تحديث التطبيق");
+        return;
+    }
+
+    if (standalone) {
+        headerBtn.textContent = "تثبيت";
         headerBtn.classList.remove("visible");
         headerBtn.style.display = "none";
         return;
     }
 
-    headerBtn.textContent = pendingSilentUpdate ? "تحديث" : "تثبيت";
-    headerBtn.classList.add("visible");
-    headerBtn.style.display = "inline-flex";
-    headerBtn.setAttribute(
-        "aria-label",
-        pendingSilentUpdate ? "تحديث التطبيق" : "تثبيت التطبيق"
-    );
+    if (deferredInstallPrompt) {
+        headerBtn.textContent = "تثبيت";
+        headerBtn.classList.add("visible");
+        headerBtn.style.display = "inline-flex";
+        headerBtn.setAttribute("aria-label", "تثبيت التطبيق");
+    } else {
+        headerBtn.textContent = "تثبيت";
+        headerBtn.classList.remove("visible");
+        headerBtn.style.display = "none";
+    }
 }
 
 window.addEventListener("beforeinstallprompt", e => {
@@ -1020,79 +1012,63 @@ window.addEventListener("beforeinstallprompt", e => {
 });
 
 async function triggerInstallApp() {
-    if (pendingSilentUpdate) {
-        setSavedAppliedBuildVersion(APP_BUILD_VERSION);
-        window.location.reload();
-        return;
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    try { await deferredInstallPrompt.userChoice; } catch (e) {}
+    deferredInstallPrompt = null;
+    syncHeaderInstallOrUpdateButton();
+}
+
+async function applyStoreUpdateAndHideButton() {
+    const headerBtn = document.getElementById("headerInstallBtn");
+    if (headerBtn) {
+        headerBtn.disabled = true;
+        headerBtn.textContent = "جاري التحديث...";
     }
 
-    if (isAppRunningStandalone()) {
-        showCaramelToast("التطبيق مثبت بالفعل على جهازك");
-        syncHeaderInstallOrUpdateButton();
-        return;
-    }
-
-    if (deferredInstallPrompt) {
-        const promptEvent = deferredInstallPrompt;
-        deferredInstallPrompt = null;
-        try {
-            promptEvent.prompt();
-            const choice = await promptEvent.userChoice;
-            if (choice && choice.outcome === "accepted") {
-                showCaramelToast("جاري تثبيت متجر كارامل...");
-            } else {
-                deferredInstallPrompt = promptEvent;
-                showCaramelToast("يمكنك تثبيت التطبيق في أي وقت من نفس الزر");
+    try {
+        if ("serviceWorker" in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            for (const reg of regs) {
+                await reg.update().catch(() => {});
+                if (reg.waiting) {
+                    reg.waiting.postMessage({ type: "SKIP_WAITING" });
+                }
             }
-        } catch (e) {
-            showCaramelToast("تعذر فتح نافذة التثبيت، جرّب من قائمة المتصفح (⋮)");
         }
-        syncHeaderInstallOrUpdateButton();
-        return;
-    }
-
-    if (isIosDevice()) {
-        if (isInAppBrowser()) {
-            showCaramelToast("افتح الرابط في Safari أولاً، ثم اضغط مشاركة ← إضافة إلى الشاشة الرئيسية");
-        } else {
-            showCaramelToast("على الآيفون: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»");
+        if ("caches" in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
         }
-        return;
-    }
+    } catch (e) {}
 
-    if (isInAppBrowser()) {
-        showCaramelToast("افتح الرابط في Chrome أو Edge ثم اختر «تثبيت التطبيق»");
-        return;
-    }
+    setSavedAppliedBuildVersion(APP_BUILD_VERSION);
+    pendingUpdateAvailable = false;
 
-    showCaramelToast("لتثبيت المتجر: افتح قائمة المتصفح (⋮) واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»");
+    const cleanUrl = window.location.pathname + window.location.search + window.location.hash;
+    const sep = cleanUrl.includes("?") ? "&" : "?";
+    window.location.replace(`${cleanUrl}${sep}sw_refresh=${Date.now()}`);
 }
 
 function handleInstallOrUpdateAction() {
+    const standalone = isAppRunningStandalone();
+    const savedBuild = getSavedAppliedBuildVersion();
+    const needsUpdate = Boolean(pendingUpdateAvailable || (standalone && savedBuild !== APP_BUILD_VERSION));
+
+    if (needsUpdate) {
+        applyStoreUpdateAndHideButton();
+        return;
+    }
     triggerInstallApp();
 }
 
 window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
     setSavedAppliedBuildVersion(APP_BUILD_VERSION);
+    pendingUpdateAvailable = false;
     syncHeaderInstallOrUpdateButton();
     showCaramelToast("تم تثبيت تطبيق متجر كارامل بنجاح!");
 });
-
-(function watchStandaloneDisplayMode() {
-    if (!window.matchMedia) return;
-    const queries = [
-        window.matchMedia("(display-mode: standalone)"),
-        window.matchMedia("(display-mode: minimal-ui)")
-    ];
-    queries.forEach(mq => {
-        if (typeof mq.addEventListener === "function") {
-            mq.addEventListener("change", syncHeaderInstallOrUpdateButton);
-        } else if (typeof mq.addListener === "function") {
-            mq.addListener(syncHeaderInstallOrUpdateButton);
-        }
-    });
-})();
 
 async function shareStoreApp() {
     const storeUrl = getStorefrontBaseUrl();
@@ -1108,7 +1084,7 @@ async function shareStoreApp() {
     }
     try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(storeUrl);
+            await navigator.clipboard.writeText(shareUrl);
         }
         showCaramelToast("تم نسخ رابط متجر كارامل بنجاح!");
     } catch (e) {
@@ -1119,75 +1095,27 @@ async function shareStoreApp() {
 }
 
 (function initServiceWorkerQuietly() {
-    if (isAppRunningStandalone() && getSavedAppliedBuildVersion() !== APP_BUILD_VERSION) {
-        setSavedAppliedBuildVersion(APP_BUILD_VERSION);
+    if (isAppRunningStandalone() && !getSavedAppliedBuildVersion()) {
+        setSavedAppliedBuildVersion("legacy-installed");
     }
     syncHeaderInstallOrUpdateButton();
 
     if (!("serviceWorker" in navigator)) return;
-
-    let isReloadingForUpdate = false;
-
-    const activateWorker = reg => {
-        if (reg && reg.waiting) {
-            reg.waiting.postMessage({ type: "SKIP_WAITING" });
-        }
-    };
-
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (isReloadingForUpdate) return;
-        setSavedAppliedBuildVersion(APP_BUILD_VERSION);
-        if (document.hidden) {
-            isReloadingForUpdate = true;
-            window.location.reload();
-        } else {
-            pendingSilentUpdate = true;
-            syncHeaderInstallOrUpdateButton();
-        }
-    });
-
-    document.addEventListener("visibilitychange", () => {
-        if (document.hidden) {
-            lastHiddenAt = Date.now();
-            return;
-        }
-        syncHeaderInstallOrUpdateButton();
-        const awayDuration = lastHiddenAt ? (Date.now() - lastHiddenAt) : 0;
-        if (pendingSilentUpdate && awayDuration > 8000 && !isReloadingForUpdate) {
-            isReloadingForUpdate = true;
-            pendingSilentUpdate = false;
-            window.location.reload();
-        }
-    });
-
     window.addEventListener("load", async () => {
         try {
-            const pathname = window.location.pathname || "/";
-            const isSubdir = pathname.indexOf("/Carmelastore/") === 0 || pathname === "/Carmelastore";
-            const swUrl = isSubdir ? "/Carmelastore/sw.js" : "./sw.js";
-            const swScope = isSubdir ? "/Carmelastore/" : "./";
-
-            const reg = await navigator.serviceWorker.register(swUrl, {
-                scope: swScope,
-                updateViaCache: "none"
-            });
-
+            const reg = await navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" });
             if (reg.waiting && navigator.serviceWorker.controller) {
-                pendingSilentUpdate = true;
+                pendingUpdateAvailable = true;
                 syncHeaderInstallOrUpdateButton();
-                activateWorker(reg);
             }
-
             reg.update().catch(() => {});
-
             reg.addEventListener("updatefound", () => {
                 const newWorker = reg.installing;
                 if (!newWorker) return;
                 newWorker.addEventListener("statechange", () => {
                     if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
-                        pendingSilentUpdate = true;
+                        pendingUpdateAvailable = true;
                         syncHeaderInstallOrUpdateButton();
-                        activateWorker(reg);
                     }
                 });
             });
@@ -1594,27 +1522,6 @@ async function discoverMerchantJsonSources(forceRefresh = false) {
     return Array.from(sourcesMap.values());
 }
 
-async function fetchWithTimeoutAndRetry(url, fetchInit = {}, timeoutMs = 6500, retries = 1) {
-    for (let attempt = 0; attempt <= retries; attempt++) {
-        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
-        try {
-            const resp = await fetch(url, {
-                ...fetchInit,
-                signal: controller ? controller.signal : undefined
-            });
-            if (timer) clearTimeout(timer);
-            if (resp && resp.ok) return resp;
-        } catch (e) {
-            if (timer) clearTimeout(timer);
-            if (attempt < retries) {
-                await new Promise(r => setTimeout(r, 180 * (attempt + 1)));
-            }
-        }
-    }
-    return null;
-}
-
 async function fetchJsonWithFallback(source, forceRefresh = false) {
     const qSuffix = forceRefresh ? `?ts=${Date.now()}` : "";
     const urlsToTry = [
@@ -1624,12 +1531,7 @@ async function fetchJsonWithFallback(source, forceRefresh = false) {
 
     for (const url of urlsToTry) {
         try {
-            const resp = await fetchWithTimeoutAndRetry(
-                url,
-                { cache: forceRefresh ? "no-store" : "default" },
-                6500,
-                1
-            );
+            const resp = await fetch(url, { cache: forceRefresh ? "no-store" : "default" });
             if (resp && resp.ok) {
                 const text = await resp.text();
                 const cleanText = text.replace(/^\uFEFF/, "").trim();
@@ -1726,8 +1628,7 @@ function applyUrlDeepLinkParams() {
         if (productParam && PRODUCTS.length && typeof openImageModal === "function") {
             const found = PRODUCTS.find(p => String(p.id) === productParam);
             if (found) {
-                const targetImg = found.img || (Array.isArray(found.images) ? found.images[0] : "") || "";
-                setTimeout(() => openImageModal(targetImg, found.id), 420);
+                setTimeout(() => openImageModal(found.img, found.id), 350);
             }
         }
     } catch (e) {}
