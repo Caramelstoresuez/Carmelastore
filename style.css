@@ -152,8 +152,8 @@ body.dark-theme.merchant-storefront-mode {
 
 body {
     font-family: 'Cairo', sans-serif;
-    background: var(--caramel-bg, #f7f4ef);
-    color: var(--caramel-text, #191512);
+    background: var(--caramel-bg, #000000);
+    color: var(--caramel-text, #faf7f2);
     line-height: 1.55;
     padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
     transition: background-color 0.22s ease, color 0.22s ease;
@@ -978,6 +978,7 @@ body.dark-theme .product-card {
         var(--caramel-shadow);
 }
 .product-card:hover {
+    will-change: transform;
     transform: translateY(-4px);
     border-color: rgba(200, 150, 102, 0.45);
     box-shadow: 0 20px 36px -18px rgba(135, 85, 38, 0.28);
@@ -991,8 +992,7 @@ body.dark-theme .product-card:hover {
 body.merchant-storefront-mode .product-card {
     border-color: rgba(200, 150, 102, 0.32);
 }
-body.merchant-storefront-mode .product-card .product-merchant-row,
-body.merchant-storefront-mode .product-card .card-json-badge {
+body.merchant-storefront-mode .product-card .product-merchant-row {
     display: none;
 }
 
@@ -2401,9 +2401,6 @@ body.dark-theme .copy-order-summary-btn { color: var(--caramel-light); }
 }
 body.dark-theme .preview-chip { color: var(--caramel-light); }
 .preview-merchant-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
     font-family: 'Cairo', sans-serif;
     font-size: 0.7rem;
     font-weight: 800;
@@ -3291,54 +3288,6 @@ body.dark-theme .merchant-store-badge { color: var(--caramel-light); }
 }
 
 /* ============================================================================
-   MERCHANT RATING BADGE (BANNER & PREVIEW MODAL)
-   ============================================================================ */
-.merchant-rating-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 9px;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 800;
-    background: rgba(245, 158, 11, 0.14);
-    color: #b45309;
-    border: 1px solid rgba(245, 158, 11, 0.34);
-    line-height: 1.3;
-    direction: ltr;
-}
-body.dark-theme .merchant-rating-badge {
-    background: rgba(251, 191, 36, 0.16);
-    color: #fbbf24;
-    border-color: rgba(251, 191, 36, 0.36);
-}
-.merchant-rating-badge .merchant-rating-star {
-    color: #f59e0b;
-    font-size: 0.82rem;
-    line-height: 1;
-}
-body.dark-theme .merchant-rating-badge .merchant-rating-star {
-    color: #fbbf24;
-}
-.merchant-rating-badge .merchant-rating-count {
-    font-size: 0.66rem;
-    font-weight: 700;
-    opacity: 0.85;
-}
-.preview-merchant-rating {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: rgba(251, 191, 36, 0.22);
-    color: #fbbf24;
-    font-size: 0.65rem;
-    font-weight: 900;
-    direction: ltr;
-}
-
-/* ============================================================================
    ACCESSIBILITY & REDUCED MOTION SAFEGUARDS
    ============================================================================ */
 @media (prefers-reduced-motion: reduce) {
@@ -3361,7 +3310,7 @@ body.dark-theme .merchant-rating-badge .merchant-rating-star {
     }
 }
 
-button:not(.caramel-toast):active:not(:disabled),
+button:active:not(:disabled),
 .icon-circle-btn:active,
 .quick-tab-item:active,
 .price-chip-btn:active,
