@@ -1066,9 +1066,7 @@ function renderSideCategoriesList() {
     container.innerHTML = keys.map(catKey => {
         const isActive = !curMerchant && curCategory === catKey;
         const theme = catThemeMeta[catKey] || catThemeMeta.all || { bg: "#fff4ec", stroke: "#c86d2d" };
-        const iconSvg = typeof getCaramelCategoryIcon === "function"
-            ? getCaramelCategoryIcon(catKey || catNamesMap[catKey] || "")
-            : (typeof buildCategoryGraphicSvg === "function" ? buildCategoryGraphicSvg(catKey, theme.stroke) : "");
+        const iconSvg = typeof buildCategoryGraphicSvg === "function" ? buildCategoryGraphicSvg(catKey, theme.stroke) : "";
         const descText = catSubtitles[catKey] || "";
 
         return `
@@ -1100,21 +1098,14 @@ function selectTopQuickTab(catKey, tabEl) {
 }
 
 function hydrateQuickTopTabsIcons() {
-    const hasCustomIconFn = typeof getCaramelCategoryIcon === "function";
-    const hasLegacyIconFn = typeof buildCategoryGraphicSvg === "function";
-    if (!hasCustomIconFn && !hasLegacyIconFn) return;
+    if (typeof buildCategoryGraphicSvg !== "function") return;
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(btn => {
         const catKey = btn.getAttribute("data-quick") || "all";
-        const labelText = (btn.textContent || "").trim();
-        let span = btn.querySelector(".quick-tab-icon");
-        if (!span) {
-            span = document.createElement("span");
-            span.className = "quick-tab-icon";
-            btn.prepend(span);
-        }
-        span.innerHTML = hasCustomIconFn
-            ? getCaramelCategoryIcon(catKey || labelText)
-            : buildCategoryGraphicSvg(catKey, "currentColor");
+        if (btn.querySelector(".quick-tab-icon")) return;
+        const span = document.createElement("span");
+        span.className = "quick-tab-icon";
+        span.innerHTML = buildCategoryGraphicSvg(catKey, "currentColor");
+        btn.prepend(span);
     });
 }
 
@@ -1307,17 +1298,12 @@ function buildProductCardHTML(product, isContinuation = false) {
                     <div class="product-desc">${escapeHtmlAttr(hookText)}</div>
                 </div>
                 <div class="card-btns">
-                    ${typeof createAddToCartButtonHtml === "function"
-                        ? createAddToCartButtonHtml(product.id, false, "أضف للسلة").replace(
-                            '<button type="button"',
-                            `<button type="button" id="${escapeHtmlAttr(btnId)}" onclick="handleAddOrSelectOptions('${escapeHtmlAttr(product.id)}', '${escapeHtmlAttr(btnId)}', this)"`
-                        )
-                        : `<button type="button" class="add-cart-btn" id="${escapeHtmlAttr(btnId)}" onclick="handleAddOrSelectOptions('${escapeHtmlAttr(product.id)}', '${escapeHtmlAttr(btnId)}', this)">
+                    <button type="button" class="add-cart-btn" id="${escapeHtmlAttr(btnId)}" onclick="handleAddOrSelectOptions('${escapeHtmlAttr(product.id)}', '${escapeHtmlAttr(btnId)}', this)">
                         <span class="add-cart-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
                         </span>
                         <span>أضف للسلة</span>
-                    </button>`}
+                    </button>
                 </div>
             </div>
         </div>
