@@ -10,6 +10,7 @@ const CORE_ASSETS = [
   "./03c-modals-navigation-push-sync.js",
   "./04-modals-merchant-init.js",
   "./05-smart-rotation-recommendations.js",
+  "./06-real-ratings.js",
   "./store-enhancements.js",
   "./caramel-analytics.js",
   "./manifest.json",
