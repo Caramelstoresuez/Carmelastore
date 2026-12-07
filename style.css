@@ -1259,7 +1259,6 @@ body.dark-theme .add-cart-btn {
     transform: translateY(-1px);
     box-shadow: 0 8px 18px -5px var(--accent-glow);
 }
-.add-cart-btn:active { transform: scale(0.96); }
 .add-cart-btn.added {
     background: linear-gradient(135deg, #16a34a, #15803d);
     color: #ffffff;
@@ -2401,6 +2400,9 @@ body.dark-theme .copy-order-summary-btn { color: var(--caramel-light); }
 }
 body.dark-theme .preview-chip { color: var(--caramel-light); }
 .preview-merchant-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-family: 'Cairo', sans-serif;
     font-size: 0.7rem;
     font-weight: 800;
@@ -2410,6 +2412,18 @@ body.dark-theme .preview-chip { color: var(--caramel-light); }
     background: var(--espresso);
     color: #f8e4c8;
     cursor: pointer;
+}
+.preview-merchant-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.22);
+    color: #fbbf24;
+    font-size: 0.65rem;
+    font-weight: 900;
+    direction: ltr;
 }
 .preview-copy-link-btn {
     display: inline-flex;
@@ -2438,7 +2452,6 @@ body.dark-theme .preview-chip { color: var(--caramel-light); }
     color: var(--accent-deep);
 }
 body.dark-theme .preview-copy-link-btn:hover { color: var(--caramel-light); }
-.preview-copy-link-btn:active { transform: scale(0.96); }
 .preview-copy-link-btn svg,
 .preview-copy-link-btn img {
     width: 13px;
@@ -2526,9 +2539,6 @@ body.dark-theme .preview-main-price { color: var(--caramel-light); }
     transform: translateY(-2px);
     border-color: var(--caramel-accent);
     box-shadow: 0 8px 18px -6px var(--accent-glow);
-}
-.preview-related-chip:active {
-    transform: scale(0.96);
 }
 .preview-related-chip img {
     width: 100%;
@@ -2627,10 +2637,6 @@ body.dark-theme .preview-actions-row .preview-add-btn {
     transform: translateY(-1.5px);
     filter: brightness(1.04);
     box-shadow: 0 12px 22px -6px rgba(22, 163, 74, 0.58);
-}
-.preview-actions-row .preview-add-btn:active,
-.preview-actions-row .preview-wa-btn:active {
-    transform: scale(0.97);
 }
 .preview-actions-row .preview-add-btn svg,
 .preview-actions-row .preview-add-btn img,
@@ -3037,7 +3043,7 @@ body.dark-theme .merchant-steps-title { color: var(--caramel-light); }
 }
 
 /* ============================================================================
-   MERCHANT STOREFRONT BANNER
+   MERCHANT STOREFRONT BANNER & RATING BADGE
    ============================================================================ */
 #activeMerchantBanner {
     --merchant-accent: #c89666;
@@ -3185,6 +3191,39 @@ body.dark-theme .merchant-store-badge { color: var(--caramel-light); }
     color: var(--caramel-text);
 }
 
+.merchant-rating-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+    border: 1px solid rgba(245, 158, 11, 0.34);
+    line-height: 1.3;
+    direction: ltr;
+}
+body.dark-theme .merchant-rating-badge {
+    background: rgba(251, 191, 36, 0.16);
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.36);
+}
+.merchant-rating-badge .merchant-rating-star {
+    color: #f59e0b;
+    font-size: 0.82rem;
+    line-height: 1;
+}
+body.dark-theme .merchant-rating-badge .merchant-rating-star {
+    color: #fbbf24;
+}
+.merchant-rating-badge .merchant-rating-count {
+    font-size: 0.66rem;
+    font-weight: 700;
+    opacity: 0.85;
+}
+
 .merchant-banner-actions,
 .merchant-actions {
     display: flex;
@@ -3321,56 +3360,4 @@ button:active:not(:disabled),
 .preview-wa-btn:active,
 .option-confirm-btn:active {
     transform: scale(0.96);
-}
-/* ============================================================================
-   MERCHANT RATING BADGE (BANNER & PREVIEW MODAL)
-   ============================================================================ */
-.merchant-rating-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    padding: 2px 9px;
-    border-radius: 999px;
-    font-size: 0.72rem;
-    font-weight: 800;
-    background: rgba(245, 158, 11, 0.14);
-    color: #b45309;
-    border: 1px solid rgba(245, 158, 11, 0.34);
-    line-height: 1.3;
-    direction: ltr;
-}
-body.dark-theme .merchant-rating-badge {
-    background: rgba(251, 191, 36, 0.16);
-    color: #fbbf24;
-    border-color: rgba(251, 191, 36, 0.36);
-}
-.merchant-rating-badge .merchant-rating-star {
-    color: #f59e0b;
-    font-size: 0.82rem;
-    line-height: 1;
-}
-body.dark-theme .merchant-rating-badge .merchant-rating-star {
-    color: #fbbf24;
-}
-.merchant-rating-badge .merchant-rating-count {
-    font-size: 0.66rem;
-    font-weight: 700;
-    opacity: 0.85;
-}
-.preview-merchant-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-.preview-merchant-rating {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: rgba(251, 191, 36, 0.22);
-    color: #fbbf24;
-    font-size: 0.65rem;
-    font-weight: 900;
-    direction: ltr;
 }
