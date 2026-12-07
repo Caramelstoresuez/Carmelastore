@@ -18,6 +18,15 @@
   let __isRenderingRatings = false;
   let __activeRatingModalContext = null;
   let __selectedQuickFitMap = {};
+  let __badgeRenderTimer = null;
+
+  function scheduleRenderAllRatingsBadges(delayMs = 80) {
+    if (__badgeRenderTimer) clearTimeout(__badgeRenderTimer);
+    __badgeRenderTimer = setTimeout(() => {
+      __badgeRenderTimer = null;
+      renderAllRatingsBadges();
+    }, delayMs);
+  }
 
   function getApiUrl() {
     const fromCfg =
@@ -236,8 +245,27 @@
         background: rgba(16, 185, 129, 0.14);
         color: #059669;
       }
-
-      /* شريط التقييم المرجعي: التقييم بجانب التاجر والمنتج والترندات */
+      .preview-image-fit-bar {
+        display: flex;
+        gap: 8px;
+        margin: 8px 0 4px;
+      }
+      .preview-fit-btn {
+        flex: 1 1 0;
+        padding: 7px 10px;
+        border-radius: 10px;
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        background: rgba(148, 163, 184, 0.1);
+        color: inherit;
+        font-size: 0.78rem;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .preview-fit-btn.active {
+        background: rgba(245, 158, 11, 0.18);
+        border-color: #f59e0b;
+        color: #fbbf24;
+      }
       .cr-live-summary-card {
         margin-top: 10px;
         padding: 12px;
@@ -347,8 +375,6 @@
         font-weight: 800;
         color: #fbbf24;
       }
-
-      /* نافذة التقييم الحقيقي الشاملة */
       .cr-modal-card {
         width: 100%;
         max-width: 450px;
@@ -432,47 +458,57 @@
     document.head.appendChild(style);
   }
 
-  function hasAnyOpenRatingOrStoreModal() {
+  function refreshScrollLockAfterRating() {
+    if (typeof syncBodyScrollLock === "function") {
+      syncBodyScrollLock();
+      return;
+    }
     const ratingOpen = Boolean(
       document.getElementById("caramelRealRatingModal")?.classList.contains("open")
     );
-    const storeOpen = typeof isAnyOverlayOpen === "function" ? isAnyOverlayOpen() : false;
-    return ratingOpen || storeOpen;
+    const previewOpen = Boolean(
+      document.getElementById("imageModal")?.classList.contains("open")
+    );
+    document.body.classList.toggle("modal-open", ratingOpen || previewOpen);
   }
 
-  function refreshScrollLockAfterRating() {
-    if (hasAnyOpenRatingOrStoreModal()) {
-      document.body.classList.add("modal-open");
+  function restorePausedPreviewModal(reopen = false) {
+    const shouldReopen = Boolean(reopen && __pausedPreviewModal);
+    __pausedPreviewModal = false;
+
+    const previewModal = document.getElementById("imageModal");
+    if (!previewModal) return;
+
+    if (shouldReopen) {
+      previewModal.style.display = "";
+      previewModal.classList.add("open");
+      if (typeof syncPreviewGalleryUI === "function") {
+        syncPreviewGalleryUI();
+      }
+      if (typeof pushOverlayState === "function") {
+        pushOverlayState("image");
+      }
     } else {
-      document.body.classList.remove("modal-open");
+      previewModal.classList.remove("open");
+      previewModal.style.display = "";
+      if (Array.isArray(window.overlayStack)) {
+        window.overlayStack = window.overlayStack.filter((n) => n !== "image");
+      }
     }
   }
 
-  function closeRatingModal() {
+  function closeRatingModal(reopenPreview = true) {
     const modal = document.getElementById("caramelRealRatingModal");
     if (modal) {
       modal.classList.remove("open");
       modal.style.display = "none";
     }
+    if (Array.isArray(window.overlayStack)) {
+      window.overlayStack = window.overlayStack.filter((n) => n !== "realRating");
+    }
     __activeRatingModalContext = null;
 
-    if (__pausedPreviewModal) {
-      __pausedPreviewModal = false;
-      const previewModal = document.getElementById("imageModal");
-      if (previewModal) {
-        previewModal.style.display = "";
-        previewModal.classList.add("open");
-        if (typeof pushOverlayState === "function") {
-          pushOverlayState("image");
-        }
-      }
-    } else {
-      const imgModal = document.getElementById("imageModal");
-      if (imgModal && !imgModal.classList.contains("open") && Array.isArray(window.overlayStack)) {
-        window.overlayStack = window.overlayStack.filter((n) => n !== "image");
-      }
-    }
-
+    restorePausedPreviewModal(reopenPreview);
     refreshScrollLockAfterRating();
   }
 
@@ -956,8 +992,9 @@
     if (previewModal && previewModal.classList.contains("open")) {
       __pausedPreviewModal = true;
       previewModal.classList.remove("open");
-      if (typeof removeOverlayState === "function") {
-        removeOverlayState("image");
+      previewModal.style.display = "none";
+      if (Array.isArray(window.overlayStack)) {
+        window.overlayStack = window.overlayStack.filter((n) => n !== "image");
       }
     } else {
       __pausedPreviewModal = false;
@@ -969,7 +1006,7 @@
       modal.id = "caramelRealRatingModal";
       modal.className = "image-modal";
       modal.onclick = function (e) {
-        if (e.target === modal) closeRatingModal();
+        if (e.target === modal) closeRatingModal(true);
       };
       document.body.appendChild(modal);
     }
@@ -1110,9 +1147,15 @@
 
     modal.style.display = "flex";
     modal.classList.add("open");
+    if (Array.isArray(window.overlayStack)) {
+      window.overlayStack = window.overlayStack.filter((n) => n !== "realRating");
+      window.overlayStack.push("realRating");
+    }
     refreshScrollLockAfterRating();
 
-    document.getElementById("crCloseModalBtn").onclick = closeRatingModal;
+    document.getElementById("crCloseModalBtn").onclick = function () {
+      closeRatingModal(true);
+    };
 
     modal.querySelectorAll("#crMerchantBox .cr-star-btn").forEach((btn) => {
       btn.onclick = function () {
@@ -1239,8 +1282,7 @@
           markOrderSubmitted(orderId, state);
         }
 
-        __pausedPreviewModal = false;
-        closeRatingModal();
+        closeRatingModal(true);
         renderAllRatingsBadges();
         notifyRatingSuccess("شكراً لك! تم تسجيل تقييمك الفعلي بنجاح ★");
       } catch (err) {
@@ -1265,19 +1307,18 @@
       if (e.key === "Escape") {
         const modal = document.getElementById("caramelRealRatingModal");
         if (modal && modal.classList.contains("open")) {
-          closeRatingModal();
+          closeRatingModal(true);
         }
       }
     });
 
     document.addEventListener("click", function (e) {
       if (
-        e.target.closest(".product-card") ||
         e.target.closest(".preview-merchant-btn") ||
         e.target.closest("#merchantBannerName") ||
         e.target.closest("[data-tab='received']")
       ) {
-        setTimeout(renderAllRatingsBadges, 60);
+        scheduleRenderAllRatingsBadges(80);
       }
     });
   }
