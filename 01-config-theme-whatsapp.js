@@ -524,11 +524,24 @@ if (typeof document !== "undefined") {
     } else {
         bootThemeAndIcons();
     }
-    document.addEventListener("click", (ev) => {
-        const btn = ev.target && ev.target.closest ? ev.target.closest("[data-caramel-theme-toggle]") : null;
-        if (btn) {
-            ev.preventDefault();
-            toggleCaramelColorMode();
-        }
-    });
+}
+
+if (typeof normalizeArabicDigits !== "function") {
+    window.normalizeArabicDigits = function (str) {
+        const arabicMap = { "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9" };
+        return String(str || "").replace(/[٠-٩]/g, d => arabicMap[d] ?? d);
+    };
+}
+
+if (typeof normalizeText !== "function") {
+    window.normalizeText = function (str) {
+        return window.normalizeArabicDigits(str)
+            .toLowerCase()
+            .replace(/[\u064B-\u065F\u0670]/g, "")
+            .replace(/[إأآا]/g, "ا")
+            .replace(/ى/g, "ي")
+            .replace(/ة/g, "ه")
+            .replace(/\s+/g, " ")
+            .trim();
+    };
 }
