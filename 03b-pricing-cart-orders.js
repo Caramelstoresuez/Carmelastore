@@ -23,7 +23,7 @@ const ORDER_RATE_LIMIT_KEY = "caramel_last_order_ts_v1";
 const ORDER_COOLDOWN_MS = 8000;
 const MAX_ITEM_QTY = 99;
 const MAX_NOTE_LENGTH = 200;
-const PRODUCT_RATINGS_STORAGE_KEY = "caramel_product_ratings_v1";
+const CART_CART_PRODUCT_RATINGS_STORAGE_KEY = "caramel_product_ratings_v1";
 const MERCHANT_RATINGS_STORAGE_KEY = "caramel_merchant_ratings_v1";
 
 let cart = [];
@@ -913,7 +913,7 @@ function saveReceivedOrders() {
    ============================================================================ */
 function readStoredProductRatings() {
     try {
-        const raw = localStorage.getItem(PRODUCT_RATINGS_STORAGE_KEY);
+        const raw = localStorage.getItem(CART_PRODUCT_RATINGS_STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : {};
         return parsed && typeof parsed === "object" ? parsed : {};
     } catch (_) {
@@ -1081,7 +1081,7 @@ function persistProductRatingScore(productId, stars, merchantOverride = "") {
     allRatings[idKey] = entry;
 
     try {
-        localStorage.setItem(PRODUCT_RATINGS_STORAGE_KEY, JSON.stringify(allRatings));
+        localStorage.setItem(CART_PRODUCT_RATINGS_STORAGE_KEY, JSON.stringify(allRatings));
     } catch (_) {}
 
     const { merchantSummary } = applyRatingsToCatalogAndUI({ skipRender: false });
@@ -1301,7 +1301,7 @@ if (typeof window !== "undefined" && !window.__caramelRatingListenersBound) {
         applyRatingsToCatalogAndUI({ skipRender: false });
     });
     window.addEventListener("storage", (e) => {
-        if (e && (e.key === PRODUCT_RATINGS_STORAGE_KEY || e.key === MERCHANT_RATINGS_STORAGE_KEY)) {
+        if (e && (e.key === CART_PRODUCT_RATINGS_STORAGE_KEY || e.key === MERCHANT_RATINGS_STORAGE_KEY)) {
             applyRatingsToCatalogAndUI({ skipRender: false });
         }
     });
@@ -2944,10 +2944,18 @@ if (typeof window !== "undefined") {
     });
 
     const ensureModernCartRendered = () => {
-        try { injectModernCartStyles(); } catch (_) {}
-        try { applyRatingsToCatalogAndUI({ skipRender: true }); } catch (_) {}
-        try { updateCartUI(); } catch (_) {}
-        try { syncPushButtonState(); } catch (_) {}
+        try {
+            if (typeof injectModernCartStyles === "function") injectModernCartStyles();
+        } catch (_) {}
+        try {
+            if (typeof applyRatingsToCatalogAndUI === "function") applyRatingsToCatalogAndUI({ skipRender: true });
+        } catch (_) {}
+        try {
+            if (typeof updateCartUI === "function") updateCartUI();
+        } catch (_) {}
+        try {
+            if (typeof syncPushButtonState === "function") syncPushButtonState();
+        } catch (_) {}
     };
 
     if (document.readyState === "loading") {
