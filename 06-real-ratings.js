@@ -22,6 +22,28 @@
     return url.startsWith("http") ? url : "";
   }
 
+  function normalizeKey(str) {
+    return String(str || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  function findRatingEntry(mapObj, rawKey) {
+    if (!mapObj || typeof mapObj !== "object" || !rawKey) return null;
+    const exact = mapObj[rawKey] || mapObj[String(rawKey).trim()];
+    if (exact && Number(exact.count || 0) > 0) return exact;
+
+    const target = normalizeKey(rawKey);
+    for (const k of Object.keys(mapObj)) {
+      if (normalizeKey(k) === target) {
+        const entry = mapObj[k];
+        if (entry && Number(entry.count || 0) > 0) return entry;
+      }
+    }
+    return null;
+  }
+
   function loadLocalCache() {
     try {
       const raw = localStorage.getItem(LOCAL_CACHE_KEY);
@@ -134,8 +156,11 @@
     } catch (e) {}
   }
 
-  function formatRatingBadgeHtml(entry, labelPrefix) {
-    if (!entry || !entry.count || Number(entry.count) <= 0) return "";
+  function formatRatingBadgeHtml(entry, labelPrefix, fallbackText) {
+    if (!entry || !entry.count || Number(entry.count) <= 0) {
+      if (!fallbackText) return "";
+      return `<span class="caramel-real-rating-pill is-unrated" title="متجر موثق في كارامل">${escapeHtml(fallbackText)}</span>`;
+    }
     const avg = Number(entry.average || 0).toFixed(1);
     const count = Number(entry.count || 0);
     return `<span class="caramel-real-rating-pill" title="تقييم فعلي من العملاء">★ ${avg} <small>(${count})</small>${labelPrefix ? ` • ${labelPrefix}` : ""}</span>`;
@@ -150,22 +175,26 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        background: var(--accent-tint, rgba(184, 129, 74, 0.12));
+        background: var(--accent-tint, rgba(184, 129, 74, 0.14));
         color: var(--accent-deep, #875526);
-        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.28));
+        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.34));
         border-radius: 999px;
-        padding: 2px 8px;
+        padding: 3px 9px;
         font-family: 'Cairo', sans-serif;
-        font-size: 0.68rem;
+        font-size: 0.7rem;
         font-weight: 800;
         line-height: 1.4;
-        margin-top: 4px;
+        margin-top: 5px;
       }
       body.dark-theme .caramel-real-rating-pill {
         color: var(--caramel-light, #e8c39b);
       }
+      .caramel-real-rating-pill.is-unrated {
+        opacity: 0.88;
+        font-weight: 700;
+      }
       .caramel-real-rating-pill small {
-        opacity: 0.85;
+        opacity: 0.88;
         font-weight: 700;
       }
       .caramel-card-rate-btn {
@@ -291,17 +320,42 @@
     document.head.appendChild(style);
   }
 
-  function extractProductCardData(card) {
+  function resolveProductIdFromCard(card) {
     const idEl = card.matches("[data-product-id]")
       ? card
-      : card.querySelector("[data-product-id]");
-    const pid = idEl ? String(idEl.getAttribute("data-product-id") || "").trim() : "";
+      : card.querySelector("[data-product-id], [data-id]");
+    if (idEl) {
+      const val = String(
+        idEl.getAttribute("data-product-id") || idEl.getAttribute("data-id") || ""
+      ).trim();
+      if (val) return val;
+    }
+    const titleEl = card.querySelector(".product-title, .card-title, h3, h4");
+    const title = titleEl ? String(titleEl.textContent || "").trim() : "";
+    return title ? `title:${normalizeKey(title)}` : "";
+  }
+
+  function extractProductCardData(card) {
+    const pid = resolveProductIdFromCard(card);
     const titleEl = card.querySelector(".product-title, .card-title, h3, h4");
     const title = titleEl ? String(titleEl.textContent || "").trim() : "منتج";
+
+    const bannerNameEl = document.getElementById("merchantBannerName");
+    const bannerVisible =
+      bannerNameEl &&
+      bannerNameEl.textContent.trim() &&
+      !(
+        document.getElementById("activeMerchantBanner") &&
+        getComputedStyle(document.getElementById("activeMerchantBanner")).display === "none"
+      );
+
     const merchantEl = card.querySelector(".merchant-mini-name, .product-merchant-link");
     const merchantName = merchantEl
-      ? String(merchantEl.textContent || "").replace("متجر", "").trim() || "متجر كارامل"
-      : "متجر كارامل";
+      ? String(merchantEl.textContent || "").replace(/^متجر\s*/, "").trim() || "متجر كارامل"
+      : bannerVisible
+        ? bannerNameEl.textContent.trim()
+        : "متجر كارامل";
+
     return { id: pid, title, merchantName };
   }
 
@@ -368,7 +422,7 @@
     const merchantBtn = previewBody.querySelector(".preview-merchant-btn");
     const title = titleEl ? String(titleEl.textContent || "").trim() : "منتج";
     const merchantName = merchantBtn
-      ? String(merchantBtn.textContent || "").replace("متجر", "").trim() || "متجر كارامل"
+      ? String(merchantBtn.textContent || "").replace(/^متجر\s*/, "").trim() || "متجر كارامل"
       : "متجر كارامل";
 
     rateBtn.onclick = function () {
@@ -391,16 +445,18 @@
   }
 
   function renderAllRatingsBadges() {
-    document.querySelectorAll("[data-product-id]").forEach((el) => {
-      const pid = String(el.getAttribute("data-product-id") || "").trim();
+    // 1. شارات التقييم على كروت المنتجات
+    document.querySelectorAll(".product-card").forEach((card) => {
+      const pid = resolveProductIdFromCard(card);
       if (!pid) return;
-      const card = el.closest(".product-card, article, .grid-item") || el;
-      const info = ratingsState.products[pid];
+      const info = findRatingEntry(ratingsState.products, pid);
       let slot = card.querySelector(".caramel-card-rating-slot");
+
       if (!info || !info.count) {
         if (slot) slot.remove();
         return;
       }
+
       if (!slot) {
         slot = document.createElement("div");
         slot.className = "caramel-card-rating-slot";
@@ -412,32 +468,41 @@
           card.appendChild(slot);
         }
       }
-      slot.innerHTML = formatRatingBadgeHtml(info, "");
+      slot.innerHTML = formatRatingBadgeHtml(info, "", "");
     });
 
+    // 2. شارة التقييم في بنر صفحة التاجر
+    const merchantBanner = document.getElementById("activeMerchantBanner");
     const merchantNameEl = document.getElementById("merchantBannerName");
     const merchantMetaEl = document.getElementById("merchantBannerCount");
-    if (merchantNameEl && merchantMetaEl) {
+    if (merchantBanner && merchantNameEl) {
       const mName = merchantNameEl.textContent.trim();
-      const mInfo = ratingsState.merchants[mName];
-      let mSlot = document.getElementById("merchantBannerRatingSlot");
-      if (mInfo && mInfo.count > 0) {
+      if (mName) {
+        const mInfo = findRatingEntry(ratingsState.merchants, mName);
+        let mSlot = document.getElementById("merchantBannerRatingSlot");
         if (!mSlot) {
           mSlot = document.createElement("div");
           mSlot.id = "merchantBannerRatingSlot";
-          merchantMetaEl.parentNode.appendChild(mSlot);
+          if (merchantMetaEl && merchantMetaEl.parentNode) {
+            merchantMetaEl.parentNode.insertBefore(mSlot, merchantMetaEl.nextSibling);
+          } else {
+            merchantNameEl.parentNode.appendChild(mSlot);
+          }
         }
-        mSlot.innerHTML = formatRatingBadgeHtml(mInfo, "تقييم التاجر");
-      } else if (mSlot) {
-        mSlot.remove();
+        mSlot.innerHTML = formatRatingBadgeHtml(
+          mInfo,
+          "تقييم التاجر",
+          "★ تقييم التاجر: بانتظار أول تقييم"
+        );
       }
     }
 
+    // 3. شارة التقييم في مودال المعاينة
     const modalImg = document.getElementById("modalImagePreview");
     const previewPriceLine = document.querySelector("#imageModal .preview-price-line");
     if (modalImg && previewPriceLine) {
       const pid = String(modalImg.getAttribute("data-product-id") || "").trim();
-      const pInfo = ratingsState.products[pid];
+      const pInfo = findRatingEntry(ratingsState.products, pid);
       let pSlot = document.getElementById("previewModalRatingSlot");
       if (pInfo && pInfo.count > 0) {
         if (!pSlot) {
@@ -445,7 +510,7 @@
           pSlot.id = "previewModalRatingSlot";
           previewPriceLine.parentNode.insertBefore(pSlot, previewPriceLine.nextSibling);
         }
-        pSlot.innerHTML = formatRatingBadgeHtml(pInfo, "تقييم المشترين");
+        pSlot.innerHTML = formatRatingBadgeHtml(pInfo, "تقييم المشترين", "");
       } else if (pSlot) {
         pSlot.remove();
       }
@@ -697,8 +762,13 @@
   }
 
   function startObserver() {
+    let timer = null;
     const observer = new MutationObserver(function () {
-      renderAllRatingsBadges();
+      if (timer) return;
+      timer = requestAnimationFrame(function () {
+        timer = null;
+        renderAllRatingsBadges();
+      });
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
