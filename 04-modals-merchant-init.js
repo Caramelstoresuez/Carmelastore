@@ -440,19 +440,6 @@ function normalizeMerchantProfileKey(name) {
         : String(name || "").trim().toLowerCase();
 }
 
-function parseMerchantRatingNumber(rawVal) {
-    if (rawVal === undefined || rawVal === null || rawVal === "") return 0;
-    const num = Number(String(rawVal).replace(/[^\d.]/g, ""));
-    if (!Number.isFinite(num) || num <= 0) return 0;
-    return Math.min(5, Math.max(0, Number(num.toFixed(1))));
-}
-
-function parseMerchantRatingCount(rawVal) {
-    if (rawVal === undefined || rawVal === null || rawVal === "") return 0;
-    const num = parseInt(String(rawVal).replace(/\D/g, ""), 10);
-    return Number.isFinite(num) && num > 0 ? num : 0;
-}
-
 function registerMerchantProfile(merchantName, rawProfile = {}) {
     const cleanName = String(merchantName || "").trim();
     if (!cleanName || !rawProfile || typeof rawProfile !== "object") return;
@@ -494,32 +481,12 @@ function registerMerchantProfile(merchantName, rawProfile = {}) {
         ""
     ).replace(/\D/g, "");
 
-    const parsedRating = parseMerchantRatingNumber(
-        rawProfile.rating ??
-        rawProfile.merchantRating ??
-        rawProfile.avgRating ??
-        rawProfile.stars ??
-        rawProfile.score
-    );
-    const rating = parsedRating > 0 ? parsedRating : (existing.rating || 0);
-
-    const parsedRatingCount = parseMerchantRatingCount(
-        rawProfile.ratingCount ??
-        rawProfile.reviewsCount ??
-        rawProfile.reviewCount ??
-        rawProfile.ratingsCount ??
-        rawProfile.ordersCount
-    );
-    const ratingCount = parsedRatingCount > 0 ? parsedRatingCount : (existing.ratingCount || 0);
-
     const merged = {
         name: cleanName,
         bio,
         badge,
         accentColor,
-        whatsappNumber,
-        rating,
-        ratingCount
+        whatsappNumber
     };
 
     MERCHANT_PROFILES_MAP.set(cleanName, merged);
@@ -532,62 +499,6 @@ function getMerchantProfile(merchantName) {
     return MERCHANT_PROFILES_MAP.get(String(merchantName).trim())
         || MERCHANT_PROFILES_MAP.get(normalizeMerchantProfileKey(merchantName))
         || null;
-}
-
-function getMerchantRatingInfo(merchantName) {
-    const profile = getMerchantProfile(merchantName);
-    let baseRating = (profile && profile.rating > 0) ? Number(profile.rating) : 0;
-    let baseCount = (profile && profile.ratingCount > 0) ? parseInt(profile.ratingCount, 10) : 0;
-
-    let userScores = [];
-    try {
-        const rawMap = typeof localStorage !== "undefined" ? localStorage.getItem("caramel_merchant_user_ratings_v1") : null;
-        if (rawMap) {
-            const parsedMap = JSON.parse(rawMap);
-            const cleanName = String(merchantName || "").trim();
-            const normName = normalizeMerchantProfileKey(cleanName);
-            const entry = parsedMap[normName] || parsedMap[cleanName] || null;
-            if (entry && Array.isArray(entry.scores)) {
-                userScores = entry.scores.map(Number).filter(n => Number.isFinite(n) && n >= 1 && n <= 5);
-            }
-        }
-    } catch (_) {}
-
-    const userCount = userScores.length;
-    const totalCount = baseCount + userCount;
-    if (totalCount <= 0) {
-        return { hasRating: false, rating: 0, ratingCount: 0, formatted: "" };
-    }
-
-    const userSum = userScores.reduce((acc, n) => acc + n, 0);
-    const weightedSum = (baseRating > 0 && baseCount > 0)
-        ? (baseRating * baseCount) + userSum
-        : (baseRating > 0 ? baseRating + userSum : userSum);
-
-    const avg = Math.min(5, Math.max(1, Number((weightedSum / totalCount).toFixed(1))));
-    const formatted = Number.isInteger(avg) ? avg.toFixed(1) : String(avg);
-
-    return {
-        hasRating: true,
-        rating: avg,
-        ratingCount: totalCount,
-        formatted
-    };
-}
-
-function buildMerchantRatingHtml(merchantName, compact = false) {
-    const info = getMerchantRatingInfo(merchantName);
-    if (!info.hasRating) return "";
-    const countHtml = (!compact && info.ratingCount > 0)
-        ? `<span class="merchant-rating-count">(${escapeHubText(info.ratingCount)})</span>`
-        : "";
-    return `<span class="merchant-rating-star" aria-hidden="true">★</span><span>${escapeHubText(info.formatted)}</span>${countHtml}`;
-}
-
-if (typeof window !== "undefined") {
-    window.getMerchantProfile = getMerchantProfile;
-    window.getMerchantRatingInfo = getMerchantRatingInfo;
-    window.buildMerchantRatingHtml = buildMerchantRatingHtml;
 }
 
 function inferMerchantBadge(merchantName, merchantProducts = []) {
@@ -685,14 +596,6 @@ function ensureMerchantStorefrontExtras(bannerEl) {
         titleRow.appendChild(badgeEl);
     }
 
-    let ratingEl = titleRow?.querySelector("#merchantRatingBadge");
-    if (titleRow && !ratingEl) {
-        ratingEl = document.createElement("span");
-        ratingEl.id = "merchantRatingBadge";
-        ratingEl.className = "merchant-rating-badge is-hidden";
-        titleRow.appendChild(ratingEl);
-    }
-
     let bioEl = metaEl?.querySelector("#merchantStoreBio");
     const countEl = metaEl?.querySelector("#merchantBannerCount");
     if (metaEl && !bioEl) {
@@ -736,7 +639,7 @@ function ensureMerchantStorefrontExtras(bannerEl) {
         actionsEl.prepend(waBtn);
     }
 
-    return { bannerEl, heroRow, metaEl, actionsEl, badgeEl, ratingEl, bioEl, statsRow, waBtn };
+    return { bannerEl, heroRow, metaEl, actionsEl, badgeEl, bioEl, statsRow, waBtn };
 }
 
 function renderMerchantAvatarContent(avatarEl, merchantName) {
@@ -807,17 +710,6 @@ function updateActiveMerchantBanner() {
             extras.badgeEl.textContent = badgeText;
         }
 
-        if (extras.ratingEl) {
-            const ratingHtml = buildMerchantRatingHtml(activeMerchant, false);
-            if (ratingHtml) {
-                extras.ratingEl.innerHTML = ratingHtml;
-                extras.ratingEl.classList.remove("is-hidden");
-            } else {
-                extras.ratingEl.innerHTML = "";
-                extras.ratingEl.classList.add("is-hidden");
-            }
-        }
-
         if (extras.bioEl) {
             const fallbackBio = stats.categoriesCount > 1
                 ? `تشكيلة متنوعة عبر ${stats.categoriesCount} أقسام داخل متجر كارامل.`
@@ -874,10 +766,6 @@ function updateActiveMerchantBanner() {
         document.body.classList.remove("merchant-storefront-mode");
         banner.classList.remove("visible");
         banner.style.removeProperty("--merchant-accent");
-        if (extras.ratingEl) {
-            extras.ratingEl.innerHTML = "";
-            extras.ratingEl.classList.add("is-hidden");
-        }
         if (extras.statsRow) {
             extras.statsRow.innerHTML = "";
             extras.statsRow.classList.add("is-hidden");
@@ -885,6 +773,10 @@ function updateActiveMerchantBanner() {
         if (extras.bioEl) {
             extras.bioEl.textContent = "";
             extras.bioEl.classList.add("is-hidden");
+        }
+        if (extras.waBtn) {
+            extras.waBtn.removeAttribute("href");
+            extras.waBtn.classList.add("is-hidden");
         }
         renderMerchantInnerCategories("");
     }
