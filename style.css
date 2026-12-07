@@ -1226,6 +1226,99 @@ body.dark-theme .product-price { color: var(--caramel-light); }
     margin-top: 2px;
 }
 
+/* شارات التقييم على كروت المنتجات وبنر التاجر والمودال */
+.caramel-card-rating-slot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 4px;
+    margin-bottom: 2px;
+}
+.caramel-real-rating-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: var(--pill-radius-full, 999px);
+    background: var(--accent-tint, rgba(184, 129, 74, 0.12));
+    border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.28));
+    color: var(--accent-deep, #875526);
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 800;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+body.dark-theme .caramel-real-rating-pill {
+    color: var(--caramel-light, #e8c39b);
+    background: rgba(212, 161, 110, 0.14);
+    border-color: rgba(212, 161, 110, 0.32);
+}
+.caramel-real-rating-pill small {
+    font-size: 0.64rem;
+    font-weight: 700;
+    opacity: 0.88;
+}
+.caramel-real-rating-pill.is-unrated {
+    background: var(--surface-soft, #f2ede5);
+    border-color: var(--caramel-border, rgba(25, 21, 18, 0.08));
+    color: var(--text-muted, #5e554c);
+    font-weight: 700;
+}
+body.dark-theme .caramel-real-rating-pill.is-unrated {
+    background: var(--surface-soft, #231f1b);
+    color: var(--text-muted, #b5a99c);
+}
+#merchantBannerRatingSlot {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+#merchantBannerRatingSlot .caramel-real-rating-pill {
+    padding: 4px 11px;
+    font-size: 0.74rem;
+    font-weight: 900;
+    box-shadow: 0 4px 12px -6px var(--accent-glow, rgba(184, 129, 74, 0.25));
+}
+#previewModalRatingSlot {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 4px 0 8px;
+}
+#previewModalRatingSlot .caramel-real-rating-pill {
+    padding: 3px 10px;
+    font-size: 0.72rem;
+}
+.caramel-preview-rate-btn {
+    width: 100%;
+    height: 40px;
+    margin-top: 8px;
+    padding: 0 12px;
+    border-radius: var(--btn-radius-modern, 14px);
+    border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.28));
+    background: var(--surface-soft, #f2ede5);
+    color: var(--caramel-text, #191512);
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 0.16s var(--ease-smooth, ease), background-color 0.18s ease, border-color 0.18s ease;
+}
+.caramel-preview-rate-btn:hover {
+    transform: translateY(-1px);
+    background: var(--accent-tint, rgba(184, 129, 74, 0.12));
+    border-color: var(--caramel-accent, #c89666);
+}
+
 .card-btns {
     display: flex;
     align-items: center;
