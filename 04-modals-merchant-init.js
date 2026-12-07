@@ -440,6 +440,19 @@ function normalizeMerchantProfileKey(name) {
         : String(name || "").trim().toLowerCase();
 }
 
+function parseMerchantRatingNumber(rawVal) {
+    if (rawVal === undefined || rawVal === null || rawVal === "") return 0;
+    const num = Number(String(rawVal).replace(/[^\d.]/g, ""));
+    if (!Number.isFinite(num) || num <= 0) return 0;
+    return Math.min(5, Math.max(0, Number(num.toFixed(1))));
+}
+
+function parseMerchantRatingCount(rawVal) {
+    if (rawVal === undefined || rawVal === null || rawVal === "") return 0;
+    const num = parseInt(String(rawVal).replace(/\D/g, ""), 10);
+    return Number.isFinite(num) && num > 0 ? num : 0;
+}
+
 function registerMerchantProfile(merchantName, rawProfile = {}) {
     const cleanName = String(merchantName || "").trim();
     if (!cleanName || !rawProfile || typeof rawProfile !== "object") return;
@@ -481,12 +494,32 @@ function registerMerchantProfile(merchantName, rawProfile = {}) {
         ""
     ).replace(/\D/g, "");
 
+    const parsedRating = parseMerchantRatingNumber(
+        rawProfile.rating ??
+        rawProfile.merchantRating ??
+        rawProfile.avgRating ??
+        rawProfile.stars ??
+        rawProfile.score
+    );
+    const rating = parsedRating > 0 ? parsedRating : (existing.rating || 0);
+
+    const parsedRatingCount = parseMerchantRatingCount(
+        rawProfile.ratingCount ??
+        rawProfile.reviewsCount ??
+        rawProfile.reviewCount ??
+        rawProfile.ratingsCount ??
+        rawProfile.ordersCount
+    );
+    const ratingCount = parsedRatingCount > 0 ? parsedRatingCount : (existing.ratingCount || 0);
+
     const merged = {
         name: cleanName,
         bio,
         badge,
         accentColor,
-        whatsappNumber
+        whatsappNumber,
+        rating,
+        ratingCount
     };
 
     MERCHANT_PROFILES_MAP.set(cleanName, merged);
@@ -499,6 +532,83 @@ function getMerchantProfile(merchantName) {
     return MERCHANT_PROFILES_MAP.get(String(merchantName).trim())
         || MERCHANT_PROFILES_MAP.get(normalizeMerchantProfileKey(merchantName))
         || null;
+}
+
+function getMerchantRatingInfo(merchantName) {
+    if (merchantName) {
+        const normTarget = normalizeMerchantProfileKey(merchantName);
+        let liveMerchants = null;
+
+        if (typeof window !== "undefined" && window.CaramelRealRatings && typeof window.CaramelRealRatings.getState === "function") {
+            const st = window.CaramelRealRatings.getState();
+            if (st && st.merchants && typeof st.merchants === "object") {
+                liveMerchants = st.merchants;
+            }
+        }
+
+        if (!liveMerchants && typeof localStorage !== "undefined") {
+            try {
+                const cached = JSON.parse(localStorage.getItem("caramel_real_ratings_summary_v1") || "null");
+                if (cached && cached.merchants && typeof cached.merchants === "object") {
+                    liveMerchants = cached.merchants;
+                }
+            } catch (_) {}
+        }
+
+        if (liveMerchants) {
+            const exact = liveMerchants[merchantName] || liveMerchants[String(merchantName).trim()];
+            let matchedEntry = exact;
+            if (!matchedEntry) {
+                for (const key of Object.keys(liveMerchants)) {
+                    if (normalizeMerchantProfileKey(key) === normTarget) {
+                        matchedEntry = liveMerchants[key];
+                        break;
+                    }
+                }
+            }
+            if (matchedEntry && Number(matchedEntry.count || 0) > 0) {
+                const avg = Number(matchedEntry.average || 0);
+                const cnt = Number(matchedEntry.count || 0);
+                if (avg > 0) {
+                    return {
+                        hasRating: true,
+                        rating: Number(avg.toFixed(1)),
+                        ratingCount: cnt,
+                        formatted: avg.toFixed(1)
+                    };
+                }
+            }
+        }
+    }
+
+    const profile = getMerchantProfile(merchantName);
+    if (!profile || !profile.rating || profile.rating <= 0) {
+        return { hasRating: false, rating: 0, ratingCount: 0, formatted: "" };
+    }
+    const formatted = Number.isInteger(profile.rating)
+        ? profile.rating.toFixed(1)
+        : String(profile.rating);
+    return {
+        hasRating: true,
+        rating: profile.rating,
+        ratingCount: profile.ratingCount || 0,
+        formatted
+    };
+}
+
+function buildMerchantRatingHtml(merchantName, compact = false) {
+    const info = getMerchantRatingInfo(merchantName);
+    if (!info.hasRating) return "";
+    const countHtml = (!compact && info.ratingCount > 0)
+        ? `<span class="merchant-rating-count">(${escapeHubText(info.ratingCount)})</span>`
+        : "";
+    return `<span class="merchant-rating-star" aria-hidden="true">★</span><span>${escapeHubText(info.formatted)}</span>${countHtml}`;
+}
+
+if (typeof window !== "undefined") {
+    window.getMerchantProfile = getMerchantProfile;
+    window.getMerchantRatingInfo = getMerchantRatingInfo;
+    window.buildMerchantRatingHtml = buildMerchantRatingHtml;
 }
 
 function inferMerchantBadge(merchantName, merchantProducts = []) {
@@ -596,6 +706,14 @@ function ensureMerchantStorefrontExtras(bannerEl) {
         titleRow.appendChild(badgeEl);
     }
 
+    let ratingEl = titleRow?.querySelector("#merchantRatingBadge");
+    if (titleRow && !ratingEl) {
+        ratingEl = document.createElement("span");
+        ratingEl.id = "merchantRatingBadge";
+        ratingEl.className = "merchant-rating-badge is-hidden";
+        titleRow.appendChild(ratingEl);
+    }
+
     let bioEl = metaEl?.querySelector("#merchantStoreBio");
     const countEl = metaEl?.querySelector("#merchantBannerCount");
     if (metaEl && !bioEl) {
@@ -639,7 +757,7 @@ function ensureMerchantStorefrontExtras(bannerEl) {
         actionsEl.prepend(waBtn);
     }
 
-    return { bannerEl, heroRow, metaEl, actionsEl, badgeEl, bioEl, statsRow, waBtn };
+    return { bannerEl, heroRow, metaEl, actionsEl, badgeEl, ratingEl, bioEl, statsRow, waBtn };
 }
 
 function renderMerchantAvatarContent(avatarEl, merchantName) {
@@ -710,6 +828,17 @@ function updateActiveMerchantBanner() {
             extras.badgeEl.textContent = badgeText;
         }
 
+        if (extras.ratingEl) {
+            const ratingHtml = buildMerchantRatingHtml(activeMerchant, false);
+            if (ratingHtml) {
+                extras.ratingEl.innerHTML = ratingHtml;
+                extras.ratingEl.classList.remove("is-hidden");
+            } else {
+                extras.ratingEl.innerHTML = "";
+                extras.ratingEl.classList.add("is-hidden");
+            }
+        }
+
         if (extras.bioEl) {
             const fallbackBio = stats.categoriesCount > 1
                 ? `تشكيلة متنوعة عبر ${stats.categoriesCount} أقسام داخل متجر كارامل.`
@@ -766,6 +895,10 @@ function updateActiveMerchantBanner() {
         document.body.classList.remove("merchant-storefront-mode");
         banner.classList.remove("visible");
         banner.style.removeProperty("--merchant-accent");
+        if (extras.ratingEl) {
+            extras.ratingEl.innerHTML = "";
+            extras.ratingEl.classList.add("is-hidden");
+        }
         if (extras.statsRow) {
             extras.statsRow.innerHTML = "";
             extras.statsRow.classList.add("is-hidden");
@@ -893,6 +1026,29 @@ function refreshUiAfterCatalogLoad() {
     callSafe("syncSupportWhatsAppLinks");
 }
 
+function syncMerchantBannerWithRealRatings() {
+    if (typeof window === "undefined") return;
+    const syncNow = () => {
+        if (readGlobalStateSafe("currentMerchant", "")) {
+            updateActiveMerchantBanner();
+        }
+    };
+
+    const origRatings = window.CaramelRealRatings;
+    if (origRatings && typeof origRatings.refresh === "function" && !origRatings.__caramelBannerWrapped) {
+        const origRefresh = origRatings.refresh;
+        origRatings.refresh = async function (...args) {
+            const res = await origRefresh.apply(this, args);
+            syncNow();
+            return res;
+        };
+        origRatings.__caramelBannerWrapped = true;
+    }
+
+    window.addEventListener("load", syncNow, { once: true });
+    setTimeout(syncNow, 400);
+}
+
 let __caramelAppInitialized = false;
 
 async function initApp() {
@@ -929,6 +1085,7 @@ async function initApp() {
         }
 
         refreshUiAfterCatalogLoad();
+        syncMerchantBannerWithRealRatings();
 
         const loadedProds = readGlobalStateSafe("PRODUCTS", []);
         if (Array.isArray(loadedProds) && loadedProds.length > 0 && typeof getCatalogChangeSignature === "function") {
