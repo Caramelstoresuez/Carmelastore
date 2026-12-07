@@ -115,6 +115,96 @@
     }
   }
 
+  function injectStylesOnce() {
+    if (typeof document === "undefined" || document.getElementById("caramelRealRatingsStyles")) return;
+    const style = document.createElement("style");
+    style.id = "caramelRealRatingsStyles";
+    style.textContent = `
+      .caramel-real-rating-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 3px 9px;
+        border-radius: 999px;
+        font-size: 0.74rem;
+        font-weight: 800;
+        background: rgba(245, 158, 11, 0.14);
+        color: #d97706;
+        border: 1px solid rgba(245, 158, 11, 0.35);
+      }
+      .caramel-real-rating-pill.is-unrated {
+        background: rgba(148, 163, 184, 0.14);
+        color: var(--text-muted, #64748b);
+        border-color: rgba(148, 163, 184, 0.28);
+      }
+      .caramel-card-rating-slot {
+        margin-top: 4px;
+        margin-bottom: 4px;
+      }
+      .caramel-preview-rate-btn,
+      .caramel-rate-order-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 12px;
+        border-radius: 11px;
+        border: 1px solid rgba(245, 158, 11, 0.42);
+        background: rgba(245, 158, 11, 0.14);
+        color: #d97706;
+        font-weight: 800;
+        font-size: 0.8rem;
+        cursor: pointer;
+        margin-top: 8px;
+      }
+      .caramel-rate-order-btn.is-rated {
+        border-color: rgba(16, 185, 129, 0.42);
+        background: rgba(16, 185, 129, 0.14);
+        color: #059669;
+      }
+      .cr-modal-card {
+        width: 100%;
+        max-width: 420px;
+        max-height: 88vh;
+        overflow-y: auto;
+        background: var(--card-bg, #ffffff);
+        color: var(--text-color, #0f172a);
+        border-radius: 20px;
+        padding: 18px;
+        position: relative;
+        box-shadow: 0 24px 54px rgba(0, 0, 0, 0.28);
+      }
+      .cr-section-box {
+        padding: 10px 12px;
+        border-radius: 13px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        margin-bottom: 10px;
+      }
+      .cr-stars-row {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+      .cr-star-btn {
+        padding: 6px 10px;
+        border-radius: 9px;
+        border: 1px solid rgba(148, 163, 184, 0.32);
+        background: transparent;
+        color: inherit;
+        font-weight: 800;
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+      .cr-star-btn.active {
+        background: rgba(245, 158, 11, 0.18);
+        border-color: #f59e0b;
+        color: #d97706;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
   function closeRatingModal() {
     const modal = document.getElementById("caramelRealRatingModal");
     if (!modal) return;
@@ -604,11 +694,17 @@
     });
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
+  function bootRealRatings() {
     injectStylesOnce();
     fetchRealRatings();
     startObserver();
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bootRealRatings, { once: true });
+  } else {
+    bootRealRatings();
+  }
 
   window.CaramelRealRatings = {
     refresh: fetchRealRatings,
