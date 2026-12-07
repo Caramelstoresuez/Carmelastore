@@ -848,7 +848,15 @@ function saveActiveOrders() {
     } catch (e) {}
     writeGlobalState("activeOrders", current);
     syncOrdersBadgesCount();
-if (typeof window !== 'undefined') { setTimeout(() => { try { syncUserRatingsIntoMerchantHub(); } catch (_) {} }, 120); }
+    if (typeof window !== "undefined") {
+        setTimeout(() => {
+            try {
+                if (typeof syncUserRatingsIntoMerchantHub === "function") {
+                    syncUserRatingsIntoMerchantHub();
+                }
+            } catch (_) {}
+        }, 120);
+    }
 }
 
 function loadReceivedOrdersFromStorage() {
@@ -1138,21 +1146,31 @@ function openCancelOrderReasonModal(orderId) {
     const existing = document.getElementById("caramelCancelOrderModal");
     if (existing) existing.remove();
 
+    const isDark = document.documentElement.classList.contains("dark-mode") ||
+        document.documentElement.classList.contains("boot-dark-root") ||
+        document.body.classList.contains("dark-mode");
+
+    const cardBg = isDark ? "#1c1917" : "#ffffff";
+    const cardText = isDark ? "#f5f5f4" : "#0f172a";
+    const subText = isDark ? "#a8a29e" : "#475569";
+    const inputBg = isDark ? "#292524" : "#ffffff";
+    const inputBorder = isDark ? "#44403c" : "#cbd5e1";
+
     const backdrop = document.createElement("div");
     backdrop.id = "caramelCancelOrderModal";
     backdrop.style.cssText = `
         position: fixed; inset: 0; z-index: 99999;
-        background: rgba(15, 23, 42, 0.58); backdrop-filter: blur(3px);
+        background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(3px);
         display: flex; align-items: center; justify-content: center; padding: 16px;
     `;
 
     backdrop.innerHTML = `
-        <div style="width:100%;max-width:380px;background:#fff;color:#0f172a;border-radius:18px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.25);direction:rtl;">
+        <div style="width:100%;max-width:380px;background:${cardBg};color:${cardText};border:1px solid ${inputBorder};border-radius:18px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.35);direction:rtl;">
             <div style="font-size:15px;font-weight:800;margin-bottom:6px;">إلغاء الطلب #${escapeHtmlText(key)}</div>
-            <div style="font-size:12.5px;color:#475569;margin-bottom:12px;">هل أنت متأكد من إلغاء هذا الطلب؟ يمكنك إضافة سبب الإلغاء (اختياري):</div>
-            <input id="caramelCancelReasonInput" type="text" maxlength="250" placeholder="سبب الإلغاء (اختياري)..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:11px;border:1px solid #cbd5e1;font-size:13px;margin-bottom:14px;outline:none;">
+            <div style="font-size:12.5px;color:${subText};margin-bottom:12px;">هل أنت متأكد من إلغاء هذا الطلب؟ يمكنك إضافة سبب الإلغاء (اختياري):</div>
+            <input id="caramelCancelReasonInput" type="text" maxlength="250" placeholder="سبب الإلغاء (اختياري)..." style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:11px;border:1px solid ${inputBorder};background:${inputBg};color:${cardText};font-size:13px;margin-bottom:14px;outline:none;">
             <div style="display:flex;gap:8px;justify-content:flex-end;">
-                <button type="button" id="caramelCancelDismissBtn" style="padding:8px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-weight:700;font-size:12.5px;cursor:pointer;">تراجع</button>
+                <button type="button" id="caramelCancelDismissBtn" style="padding:8px 14px;border-radius:10px;border:1px solid ${inputBorder};background:transparent;color:${cardText};font-weight:700;font-size:12.5px;cursor:pointer;">تراجع</button>
                 <button type="button" id="caramelCancelConfirmBtn" style="padding:8px 14px;border-radius:10px;border:none;background:#ef4444;color:#fff;font-weight:700;font-size:12.5px;cursor:pointer;">تأكيد الإلغاء</button>
             </div>
         </div>
@@ -1331,7 +1349,6 @@ function renderActiveOrdersSection() {
     }).join("");
 }
 
-
 // ============================================================================
 // ORDER & MERCHANT RATING SYSTEM (SYNCED WITH MERCHANT STOREFRONT & PREVIEW)
 // ============================================================================
@@ -1500,7 +1517,6 @@ function submitOrderMerchantRating(orderId, merchantName, starsValue) {
     showSafeToast(`تم تسجيل تقييمك (${stars} ★) للتاجر ${mName} وسيظهر في صفحته ✓`);
 }
 
-
 function buildReceivedOrderRatingHtml(order) {
     const orderIdStr = String(order?.orderId || "");
     const merchants = getOrderMerchantsList(order);
@@ -1625,13 +1641,17 @@ function addToCart(product, clickedBtnId = null, sourceBtnEl = null, qtyToAdd = 
 
     const btn = sourceBtnEl || (clickedBtnId ? document.getElementById(clickedBtnId) : null);
     if (btn) {
-        const origHtml = btn.innerHTML;
+        if (!btn.dataset.defaultCartHtml) {
+            btn.dataset.defaultCartHtml = btn.innerHTML || renderCartAddButtonContent(false);
+        }
+        clearTimeout(Number(btn.dataset.resetCartTimer || 0));
         btn.innerHTML = renderCartAddButtonContent(true);
         btn.classList.add("added");
-        setTimeout(() => {
-            btn.innerHTML = origHtml || renderCartAddButtonContent(false);
+        const timerId = setTimeout(() => {
+            btn.innerHTML = btn.dataset.defaultCartHtml || renderCartAddButtonContent(false);
             btn.classList.remove("added");
         }, 1100);
+        btn.dataset.resetCartTimer = String(timerId);
     }
     showSafeToast(`تمت إضافة "${sanitizePlainText(catalogProd.title, 80)}" إلى السلة`);
 }
@@ -2185,7 +2205,6 @@ function openWhatsAppChatDirect() {
 const PUSH_SUBSCRIBED_KEY = "caramel_push_subscribed_v1";
 const PUSH_PILL_COLLAPSED_KEY = "caramel_push_pill_collapsed_v1";
 let pushPillHideTimer = null;
-let __oneSignalInitializedOnce = false;
 
 function buildPushCheckIconSvg() {
     return `<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
@@ -2257,7 +2276,10 @@ async function ensureOneSignalInitialized(OneSignal) {
     if (!OneSignal) return false;
     const appId = resolveConfiguredOneSignalAppId();
     if (!appId) return false;
-    if (__oneSignalInitializedOnce || OneSignal.__caramelInitialized) return true;
+    if (window.__oneSignalInitializedOnce || OneSignal.__caramelInitialized) {
+        window.__oneSignalInitializedOnce = true;
+        return true;
+    }
 
     try {
         const basePath = window.location.pathname || "/";
@@ -2272,7 +2294,7 @@ async function ensureOneSignalInitialized(OneSignal) {
                 serviceWorkerParam: { scope: swScope },
                 serviceWorkerPath: swPath
             });
-            __oneSignalInitializedOnce = true;
+            window.__oneSignalInitializedOnce = true;
             OneSignal.__caramelInitialized = true;
             return true;
         }
@@ -2507,6 +2529,8 @@ async function runLiveCatalogSync(forceNow = false) {
             updateCartUI();
         }
 
+        syncUserRatingsIntoMerchantHub();
+
         if (prevSig !== "empty" && nextSig !== "empty" && nextSig !== prevSig) {
             const addedItems = afterProds.filter(p => !beforeIds.has(String(p.id)));
             const curCat = readGlobalState("currentCategory", "all");
@@ -2685,6 +2709,7 @@ if (typeof window !== "undefined") {
         }, 800);
         setTimeout(() => {
             try { syncPushButtonState(); } catch (_) {}
+            try { syncUserRatingsIntoMerchantHub(); } catch (_) {}
         }, 400);
     });
     window.addEventListener("online", () => {
@@ -2695,6 +2720,7 @@ if (typeof window !== "undefined") {
         try { injectModernCartStyles(); } catch (_) {}
         try { updateCartUI(); } catch (_) {}
         try { syncPushButtonState(); } catch (_) {}
+        try { syncUserRatingsIntoMerchantHub(); } catch (_) {}
     };
 
     if (document.readyState === "loading") {
