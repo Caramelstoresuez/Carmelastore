@@ -2,6 +2,17 @@
 // 03c-modals-navigation-push-sync.js — MODALS, NAVIGATION, PUSH & LIVE SYNC
 // ============================================================================
 
+if (typeof escapeHtmlAttr !== "function") {
+    function escapeHtmlAttr(val) {
+        return String(val ?? "")
+            .replace(/&/g, "&amp;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;");
+    }
+}
+
 const MODAL_ICONS = {
     bagAdd: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>`,
     prevArrow: `<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>`,
@@ -266,11 +277,6 @@ function closeAllOverlays() {
     const prevSuppress = suppressHistoryStep;
     suppressHistoryStep = true;
     try {
-        let safetyCounter = 0;
-        while (getOverlayStackSafe().length > 0 && safetyCounter < 20) {
-            closeTopOverlay(true);
-            safetyCounter += 1;
-        }
         OVERLAY_ELEMENT_MAP.forEach(item => closeOverlayByName(item.name, true));
         setOverlayStackSafe([]);
     } finally {
@@ -322,10 +328,18 @@ function closeCategoriesDrawer(fromPopState = false) {
 function openCurrentCardPreview(imgBoxEl, productId) {
     const prods = readOverlayGlobal("PRODUCTS", []);
     const card = imgBoxEl ? imgBoxEl.closest(".product-card") : null;
-    const product = prods.find(p => p.id === productId);
-    const activeSrc = typeof getActiveCardImageSrc === "function"
-        ? getActiveCardImageSrc(card, product)
-        : normalizeProductImageUrl(product?.img || "");
+    const product = prods.find(p => String(p.id) === String(productId));
+    let activeSrc = "";
+    if (typeof getActiveCardImageSrc === "function") {
+        try {
+            activeSrc = getActiveCardImageSrc(card, product);
+        } catch (_) {}
+    }
+    if (!activeSrc) {
+        activeSrc = typeof normalizeProductImageUrl === "function"
+            ? normalizeProductImageUrl(product?.img || "")
+            : (product?.img || "");
+    }
     openImageModal(activeSrc, productId);
 }
 
