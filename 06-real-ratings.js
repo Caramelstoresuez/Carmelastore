@@ -82,12 +82,16 @@
     }
   }
 
-  function buildTargetLockKeys(merchantName, items) {
+  // فصل مفاتيح المنتجات عن مفتاح التاجر حتى لا يمنع تقييم منتج ما تقييم منتجات أخرى لنفس التاجر
+  function buildTargetLockKeys(merchantName, items, options = {}) {
+    const includeMerchantLock = Boolean(options && options.includeMerchantLock);
     const keys = new Set();
     const normMerchant = normalizeKey(merchantName);
-    if (normMerchant) {
+
+    if (includeMerchantLock && normMerchant) {
       keys.add(`merchant:${normMerchant}`);
     }
+
     const list = Array.isArray(items) ? items : [];
     list.forEach((it) => {
       if (!it || typeof it !== "object") return;
@@ -96,14 +100,17 @@
       const itMerchant = normalizeKey(it.merchant || it.merchantName || merchantName || "");
       if (pid) keys.add(`product:${pid}`);
       if (title) keys.add(`title:${title}`);
-      if (itMerchant) keys.add(`merchant:${itMerchant}`);
+      if (includeMerchantLock && itMerchant) {
+        keys.add(`merchant:${itMerchant}`);
+      }
     });
     return Array.from(keys);
   }
 
-  function isTargetAlreadyRated(merchantName, items) {
+  function isTargetAlreadyRated(merchantName, items, options = { includeMerchantLock: false }) {
     const locks = getTargetLockMap();
-    const keys = buildTargetLockKeys(merchantName, items);
+    const keys = buildTargetLockKeys(merchantName, items, options);
+    if (!keys.length) return false;
     const now = Date.now();
     return keys.some((k) => {
       const ts = Number(locks[k] || 0);
@@ -111,10 +118,10 @@
     });
   }
 
-  function markTargetsRated(merchantName, items) {
+  function markTargetsRated(merchantName, items, options = { includeMerchantLock: true }) {
     try {
       const locks = getTargetLockMap();
-      const keys = buildTargetLockKeys(merchantName, items);
+      const keys = buildTargetLockKeys(merchantName, items, options);
       const now = Date.now();
       keys.forEach((k) => {
         locks[k] = now;
@@ -438,7 +445,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        min-width: 82px;
+        min-width: 86px;
         padding: 6px 10px;
         border-radius: 12px;
         border: 1px solid rgba(245, 158, 11, 0.35);
@@ -795,7 +802,12 @@
     }
 
     const hasScore = Boolean(pInfo && Number(pInfo.count || 0) > 0);
-    const alreadyRated = isTargetAlreadyRated(merchantName, [{ id: pid, title: title, merchant: merchantName }]);
+    // فحص المنتج فقط وليس التاجر
+    const alreadyRated = isTargetAlreadyRated(
+      "",
+      [{ id: pid, title: title, merchant: merchantName }],
+      { includeMerchantLock: false }
+    );
     const scoreText = hasScore ? `${Number(pInfo.average || 0).toFixed(2)} ★` : "بانتظار التقييم";
     const countText = hasScore
       ? `(${Number(pInfo.count || 0)} تقييم)`
@@ -885,9 +897,12 @@
       ? String(merchantBtn.textContent || "").replace(/^(متجر|التاجر)\s*:?\s*/i, "").trim() || "متجر كارامل"
       : "متجر كارامل";
 
-    const alreadyRated = isTargetAlreadyRated(merchantName, [
-      { id: pid, title: title, merchant: merchantName }
-    ]);
+    // فحص المنتج فقط وليس التاجر
+    const alreadyRated = isTargetAlreadyRated(
+      "",
+      [{ id: pid, title: title, merchant: merchantName }],
+      { includeMerchantLock: false }
+    );
 
     let rateBtn = document.getElementById("caramelPreviewRateBtn");
     if (!rateBtn) {
@@ -1071,7 +1086,7 @@
       const isRated = Boolean(
         submittedMap[orderId] ||
           order.isRated ||
-          isTargetAlreadyRated(order.merchantName, order.items)
+          isTargetAlreadyRated(order.merchantName, order.items, { includeMerchantLock: true })
       );
 
       const btn = document.createElement("button");
@@ -1171,10 +1186,18 @@
         "متجر كارامل"
     ).trim();
 
+    const isOrderModal =
+      String(orderId || "").indexOf("PROD-") !== 0 &&
+      String(orderId || "").indexOf("PREVIEW-") !== 0;
+
     const submittedMap = getSubmittedOrdersMap();
-    const lockedByCooldown = isTargetAlreadyRated(merchantName, items);
-    const lockedByOrder = Boolean(submittedMap[String(orderId || "")]);
-    const isAlreadyRated = lockedByCooldown || lockedByOrder;
+    const lockedByTarget = isTargetAlreadyRated(
+      isOrderModal ? merchantName : "",
+      items,
+      { includeMerchantLock: isOrderModal }
+    );
+    const lockedByOrder = isOrderModal && Boolean(submittedMap[String(orderId || "")]);
+    const isAlreadyRated = lockedByTarget || lockedByOrder;
 
     const firstPid = items[0] ? String(items[0].id || items[0].productId || "").trim() : "";
     const firstTitle = items[0] ? String(items[0].title || items[0].name || "").trim() : "";
@@ -1253,7 +1276,7 @@
       : "";
 
     const lockedNoticeHtml = isAlreadyRated
-      ? `<div class="cr-locked-notice">✓ لقد قمت بتسجيل تقييم لهذا العنصر مسبقاً؛ لا يُسمح بتكرار التقييم لمنع التلاعب بالعداد.</div>`
+      ? `<div class="cr-locked-notice">✓ لقد قمت بتسجيل تقييم لهذا المنتج مسبقاً؛ لا يُسمح بتكرار التقييم لمنع التلاعب بالعداد.</div>`
       : "";
 
     modal.innerHTML = `
@@ -1363,8 +1386,14 @@
       const submitBtn = this;
       if (submitBtn.dataset.submitting === "1") return;
 
-      if (isTargetAlreadyRated(merchantName, items)) {
-        alert("لقد قمت بتقييم هذا المنتج أو التاجر مسبقاً.");
+      if (
+        isTargetAlreadyRated(
+          isOrderModal ? merchantName : "",
+          items,
+          { includeMerchantLock: isOrderModal }
+        )
+      ) {
+        alert("لقد قمت بتقييم هذا المنتج مسبقاً.");
         submitBtn.disabled = true;
         submitBtn.textContent = "تم تسجيل التقييم مسبقاً";
         return;
@@ -1459,12 +1488,14 @@
           );
         }
 
-        markTargetsRated(merchantName, items);
+        // يقفل المنتج فقط في المعاينة، ويقفل التاجر أيضاً إذا كان تقييماً لطلب كامل
+        markTargetsRated(
+          isOrderModal ? merchantName : "",
+          items,
+          { includeMerchantLock: isOrderModal }
+        );
 
-        if (
-          String(orderId).indexOf("PROD-") !== 0 &&
-          String(orderId).indexOf("PREVIEW-") !== 0
-        ) {
+        if (isOrderModal) {
           markOrderSubmitted(orderId, state);
         }
 
