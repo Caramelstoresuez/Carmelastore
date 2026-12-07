@@ -82,7 +82,6 @@
     }
   }
 
-  // فصل مفاتيح المنتجات عن مفتاح التاجر حتى لا يمنع تقييم منتج ما تقييم منتجات أخرى لنفس التاجر
   function buildTargetLockKeys(merchantName, items, options = {}) {
     const includeMerchantLock = Boolean(options && options.includeMerchantLock);
     const keys = new Set();
@@ -145,11 +144,21 @@
     return null;
   }
 
+  function resolveProductInfo(pid, title) {
+    const titleKey = title ? `title:${normalizeKey(title)}` : "";
+    return (
+      (pid && findRatingEntry(ratingsState.products, pid)) ||
+      (titleKey && findRatingEntry(ratingsState.products, titleKey)) ||
+      null
+    );
+  }
+
   function findProductRecord(pid, title) {
     const cleanPid = String(pid || "").trim();
     const normTitle = normalizeKey(title);
     const pools = [
       window.ALL_PRODUCTS,
+      window.PRODUCTS,
       window.PRODUCTS_CATALOG,
       window.storeProducts,
       window.products
@@ -668,8 +677,8 @@
       if (data && data.ok) {
         ratingsState.merchants = data.merchants || {};
         ratingsState.products = data.products || {};
-        if (Array.isArray(data.reviews) && data.reviews.length > 0) {
-          ratingsState.reviews = data.reviews;
+        if (Array.isArray(data.reviews)) {
+          ratingsState.reviews = data.reviews.length > 0 ? data.reviews : ratingsState.reviews;
         }
         ratingsState.loaded = true;
         saveLocalCache();
@@ -802,7 +811,6 @@
     }
 
     const hasScore = Boolean(pInfo && Number(pInfo.count || 0) > 0);
-    // فحص المنتج فقط وليس التاجر
     const alreadyRated = isTargetAlreadyRated(
       "",
       [{ id: pid, title: title, merchant: merchantName }],
@@ -897,7 +905,6 @@
       ? String(merchantBtn.textContent || "").replace(/^(متجر|التاجر)\s*:?\s*/i, "").trim() || "متجر كارامل"
       : "متجر كارامل";
 
-    // فحص المنتج فقط وليس التاجر
     const alreadyRated = isTargetAlreadyRated(
       "",
       [{ id: pid, title: title, merchant: merchantName }],
@@ -952,10 +959,8 @@
       document.querySelectorAll(".product-card").forEach((card) => {
         const pid = resolveProductIdFromCard(card);
         const titleEl = card.querySelector(".product-title, .card-title, h3, h4");
-        const titleKey = titleEl ? `title:${normalizeKey(titleEl.textContent || "")}` : "";
-        const info =
-          (pid && findRatingEntry(ratingsState.products, pid)) ||
-          (titleKey && findRatingEntry(ratingsState.products, titleKey));
+        const title = titleEl ? String(titleEl.textContent || "").trim() : "";
+        const info = resolveProductInfo(pid, title);
 
         let slot = card.querySelector(".caramel-card-rating-slot");
         if (!info || !info.count) {
@@ -1017,10 +1022,7 @@
         const merchantName = merchantBtn
           ? String(merchantBtn.textContent || "").replace(/^(متجر|التاجر)\s*:?\s*/i, "").trim() || "متجر كارامل"
           : "متجر كارامل";
-        const titleKey = title ? `title:${normalizeKey(title)}` : "";
-        const pInfo =
-          (pid && findRatingEntry(ratingsState.products, pid)) ||
-          (titleKey && findRatingEntry(ratingsState.products, titleKey));
+        const pInfo = resolveProductInfo(pid, title);
 
         let pSlot = document.getElementById("previewModalRatingSlot");
         const anchorEl =
@@ -1201,10 +1203,7 @@
 
     const firstPid = items[0] ? String(items[0].id || items[0].productId || "").trim() : "";
     const firstTitle = items[0] ? String(items[0].title || items[0].name || "").trim() : "";
-    const pSummary =
-      (firstPid && findRatingEntry(ratingsState.products, firstPid)) ||
-      (firstTitle && findRatingEntry(ratingsState.products, `title:${normalizeKey(firstTitle)}`)) ||
-      null;
+    const pSummary = resolveProductInfo(firstPid, firstTitle);
     const hasSummary = Boolean(pSummary && Number(pSummary.count || 0) > 0);
     const avgDisplay = hasSummary ? `${Number(pSummary.average || 0).toFixed(2)} ★` : "بانتظار التقييم";
     const countDisplay = hasSummary
@@ -1488,7 +1487,6 @@
           );
         }
 
-        // يقفل المنتج فقط في المعاينة، ويقفل التاجر أيضاً إذا كان تقييماً لطلب كامل
         markTargetsRated(
           isOrderModal ? merchantName : "",
           items,
@@ -1531,13 +1529,19 @@
 
     document.addEventListener("click", function (e) {
       if (
+        e.target.closest(".product-card") ||
         e.target.closest(".preview-merchant-btn") ||
         e.target.closest("#merchantBannerName") ||
-        e.target.closest("[data-tab='received']")
+        e.target.closest("[data-tab='received']") ||
+        e.target.closest("#tabBtnReceivedOrders")
       ) {
-        scheduleRenderAllRatingsBadges(80);
+        scheduleRenderAllRatingsBadges(120);
       }
     });
+
+    window.addEventListener("load", function () {
+      scheduleRenderAllRatingsBadges(350);
+    }, { once: true });
   }
 
   function bootRealRatings() {
