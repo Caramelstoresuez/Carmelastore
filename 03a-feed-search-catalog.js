@@ -13,7 +13,6 @@ let interestData = { categories: {}, keywords: {}, seenIds: [], sessionRoll: Mat
 const INTEREST_STORAGE_KEY_SAFE = typeof INTEREST_STORAGE_KEY === "string" && INTEREST_STORAGE_KEY.trim()
     ? INTEREST_STORAGE_KEY
     : "caramel_interest_v1";
-const PRODUCT_RATINGS_STORAGE_KEY = "caramel_product_user_ratings_v1";
 const BATCH_SIZE_SAFE = typeof BATCH_SIZE === "number" && BATCH_SIZE > 0 ? BATCH_SIZE : 12;
 const FULL_MODE_INITIAL_BATCH_SAFE = typeof FULL_MODE_INITIAL_BATCH === "number" && FULL_MODE_INITIAL_BATCH > 0
     ? FULL_MODE_INITIAL_BATCH
@@ -153,136 +152,6 @@ function saveInterest() {
             seenIds: interestData.seenIds
         }));
     } catch (e) {}
-}
-
-// ============================================================================
-// PRODUCT RATINGS & CARD RATING HELPERS
-// ============================================================================
-
-function loadStoredProductRatings() {
-    try {
-        const raw = localStorage.getItem(PRODUCT_RATINGS_STORAGE_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === "object" ? parsed : {};
-    } catch (e) {
-        return {};
-    }
-}
-
-function saveStoredProductRatings(map) {
-    try {
-        localStorage.setItem(PRODUCT_RATINGS_STORAGE_KEY, JSON.stringify(map || {}));
-    } catch (e) {}
-}
-
-function getProductRatingSummary(product) {
-    if (!product) {
-        return { average: 0, count: 0, userStars: 0, hasRating: false };
-    }
-    const pid = String(product.id || "");
-    const storedMap = loadStoredProductRatings();
-    const userStars = Math.max(0, Math.min(5, Math.round(Number(storedMap[pid] || 0))));
-
-    const baseRating = Number(product.rating ?? product.stars ?? product.avgRating ?? 0);
-    const baseCount = Math.max(0, Math.round(Number(product.ratingCount ?? product.reviewsCount ?? (baseRating > 0 ? 1 : 0))));
-
-    if (baseRating > 0 && baseCount > 0) {
-        if (userStars > 0) {
-            const totalSum = baseRating * baseCount + userStars;
-            const totalCount = baseCount + 1;
-            const avg = Math.round((totalSum / totalCount) * 10) / 10;
-            return { average: avg, count: totalCount, userStars, hasRating: true };
-        }
-        return {
-            average: Math.round(baseRating * 10) / 10,
-            count: baseCount,
-            userStars: 0,
-            hasRating: true
-        };
-    }
-
-    if (userStars > 0) {
-        return { average: userStars, count: 1, userStars, hasRating: true };
-    }
-
-    return { average: 0, count: 0, userStars: 0, hasRating: false };
-}
-
-function buildProductCardRatingRowHtml(product) {
-    if (!product || !product.id) return "";
-    const pid = String(product.id);
-    const info = getProductRatingSummary(product);
-    const activeRounded = info.userStars > 0 ? info.userStars : Math.round(info.average);
-
-    const starsButtons = [1, 2, 3, 4, 5].map(starVal => {
-        const filled = starVal <= activeRounded;
-        return `<button type="button"
-            class="product-card-star-btn ${filled ? "is-filled" : ""}"
-            onclick="event.stopPropagation(); rateProductFromCard('${escapeHtmlAttr(pid)}', ${starVal}, event)"
-            aria-label="تقييم ${starVal} من 5"
-            title="تقييم ${starVal} نجوم"
-            style="border:none;background:transparent;padding:0 1px;cursor:pointer;font-size:13px;line-height:1;color:${filled ? "#f59e0b" : "#d1d5db"};">${filled ? "★" : "☆"}</button>`;
-    }).join("");
-
-    const labelText = info.hasRating
-        ? `${info.average.toFixed(1)} (${info.count})`
-        : "قيّم المنتج";
-
-    return `
-        <div class="product-card-rating-row" data-product-rating-id="${escapeHtmlAttr(pid)}" onclick="event.stopPropagation()" style="display:flex;align-items:center;gap:4px;margin:4px 0 2px;flex-wrap:wrap;">
-            <span class="product-card-stars-group" style="display:inline-flex;align-items:center;direction:ltr;">${starsButtons}</span>
-            <span class="product-card-rating-text" style="font-size:11px;color:#6b7280;font-weight:600;">${escapeHtmlAttr(labelText)}</span>
-        </div>
-    `;
-}
-
-function rateProductFromCard(productId, stars, event) {
-    if (event) {
-        event.preventDefault();
-        event.stopPropagation();
-    }
-    const pid = String(productId || "");
-    const cleanStars = Math.max(1, Math.min(5, Math.round(Number(stars) || 0)));
-    if (!pid || !cleanStars) return;
-
-    const storedMap = loadStoredProductRatings();
-    storedMap[pid] = cleanStars;
-    saveStoredProductRatings(storedMap);
-
-    const prods = readGlobalState("PRODUCTS", []);
-    const product = prods.find(p => String(p.id) === pid);
-    if (product) {
-        trackProductInterest(product, 1.5, false);
-        const updatedHtml = buildProductCardRatingRowHtml(product);
-        const selector = `.product-card-rating-row[data-product-rating-id="${safeEscapeCssId(pid)}"]`;
-        document.querySelectorAll(selector).forEach(el => {
-            el.outerHTML = updatedHtml;
-        });
-    }
-
-    if (typeof showToast === "function") {
-        showToast(`تم تسجيل تقييمك (${cleanStars} ★) للمنتج`);
-    }
-}
-
-function resolveMerchantCardRatingHtml(merchantName) {
-    if (typeof syncUserRatingsIntoMerchantHub === "function") {
-        try {
-            syncUserRatingsIntoMerchantHub();
-        } catch (e) {}
-    }
-    if (typeof buildMerchantRatingHtml === "function") {
-        const html = buildMerchantRatingHtml(merchantName, true);
-        if (html) return html;
-    }
-    if (typeof getMerchantRatingInfo === "function") {
-        const info = getMerchantRatingInfo(merchantName);
-        if (info && info.hasRating) {
-            return `<span class="merchant-rating-chip compact" title="تقييم التاجر ${info.average.toFixed(1)} من 5 (${info.count})"><span class="merchant-rating-star">★</span><span>${info.average.toFixed(1)}</span></span>`;
-        }
-    }
-    return "";
 }
 
 function shuffleArray(list) {
@@ -1251,9 +1120,6 @@ function buildProductCardHTML(product, isContinuation = false) {
 
     const merchantLogoUrl = typeof getMerchantLogoUrl === "function" ? getMerchantLogoUrl(merchantName) : "";
     const merchantFirstChar = Array.from(merchantName.trim())[0] || "ت";
-    const merchantRatingHtml = resolveMerchantCardRatingHtml(merchantName);
-    const productRatingRowHtml = buildProductCardRatingRowHtml(product);
-
     const merchantBadgeRow = `
         <div class="product-merchant-row">
             <button type="button" class="product-merchant-link" onclick="event.stopPropagation(); filterByMerchant('${escapeHtmlAttr(merchantName)}', true)" title="عرض منتجات ${escapeHtmlAttr(merchantName)}">
@@ -1267,7 +1133,6 @@ function buildProductCardHTML(product, isContinuation = false) {
                 </span>
                 <span class="merchant-mini-name">${escapeHtmlAttr(merchantName)}</span>
             </button>
-            ${merchantRatingHtml}
         </div>
     `;
 
@@ -1290,7 +1155,6 @@ function buildProductCardHTML(product, isContinuation = false) {
                 <div>
                     ${merchantBadgeRow}
                     <div class="product-title">${escapeHtmlAttr(product.title)}</div>
-                    ${productRatingRowHtml}
                     <div class="product-price-row">
                         <div class="product-price">${displayPrice}<span>جنيه</span></div>
                         ${product.subPrice ? `<span class="product-sub">${escapeHtmlAttr(product.subPrice)}</span>` : ""}
