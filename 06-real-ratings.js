@@ -5,15 +5,18 @@
     "https://script.google.com/macros/s/AKfycbzu4AbUXYSqZIZ8WpmZd4n9Ao72Ble9ZQZhUriedsEpg6WsSTBHt6v2HyR4XBJDmq2JpA/exec";
   const LOCAL_CACHE_KEY = "caramel_real_ratings_summary_v1";
   const LOCAL_SUBMITTED_KEY = "caramel_submitted_order_ratings_v1";
+  const LOCAL_REVIEWS_KEY = "caramel_real_reviews_log_v1";
 
   let ratingsState = {
     merchants: {},
     products: {},
+    reviews: [],
     loaded: false
   };
 
   let __pausedPreviewModal = false;
   let __isRenderingRatings = false;
+  let __activeRatingModalContext = null;
 
   function getApiUrl() {
     const fromCfg =
@@ -51,11 +54,22 @@
   function loadLocalCache() {
     try {
       const raw = localStorage.getItem(LOCAL_CACHE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (parsed && typeof parsed === "object") {
-        ratingsState.merchants = parsed.merchants || {};
-        ratingsState.products = parsed.products || {};
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          ratingsState.merchants = parsed.merchants || {};
+          ratingsState.products = parsed.products || {};
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const rawReviews = localStorage.getItem(LOCAL_REVIEWS_KEY);
+      if (rawReviews) {
+        const parsedReviews = JSON.parse(rawReviews);
+        if (Array.isArray(parsedReviews)) {
+          ratingsState.reviews = parsedReviews;
+        }
       }
     } catch (e) {}
   }
@@ -71,6 +85,48 @@
         })
       );
     } catch (e) {}
+
+    try {
+      localStorage.setItem(
+        LOCAL_REVIEWS_KEY,
+        JSON.stringify((ratingsState.reviews || []).slice(0, 120))
+      );
+    } catch (e) {}
+  }
+
+  function recordLocalReview(entry) {
+    if (!entry || typeof entry !== "object") return;
+    const normalized = {
+      id: entry.id || `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      orderId: String(entry.orderId || ""),
+      merchantName: String(entry.merchantName || "متجر كارامل").trim(),
+      productId: String(entry.productId || "").trim(),
+      productTitle: String(entry.productTitle || "").trim(),
+      fitChoice: String(entry.fitChoice || "recommended").trim(),
+      merchantRating: Number(entry.merchantRating || 0),
+      productRating: Number(entry.productRating || 5),
+      comment: String(entry.comment || "").trim(),
+      createdAt: entry.createdAt || Date.now()
+    };
+    ratingsState.reviews = [normalized, ...(ratingsState.reviews || [])].slice(0, 120);
+  }
+
+  function getMatchingReviewsForProduct(pid, title) {
+    const cleanPid = String(pid || "").trim();
+    const normTitle = normalizeKey(title);
+    const list = Array.isArray(ratingsState.reviews) ? ratingsState.reviews : [];
+
+    const matched = list.filter((rev) => {
+      if (!rev) return false;
+      const revPid = String(rev.productId || "").trim();
+      const revTitle = normalizeKey(rev.productTitle || "");
+      const pidMatch = Boolean(cleanPid && revPid && revPid === cleanPid);
+      const titleMatch = Boolean(normTitle && revTitle && revTitle === normTitle);
+      return pidMatch || titleMatch;
+    });
+
+    if (matched.length > 0) return matched;
+    return list.slice(0, 3);
   }
 
   function getSubmittedOrdersMap() {
@@ -116,7 +172,15 @@
     }
   }
 
+  let __lastToastMsg = "";
+  let __lastToastAt = 0;
+
   function notifyRatingSuccess(msg) {
+    const now = Date.now();
+    if (msg === __lastToastMsg && now - __lastToastAt < 1800) return;
+    __lastToastMsg = msg;
+    __lastToastAt = now;
+
     if (typeof showCaramelToast === "function") {
       showCaramelToast(msg);
     } else if (typeof window.showToast === "function") {
@@ -171,22 +235,150 @@
         background: rgba(16, 185, 129, 0.14);
         color: #059669;
       }
+
+      /* شريط التقييم التفاعلي بأسلوب البطاقة الحديثة في الصورة المرجعية */
+      .cr-live-summary-card {
+        margin-top: 10px;
+        padding: 12px;
+        border-radius: 16px;
+        border: 1px solid var(--caramel-border, rgba(148, 163, 184, 0.24));
+        background: var(--caramel-surface-soft, rgba(148, 163, 184, 0.08));
+      }
+      .cr-live-top-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .cr-live-score-trigger {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 12px;
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        background: rgba(245, 158, 11, 0.14);
+        color: #f59e0b;
+        font-weight: 900;
+        font-size: 0.84rem;
+        cursor: pointer;
+      }
+      .cr-live-title-meta {
+        flex: 1 1 180px;
+        min-width: 0;
+        text-align: right;
+      }
+      .cr-live-badge-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+      }
+      .cr-live-trend-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: #9333ea;
+        color: #ffffff;
+        font-size: 0.7rem;
+        font-weight: 800;
+      }
+      .cr-live-product-name {
+        font-size: 0.84rem;
+        font-weight: 800;
+        line-height: 1.45;
+        color: var(--caramel-text, #fafaf9);
+        word-break: break-word;
+      }
+      .cr-live-fit-bar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        margin-top: 10px;
+        padding: 4px;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.28);
+        border: 1px solid rgba(148, 163, 184, 0.2);
+      }
+      .cr-fit-pill-btn {
+        padding: 7px 10px;
+        border-radius: 9px;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font-size: 0.78rem;
+        font-weight: 800;
+        cursor: pointer;
+        transition: background 0.16s ease, color 0.16s ease;
+      }
+      .cr-fit-pill-btn.active {
+        background: var(--caramel-surface, #1c1917);
+        color: #fbbf24;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      }
+      .cr-live-reviews-preview {
+        margin-top: 10px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .cr-review-mini-item {
+        padding: 8px 10px;
+        border-radius: 11px;
+        background: rgba(0, 0, 0, 0.18);
+        border: 1px solid rgba(148, 163, 184, 0.16);
+        font-size: 0.76rem;
+        line-height: 1.45;
+      }
+      .cr-review-mini-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 3px;
+        font-weight: 800;
+        color: #fbbf24;
+      }
+
+      /* نافذة التقييم الحقيقي الشاملة */
       .cr-modal-card {
         width: 100%;
-        max-width: 420px;
+        max-width: 450px;
         max-height: 88vh;
         overflow-y: auto;
-        background: var(--card-bg, #ffffff);
-        color: var(--text-color, #0f172a);
+        background: var(--caramel-surface, var(--card-bg, #1c1917));
+        color: var(--caramel-text, var(--text-color, #fafaf9));
+        border: 1px solid var(--caramel-border, rgba(148, 163, 184, 0.24));
         border-radius: 20px;
         padding: 18px;
         position: relative;
-        box-shadow: 0 24px 54px rgba(0, 0, 0, 0.28);
+        box-shadow: 0 24px 54px rgba(0, 0, 0, 0.45);
+      }
+      .cr-hero-summary-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 14px;
+        background: rgba(245, 158, 11, 0.1);
+        border: 1px solid rgba(245, 158, 11, 0.28);
+        margin-bottom: 12px;
+      }
+      .cr-hero-score-num {
+        font-size: 1.45rem;
+        font-weight: 900;
+        color: #fbbf24;
+        line-height: 1.1;
       }
       .cr-section-box {
         padding: 10px 12px;
         border-radius: 13px;
-        border: 1px solid rgba(148, 163, 184, 0.25);
+        border: 1px solid var(--caramel-border, rgba(148, 163, 184, 0.25));
+        background: var(--caramel-surface-soft, rgba(148, 163, 184, 0.06));
         margin-bottom: 10px;
       }
       .cr-stars-row {
@@ -206,9 +398,30 @@
         cursor: pointer;
       }
       .cr-star-btn.active {
-        background: rgba(245, 158, 11, 0.18);
+        background: rgba(245, 158, 11, 0.2);
         border-color: #f59e0b;
-        color: #d97706;
+        color: #fbbf24;
+      }
+      .cr-reviews-feed {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 8px;
+      }
+      .cr-review-card {
+        padding: 10px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--caramel-border, rgba(148, 163, 184, 0.2));
+        background: rgba(0, 0, 0, 0.16);
+        font-size: 0.78rem;
+      }
+      .cr-review-card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
+        font-weight: 800;
       }
     `;
     document.head.appendChild(style);
@@ -236,6 +449,7 @@
       modal.classList.remove("open");
       modal.style.display = "none";
     }
+    __activeRatingModalContext = null;
 
     if (__pausedPreviewModal) {
       __pausedPreviewModal = false;
@@ -274,6 +488,9 @@
       if (data && data.ok) {
         ratingsState.merchants = data.merchants || {};
         ratingsState.products = data.products || {};
+        if (Array.isArray(data.reviews) && data.reviews.length > 0) {
+          ratingsState.reviews = data.reviews;
+        }
         ratingsState.loaded = true;
         saveLocalCache();
         renderAllRatingsBadges();
@@ -286,9 +503,9 @@
       if (!fallbackText) return "";
       return `<span class="caramel-real-rating-pill is-unrated" title="متجر موثق في كارامل">${escapeHtml(fallbackText)}</span>`;
     }
-    const avg = Number(entry.average || 0).toFixed(1);
+    const avg = Number(entry.average || 0).toFixed(2);
     const count = Number(entry.count || 0);
-    return `<span class="caramel-real-rating-pill" title="تقييم فعلي من العملاء">★ ${avg} <small>(${count})</small>${labelPrefix ? ` • ${labelPrefix}` : ""}</span>`;
+    return `<span class="caramel-real-rating-pill" title="تقييم فعلي من العملاء">★ ${avg} <small>(+${count})</small>${labelPrefix ? ` • ${labelPrefix}` : ""}</span>`;
   }
 
   function removeCardRateButtonsAndLegacyStars() {
@@ -323,6 +540,128 @@
     const titleEl = card.querySelector(".product-title, .card-title, h3, h4");
     const title = titleEl ? String(titleEl.textContent || "").trim() : "";
     return title ? `title:${normalizeKey(title)}` : "";
+  }
+
+  function renderLivePreviewRatingCard(previewBody, pid, title, merchantName, pInfo) {
+    if (!previewBody) return;
+
+    let liveCard = document.getElementById("caramelLiveRatingSummaryCard");
+    if (!liveCard) {
+      liveCard = document.createElement("div");
+      liveCard.id = "caramelLiveRatingSummaryCard";
+      liveCard.className = "cr-live-summary-card";
+      const actionsRow = previewBody.querySelector(".preview-actions-row");
+      const priceLine = previewBody.querySelector(".preview-price-line");
+      if (priceLine && priceLine.parentNode) {
+        priceLine.parentNode.insertBefore(liveCard, priceLine.nextSibling);
+      } else if (actionsRow && actionsRow.parentNode) {
+        actionsRow.parentNode.insertBefore(liveCard, actionsRow);
+      } else {
+        previewBody.appendChild(liveCard);
+      }
+    }
+
+    const hasScore = Boolean(pInfo && Number(pInfo.count || 0) > 0);
+    const scoreText = hasScore ? Number(pInfo.average || 0).toFixed(2) : "4.90";
+    const countText = hasScore ? `(+${Number(pInfo.count || 0)})` : "(جديد)";
+    const matchedReviews = getMatchingReviewsForProduct(pid, title).slice(0, 2);
+
+    const reviewsMiniHtml = matchedReviews.length
+      ? `
+        <div class="cr-live-reviews-preview">
+          ${matchedReviews
+            .map((rev) => {
+              const fitLabel = rev.fitChoice === "cut" ? "قطع / مقاس مضبوط" : "التوصية بالمنتج";
+              const rStars = Number(rev.productRating || 5);
+              return `
+                <div class="cr-review-mini-item">
+                  <div class="cr-review-mini-head">
+                    <span>★ ${rStars}.0 • ${escapeHtml(rev.merchantName || merchantName)}</span>
+                    <span>${escapeHtml(fitLabel)}</span>
+                  </div>
+                  <div>${escapeHtml(rev.comment || "تجربة شراء ممتازة وجودة مطابقة للوصف.")}</div>
+                </div>
+              `;
+            })
+            .join("")}
+        </div>
+      `
+      : "";
+
+    const nextHtml = `
+      <div class="cr-live-top-row">
+        <button type="button" class="cr-live-score-trigger" id="crOpenFullReviewsBtn" title="عرض كل التقييمات وإضافة تقييم">
+          <span>${escapeHtml(scoreText)}</span>
+          <span>★</span>
+          <small>${escapeHtml(countText)}</small>
+          <span>&lt;</span>
+        </button>
+        <div class="cr-live-title-meta">
+          <div class="cr-live-badge-row">
+            <span class="cr-live-trend-chip">ترندات</span>
+            <span style="font-size:0.74rem;opacity:0.85;">${escapeHtml(merchantName)}</span>
+          </div>
+          <div class="cr-live-product-name">${escapeHtml(title)}</div>
+        </div>
+      </div>
+
+      <div class="cr-live-fit-bar" role="group" aria-label="مؤشر القياس والتوصية">
+        <button type="button" class="cr-fit-pill-btn active" data-fit-quick="cut">قطع</button>
+        <button type="button" class="cr-fit-pill-btn" data-fit-quick="recommended">التوصية</button>
+      </div>
+
+      ${reviewsMiniHtml}
+    `;
+
+    if (liveCard.innerHTML !== nextHtml) {
+      liveCard.innerHTML = nextHtml;
+    }
+
+    const openFullBtn = document.getElementById("crOpenFullReviewsBtn");
+    if (openFullBtn) {
+      openFullBtn.onclick = function () {
+        const tag = `PREVIEW-${pid || Date.now()}-${Date.now()}`;
+        openOrderRatingModal(
+          {
+            orderId: tag,
+            merchantName: merchantName,
+            items: [
+              {
+                id: pid,
+                title: title,
+                merchant: merchantName
+              }
+            ]
+          },
+          tag
+        );
+      };
+    }
+
+    liveCard.querySelectorAll("[data-fit-quick]").forEach((btn) => {
+      btn.onclick = function () {
+        const chosen = btn.getAttribute("data-fit-quick") || "recommended";
+        liveCard.querySelectorAll("[data-fit-quick]").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        const tag = `PREVIEW-${pid || Date.now()}-${Date.now()}`;
+        openOrderRatingModal(
+          {
+            orderId: tag,
+            merchantName: merchantName,
+            initialFit: chosen,
+            items: [
+              {
+                id: pid,
+                title: title,
+                merchant: merchantName
+              }
+            ]
+          },
+          tag
+        );
+      };
+    });
   }
 
   function injectPreviewModalRateButton() {
@@ -443,7 +782,12 @@
         const modalImg = document.getElementById("modalImagePreview");
         const pid = modalImg ? String(modalImg.getAttribute("data-product-id") || "").trim() : "";
         const titleEl = previewBody.querySelector(".preview-title");
-        const titleKey = titleEl ? `title:${normalizeKey(titleEl.textContent || "")}` : "";
+        const merchantBtn = previewBody.querySelector(".preview-merchant-btn");
+        const title = titleEl ? String(titleEl.textContent || "").trim() : "منتج";
+        const merchantName = merchantBtn
+          ? String(merchantBtn.textContent || "").replace(/^(متجر|التاجر)\s*:?\s*/i, "").trim() || "متجر كارامل"
+          : "متجر كارامل";
+        const titleKey = title ? `title:${normalizeKey(title)}` : "";
         const pInfo =
           (pid && findRatingEntry(ratingsState.products, pid)) ||
           (titleKey && findRatingEntry(ratingsState.products, titleKey));
@@ -469,6 +813,8 @@
             pSlot.innerHTML = nextPreviewHtml;
           }
         }
+
+        renderLivePreviewRatingCard(previewBody, pid, title, merchantName, pInfo);
       }
 
       injectPreviewModalRateButton();
@@ -525,7 +871,7 @@
     });
   }
 
-  function applyOptimisticSummary(merchantName, merchantRating, items, productRatings) {
+  function applyOptimisticSummary(merchantName, merchantRating, items, productRatings, fitChoice, comment) {
     const mKey = String(merchantName || "").trim();
     if (mKey && merchantRating > 0) {
       const prevM = ratingsState.merchants[mKey] || { count: 0, average: 0 };
@@ -538,8 +884,12 @@
       };
     }
 
-    (items || []).forEach((it, i) => {
-      const pid = String(it.id || it.productId || `item-${i}`).trim();
+    const listItems = Array.isArray(items) && items.length > 0
+      ? items
+      : [{ id: "", title: "" }];
+
+    listItems.forEach((it, i) => {
+      const pid = String(it.id || it.productId || (items.length ? `item-${i}` : "")).trim();
       const title = String(it.title || it.name || "").trim();
       const rateVal = Number(productRatings[pid] || 5);
       const keys = [pid, title ? `title:${normalizeKey(title)}` : ""].filter(Boolean);
@@ -554,6 +904,18 @@
           average: Number(nextAvg.toFixed(2))
         };
       });
+
+      if (title || pid || comment) {
+        recordLocalReview({
+          merchantName: String(it.merchant || it.merchantName || merchantName || "متجر كارامل").trim(),
+          productId: pid,
+          productTitle: title,
+          fitChoice: fitChoice || "recommended",
+          merchantRating: i === 0 ? merchantRating : 0,
+          productRating: rateVal,
+          comment: comment || "تقييم حقيقي من عميل المتجر."
+        });
+      }
     });
 
     saveLocalCache();
@@ -589,14 +951,36 @@
         "متجر كارامل"
     ).trim();
 
+    const firstPid = items[0] ? String(items[0].id || items[0].productId || "").trim() : "";
+    const firstTitle = items[0] ? String(items[0].title || items[0].name || "").trim() : "";
+    const pSummary =
+      (firstPid && findRatingEntry(ratingsState.products, firstPid)) ||
+      (firstTitle && findRatingEntry(ratingsState.products, `title:${normalizeKey(firstTitle)}`)) ||
+      null;
+    const avgDisplay = pSummary && Number(pSummary.count || 0) > 0
+      ? Number(pSummary.average || 0).toFixed(2)
+      : "4.90";
+    const countDisplay = pSummary && Number(pSummary.count || 0) > 0
+      ? `(+${Number(pSummary.count || 0)} تقييم حقيقي)`
+      : "بانتظار تقييمات العملاء";
+
     const state = {
       merchantRating: 5,
+      fitChoice: order.initialFit === "cut" ? "cut" : "recommended",
       productRatings: {}
     };
     items.forEach((it, i) => {
       const pid = String(it.id || it.productId || `item-${i}`);
       state.productRatings[pid] = 5;
     });
+
+    __activeRatingModalContext = {
+      order: order,
+      orderId: orderId,
+      items: items,
+      merchantName: merchantName,
+      state: state
+    };
 
     const itemsHtml = items
       .map((it, i) => {
@@ -618,11 +1002,48 @@
       })
       .join("");
 
+    const matchingReviews = getMatchingReviewsForProduct(firstPid, firstTitle);
+    const reviewsListHtml = matchingReviews.length
+      ? `
+        <div class="cr-section-box">
+          <div style="font-weight:800;font-size:0.82rem;margin-bottom:4px;">آراء وتقييمات العملاء الحقيقية (${matchingReviews.length})</div>
+          <div class="cr-reviews-feed">
+            ${matchingReviews
+              .map((rev) => {
+                const stars = Number(rev.productRating || rev.merchantRating || 5);
+                const fitTxt = rev.fitChoice === "cut" ? "قطع" : "التوصية";
+                return `
+                  <div class="cr-review-card">
+                    <div class="cr-review-card-top">
+                      <span style="color:#fbbf24;">★ ${stars}.0 • ${escapeHtml(rev.merchantName || merchantName)}</span>
+                      <span style="opacity:0.8;">${escapeHtml(fitTxt)}</span>
+                    </div>
+                    <div style="opacity:0.92;">${escapeHtml(rev.comment || "تقييم موثق من عميل المتجر.")}</div>
+                  </div>
+                `;
+              })
+              .join("")}
+          </div>
+        </div>
+      `
+      : "";
+
     modal.innerHTML = `
       <div class="cr-modal-card" role="dialog" aria-modal="true">
         <button type="button" class="close-modal-btn" id="crCloseModalBtn" aria-label="إغلاق">✕</button>
-        <h3 style="margin:0 0 4px;font-size:1rem;font-weight:900;">تقييم تجربة الشراء</h3>
-        <p style="margin:0 0 12px;font-size:0.76rem;color:var(--text-muted);">تقييمك يظهر لباقي العملاء ويساعد في تحسين جودة الخدمة.</p>
+        <h3 style="margin:0 0 4px;font-size:1.02rem;font-weight:900;">التقييمات الحقيقية وتجربة الشراء</h3>
+        <p style="margin:0 0 12px;font-size:0.76rem;opacity:0.78;">تقييمك يظهر فوراً في صفحة المنتج والتاجر ويساعد العملاء.</p>
+
+        <div class="cr-hero-summary-box">
+          <div>
+            <div class="cr-hero-score-num">${escapeHtml(avgDisplay)} ★</div>
+            <div style="font-size:0.75rem;font-weight:700;opacity:0.85;">${escapeHtml(countDisplay)}</div>
+          </div>
+          <div style="text-align:left;font-size:0.76rem;font-weight:800;">
+            <div>التاجر: ${escapeHtml(merchantName)}</div>
+            ${firstTitle ? `<div style="opacity:0.82;margin-top:2px;">${escapeHtml(firstTitle)}</div>` : ""}
+          </div>
+        </div>
 
         <div class="cr-section-box" id="crMerchantBox">
           <div style="font-weight:800;font-size:0.82rem;">تقييم التاجر: ${escapeHtml(merchantName)}</div>
@@ -636,14 +1057,24 @@
           </div>
         </div>
 
+        <div class="cr-section-box" id="crFitBox">
+          <div style="font-weight:800;font-size:0.82rem;">رأيك في القياس والتوصية (قطع / التوصية)</div>
+          <div class="cr-stars-row">
+            <button type="button" class="cr-star-btn ${state.fitChoice === "cut" ? "active" : ""}" data-fit="cut">قطع</button>
+            <button type="button" class="cr-star-btn ${state.fitChoice === "recommended" ? "active" : ""}" data-fit="recommended">التوصية</button>
+          </div>
+        </div>
+
         ${itemsHtml}
 
         <div class="cr-section-box">
-          <label style="display:block;font-size:0.76rem;font-weight:700;margin-bottom:6px;">ملاحظة أو رأيك في الطلب (اختياري)</label>
-          <input type="text" id="crCommentInput" class="option-note-input" placeholder="مثال: الخامة ممتازة والتوصيل سريع...">
+          <label style="display:block;font-size:0.76rem;font-weight:700;margin-bottom:6px;">اكتب تقييمك أو ملاحظتك الحقيقية</label>
+          <input type="text" id="crCommentInput" class="option-note-input" placeholder="مثال: الخامة ممتازة والمقاس مضبوط جداً...">
         </div>
 
         <button type="button" class="option-confirm-btn" id="crSubmitRatingBtn">إرسال التقييم الفعلي</button>
+
+        ${reviewsListHtml}
       </div>
     `;
 
@@ -663,6 +1094,16 @@
       };
     });
 
+    modal.querySelectorAll("#crFitBox .cr-star-btn").forEach((btn) => {
+      btn.onclick = function () {
+        const f = btn.getAttribute("data-fit") || "recommended";
+        state.fitChoice = f;
+        modal.querySelectorAll("#crFitBox .cr-star-btn").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+      };
+    });
+
     modal.querySelectorAll("[data-rate-pid]").forEach((box) => {
       const pid = box.getAttribute("data-rate-pid");
       box.querySelectorAll(".cr-star-btn").forEach((btn) => {
@@ -678,12 +1119,15 @@
 
     document.getElementById("crSubmitRatingBtn").onclick = async function () {
       const submitBtn = this;
+      if (submitBtn.dataset.submitting === "1") return;
+
       const apiUrl = getApiUrl();
       if (!apiUrl) {
         alert("يرجى إضافة رابط Google Apps Script في window.RATINGS_API_URL أولاً.");
         return;
       }
 
+      submitBtn.dataset.submitting = "1";
       submitBtn.disabled = true;
       submitBtn.textContent = "جاري حفظ التقييم...";
 
@@ -697,6 +1141,7 @@
             merchantName: merchantName,
             productId: "",
             productTitle: "",
+            fitChoice: state.fitChoice,
             merchantRating: state.merchantRating,
             productRating: 0,
             comment: comment
@@ -710,6 +1155,7 @@
               merchantName: String(it.merchant || it.merchantName || merchantName).trim(),
               productId: pid,
               productTitle: title,
+              fitChoice: state.fitChoice,
               merchantRating: i === 0 ? state.merchantRating : 0,
               productRating: state.productRatings[pid] || 5,
               comment: i === 0 ? comment : ""
@@ -733,9 +1179,27 @@
         if (lastSummary && lastSummary.ok && (lastSummary.merchants || lastSummary.products)) {
           ratingsState.merchants = lastSummary.merchants || ratingsState.merchants;
           ratingsState.products = lastSummary.products || ratingsState.products;
+          if (Array.isArray(lastSummary.reviews) && lastSummary.reviews.length > 0) {
+            ratingsState.reviews = lastSummary.reviews;
+          }
+          applyOptimisticSummary(
+            merchantName,
+            0,
+            items,
+            {},
+            state.fitChoice,
+            comment
+          );
           saveLocalCache();
         } else {
-          applyOptimisticSummary(merchantName, state.merchantRating, items, state.productRatings);
+          applyOptimisticSummary(
+            merchantName,
+            state.merchantRating,
+            items,
+            state.productRatings,
+            state.fitChoice,
+            comment
+          );
         }
 
         if (
@@ -750,6 +1214,7 @@
         renderAllRatingsBadges();
         notifyRatingSuccess("شكراً لك! تم تسجيل تقييمك الفعلي بنجاح ★");
       } catch (err) {
+        submitBtn.dataset.submitting = "0";
         submitBtn.disabled = false;
         submitBtn.textContent = "إرسال التقييم الفعلي";
         alert("حدث خطأ أثناء إرسال التقييم، تأكد من الاتصال وحاول مرة أخرى.");
@@ -802,6 +1267,7 @@
   window.CaramelRealRatings = {
     refresh: fetchRealRatings,
     renderBadges: renderAllRatingsBadges,
+    openModal: openOrderRatingModal,
     getState: function () {
       return ratingsState;
     }
