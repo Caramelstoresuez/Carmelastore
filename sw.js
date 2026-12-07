@@ -1,4 +1,4 @@
-const CACHE_NAME = "caramel-store-v20261207-03";
+const CACHE_NAME = "caramel-store-v20261205-02";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -10,7 +10,6 @@ const CORE_ASSETS = [
   "./03c-modals-navigation-push-sync.js",
   "./04-modals-merchant-init.js",
   "./05-smart-rotation-recommendations.js",
-  "./06-real-ratings.js",
   "./store-enhancements.js",
   "./caramel-analytics.js",
   "./manifest.json",
@@ -87,18 +86,8 @@ self.addEventListener("fetch", event => {
           await cachePutSafe(CACHE_NAME, event.request, networkResponse);
           return networkResponse;
         } catch (_) {
-          const cached =
-            (await caches.match(event.request, { ignoreSearch: true })) ||
-            (await caches.match("./index.html", { ignoreSearch: true })) ||
-            (await caches.match("./", { ignoreSearch: true }));
-          if (cached) return cached;
-          if (event.request.mode === "navigate" || (event.request.headers.get("accept") || "").includes("text/html")) {
-            return new Response(
-              "<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1.0'><title>متجر كارامل - وضع عدم الاتصال</title></head><body style='font-family:sans-serif;text-align:center;padding:40px;background:#110f0d;color:#fff;'><h2>أنت غير متصل بالإنترنت حالياً</h2><p>يرجى التحقق من الاتصال والمحاولة مرة أخرى.</p><button onclick='location.reload()' style='padding:10px 20px;border-radius:8px;border:0;cursor:pointer;font-weight:bold;'>إعادة المحاولة</button></body></html>",
-              { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
-            );
-          }
-          return new Response(JSON.stringify({ offline: true }), {
+          const cached = await caches.match(event.request) || await caches.match("./index.html");
+          return cached || new Response(JSON.stringify({ offline: true }), {
             status: 503,
             headers: { "Content-Type": "application/json; charset=utf-8" }
           });
