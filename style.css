@@ -152,8 +152,8 @@ body.dark-theme.merchant-storefront-mode {
 
 body {
     font-family: 'Cairo', sans-serif;
-    background: var(--caramel-bg, #000000);
-    color: var(--caramel-text, #faf7f2);
+    background: var(--caramel-bg, #f7f4ef);
+    color: var(--caramel-text, #191512);
     line-height: 1.55;
     padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
     transition: background-color 0.22s ease, color 0.22s ease;
@@ -978,7 +978,6 @@ body.dark-theme .product-card {
         var(--caramel-shadow);
 }
 .product-card:hover {
-    will-change: transform;
     transform: translateY(-4px);
     border-color: rgba(200, 150, 102, 0.45);
     box-shadow: 0 20px 36px -18px rgba(135, 85, 38, 0.28);
@@ -992,7 +991,8 @@ body.dark-theme .product-card:hover {
 body.merchant-storefront-mode .product-card {
     border-color: rgba(200, 150, 102, 0.32);
 }
-body.merchant-storefront-mode .product-card .product-merchant-row {
+body.merchant-storefront-mode .product-card .product-merchant-row,
+body.merchant-storefront-mode .product-card .card-json-badge {
     display: none;
 }
 
@@ -2401,6 +2401,9 @@ body.dark-theme .copy-order-summary-btn { color: var(--caramel-light); }
 }
 body.dark-theme .preview-chip { color: var(--caramel-light); }
 .preview-merchant-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     font-family: 'Cairo', sans-serif;
     font-size: 0.7rem;
     font-weight: 800;
@@ -3288,41 +3291,6 @@ body.dark-theme .merchant-store-badge { color: var(--caramel-light); }
 }
 
 /* ============================================================================
-   ACCESSIBILITY & REDUCED MOTION SAFEGUARDS
-   ============================================================================ */
-@media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-        scroll-behavior: auto !important;
-    }
-}
-
-@keyframes modalPopIn {
-    from {
-        opacity: 0;
-        transform: translateY(10px) scale(0.98);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
-}
-
-button:active:not(:disabled),
-.icon-circle-btn:active,
-.quick-tab-item:active,
-.price-chip-btn:active,
-.service-action-btn:active,
-.feed-pill-btn:active,
-.whatsapp-checkout-btn:active,
-.preview-add-btn:active,
-.preview-wa-btn:active,
-.option-confirm-btn:active {
-    transform: scale(0.96);
-}
-/* ============================================================================
    MERCHANT RATING BADGE (BANNER & PREVIEW MODAL)
    ============================================================================ */
 .merchant-rating-badge {
@@ -3357,11 +3325,6 @@ body.dark-theme .merchant-rating-badge .merchant-rating-star {
     font-weight: 700;
     opacity: 0.85;
 }
-.preview-merchant-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
 .preview-merchant-rating {
     display: inline-flex;
     align-items: center;
@@ -3373,4 +3336,40 @@ body.dark-theme .merchant-rating-badge .merchant-rating-star {
     font-size: 0.65rem;
     font-weight: 900;
     direction: ltr;
+}
+
+/* ============================================================================
+   ACCESSIBILITY & REDUCED MOTION SAFEGUARDS
+   ============================================================================ */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+@keyframes modalPopIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+button:not(.caramel-toast):active:not(:disabled),
+.icon-circle-btn:active,
+.quick-tab-item:active,
+.price-chip-btn:active,
+.service-action-btn:active,
+.feed-pill-btn:active,
+.whatsapp-checkout-btn:active,
+.preview-add-btn:active,
+.preview-wa-btn:active,
+.option-confirm-btn:active {
+    transform: scale(0.96);
 }
