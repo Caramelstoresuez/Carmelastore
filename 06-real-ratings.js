@@ -182,7 +182,6 @@
   }
 
   function renderAllRatingsBadges() {
-    // 1. كروت المنتجات في الشبكة
     document.querySelectorAll("[data-product-id]").forEach((el) => {
       const pid = String(el.getAttribute("data-product-id") || "").trim();
       if (!pid) return;
@@ -207,7 +206,6 @@
       slot.innerHTML = formatRatingBadgeHtml(info, "");
     });
 
-    // 2. بانر صفحة التاجر
     const merchantNameEl = document.getElementById("merchantBannerName");
     const merchantMetaEl = document.getElementById("merchantBannerCount");
     if (merchantNameEl && merchantMetaEl) {
@@ -226,7 +224,6 @@
       }
     }
 
-    // 3. نافذة معاينة المنتج
     const modalImg = document.getElementById("modalImagePreview");
     const previewPriceLine = document.querySelector("#imageModal .preview-price-line");
     if (modalImg && previewPriceLine) {
@@ -245,7 +242,6 @@
       }
     }
 
-    // 4. أزرار التقييم داخل تبويب الطلبات المستلمة
     injectOrderRatingButtons();
   }
 
@@ -378,7 +374,6 @@
       modal.classList.remove("active", "open", "show");
     };
 
-    // تفاعل نجوم التاجر
     modal.querySelectorAll("#crMerchantBox .cr-star-btn").forEach((btn) => {
       btn.onclick = function () {
         const v = Number(btn.getAttribute("data-val"));
@@ -389,7 +384,6 @@
       };
     });
 
-    // تفاعل نجوم المنتجات
     modal.querySelectorAll("[data-rate-pid]").forEach((box) => {
       const pid = box.getAttribute("data-rate-pid");
       box.querySelectorAll(".cr-star-btn").forEach((btn) => {
