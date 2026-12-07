@@ -8,54 +8,43 @@
     {
       "id": "shireen-simsima-tahini-170",
       "title": "طحينة بيور سمسمة Simsima 100% سمسم",
-      "desc": "طحينة بيور سمسمة Simsima 100% سمسم بطعم مميز وقوام كريمي مناسب مع العسل على الفطار ومع المشاوي. أسعار القطاعي: ربع 50 جنيه، نص 100 جنيه، كيلو 200 جنيه. وسعر الجملة يبدأ من 1700 جنيه والزيادة بالوحدة 170 جنيه.",
+      "desc": "طحينة بيور سمسمة Simsima 100% سمسم بطعم مميز وقوام كريمي مناسب مع العسل على الفطار ومع المشاوي. متوفرة بالربع (50 جنيه)، النص (100 جنيه)، الكيلو قطاعي (200 جنيه)، وجملة كيلو (170 جنيه وتزيد 170 جنيه لكل زيادة).",
       "price": 50,
       "category": "home",
       "categories": [
         "home"
       ],
       "merchant": "شيرين غريب",
-    {
-  "id": "shireen-simsima-tahini-170",
-  "title": "طحينة بيور سمسمة Simsima 100% سمسم",
-  "desc": "طحينة بيور سمسمة Simsima 100% سمسم بطعم مميز وقوام كريمي مناسب مع العسل على الفطار ومع المشاوي. متوفرة بالربع (50 جنيه)، النص (100 جنيه)، الكيلو قطاعي (200 جنيه)، وجملة كيلو (170 جنيه وتزيد 170 جنيه لكل زيادة).",
-  "price": 50,
-  "category": "home",
-  "categories": [
-    "home"
-  ],
-  "merchant": "شيرين غريب",
-  "img": "Shren/compressed_1795933555994.webp",
-  "images": [
-    "Shren/compressed_1795933555994.webp"
-  ],
-  "sizeLabel": "اختر الوزن / النوع:",
-  "sizes": [
-    {
-      "label": "ربع (50 جنيه)",
-      "price": 50
-    },
-    {
-      "label": "نص (100 جنيه)",
-      "price": 100
-    },
-    {
-      "label": "كيلو قطاعي (200 جنيه)",
-      "price": 200
-    },
-    {
-      "label": "جملة كيلو (170 جنيه — زيادة 170 جنيه)",
-      "price": 170,
-      "basePrice": 170,
-      "stepPrice": 170,
-      "stepUnit": 1,
-      "wholesale": true,
-      "unitPrice": 170,
-      "pricingMode": "base_plus_step"
-    }
-  ],
-  "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
-    }    
+      "img": "Shren/compressed_1795933555994.webp",
+      "images": [
+        "Shren/compressed_1795933555994.webp"
+      ],
+      "sizeLabel": "اختر الوزن / النوع:",
+      "sizes": [
+        {
+          "label": "ربع (50 جنيه)",
+          "price": 50
+        },
+        {
+          "label": "نص (100 جنيه)",
+          "price": 100
+        },
+        {
+          "label": "كيلو قطاعي (200 جنيه)",
+          "price": 200
+        },
+        {
+          "label": "جملة كيلو (170 جنيه — زيادة 170 جنيه)",
+          "price": 170,
+          "basePrice": 170,
+          "stepPrice": 170,
+          "stepUnit": 1,
+          "wholesale": true,
+          "unitPrice": 170,
+          "pricingMode": "base_plus_step"
+        }
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
     },
     {
       "id": "shireen-womens-black-leggings-130",
