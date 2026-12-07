@@ -1355,14 +1355,13 @@ function renderReceivedOrdersSection() {
     }
 
     container.innerHTML = orders.map(order => {
-        const orderIdStr = String(order.orderId);
         const items = Array.isArray(order.items) ? order.items : [];
         const totalPieces = items.reduce((s, it) => s + clampSafeQty(it.qty), 0);
         const totalAmount = items.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
         return `
-            <div class="order-card received caramel-cart-card" data-order-id="${escapeAttrSafe(orderIdStr)}">
+            <div class="order-card received caramel-cart-card">
                 <div class="order-card-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-                    <strong>طلب #${escapeHtmlText(orderIdStr)}</strong>
+                    <strong>طلب #${escapeHtmlText(order.orderId)}</strong>
                     <span class="caramel-sync-pill synced">${UI_ICONS.checkCircle} مستلم (${escapeHtmlText(order.receivedAtText || order.createdAtText || "مكتمل")})</span>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;">
@@ -1372,10 +1371,6 @@ function renderReceivedOrdersSection() {
             </div>
         `;
     }).join("");
-
-    if (typeof window.CaramelRealRatings?.injectOrderButtons === "function") {
-        window.CaramelRealRatings.injectOrderButtons();
-    }
 }
 
 function addToCart(product, clickedBtnId = null, sourceBtnEl = null, qtyToAdd = 1, selectedSize = "", selectedColor = "", note = "", customImg = "") {
