@@ -1226,73 +1226,85 @@ body.dark-theme .product-price { color: var(--caramel-light); }
     margin-top: 2px;
 }
 
-/* شارات التقييم على كروت المنتجات وبنر التاجر والمودال */
+/* شارات التقييم المبسطة (★ 4.90 +1000) على الكروت وبنر التاجر والمودال */
 .caramel-card-rating-slot {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 5px;
-    margin-top: 4px;
-    margin-bottom: 2px;
+    margin-top: 3px;
+    margin-bottom: 1px;
+    min-height: 20px;
 }
 .caramel-real-rating-pill {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    padding: 2px 9px;
-    border-radius: var(--pill-radius-full, 999px);
-    background: var(--accent-tint, rgba(184, 129, 74, 0.12));
-    border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.28));
-    color: var(--accent-deep, #875526);
+    padding: 1px 0;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: var(--caramel-text, #191512);
     font-family: 'Cairo', sans-serif;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 800;
-    line-height: 1.35;
+    line-height: 1.25;
     white-space: nowrap;
 }
-body.dark-theme .caramel-real-rating-pill {
-    color: var(--caramel-light, #e8c39b);
-    background: rgba(212, 161, 110, 0.14);
-    border-color: rgba(212, 161, 110, 0.32);
+.caramel-real-rating-pill::before {
+    content: "★";
+    color: #f59e0b;
+    font-size: 0.85rem;
+    line-height: 1;
 }
 .caramel-real-rating-pill small {
-    font-size: 0.64rem;
+    color: var(--text-muted, #5e554c);
+    font-size: 0.68rem;
     font-weight: 700;
-    opacity: 0.88;
+    opacity: 1;
 }
 .caramel-real-rating-pill.is-unrated {
-    background: var(--surface-soft, #f2ede5);
-    border-color: var(--caramel-border, rgba(25, 21, 18, 0.08));
     color: var(--text-muted, #5e554c);
+    font-size: 0.7rem;
     font-weight: 700;
 }
-body.dark-theme .caramel-real-rating-pill.is-unrated {
-    background: var(--surface-soft, #231f1b);
-    color: var(--text-muted, #b5a99c);
+.caramel-real-rating-pill.is-unrated::before {
+    content: "☆";
+    color: var(--text-muted, #5e554c);
+    font-size: 0.8rem;
 }
 #merchantBannerRatingSlot {
     display: inline-flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 6px;
     margin-top: 6px;
 }
 #merchantBannerRatingSlot .caramel-real-rating-pill {
-    padding: 4px 11px;
-    font-size: 0.74rem;
-    font-weight: 900;
-    box-shadow: 0 4px 12px -6px var(--accent-glow, rgba(184, 129, 74, 0.25));
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-soft) !important;
+    border: 1px solid var(--caramel-border) !important;
+    font-size: 0.76rem;
 }
 #previewModalRatingSlot {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
+    justify-content: space-between;
+    gap: 8px;
     margin: 4px 0 8px;
+    padding: 6px 0;
+    border-top: 1px dashed var(--caramel-border);
+    border-bottom: 1px dashed var(--caramel-border);
 }
 #previewModalRatingSlot .caramel-real-rating-pill {
-    padding: 3px 10px;
-    font-size: 0.72rem;
+    font-size: 0.82rem;
+    font-weight: 900;
+}
+#previewModalRatingSlot .caramel-real-rating-pill::after {
+    content: "‹";
+    margin-right: 4px;
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    font-weight: 700;
 }
 .caramel-preview-rate-btn {
     width: 100%;
