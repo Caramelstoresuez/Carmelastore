@@ -23,6 +23,7 @@ const ORDER_RATE_LIMIT_KEY = "caramel_last_order_ts_v1";
 const ORDER_COOLDOWN_MS = 8000;
 const MAX_ITEM_QTY = 99;
 const MAX_NOTE_LENGTH = 200;
+const PRODUCT_RATINGS_STORAGE_KEY = "caramel_product_ratings_v1";
 
 let cart = [];
 let activeOrders = [];
@@ -49,7 +50,8 @@ const UI_ICONS = {
     packageCheck: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 16l2 2 4-4"></path><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"></path><path d="M3.27 6.96 12 12.01l8.73-5.05"></path><path d="M12 22.08V12"></path></svg>`,
     cancelOrder: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="15" y1="9" x2="9" y2="15"></line><line x1="9" y1="9" x2="15" y2="15"></line></svg>`,
     user: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>`,
-    phone: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>`
+    phone: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>`,
+    star: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`
 };
 
 function renderCartAddButtonContent(isAdded = false) {
@@ -277,6 +279,16 @@ function injectModernCartStyles() {
             background: rgba(16, 185, 129, 0.15);
             color: #059669;
         }
+        .caramel-action-pill-btn.rate-btn {
+            border-color: rgba(245, 158, 11, 0.45);
+            background: rgba(245, 158, 11, 0.14);
+            color: #d97706;
+        }
+        .caramel-action-pill-btn.rate-btn.is-rated {
+            border-color: rgba(16, 185, 129, 0.42);
+            background: rgba(16, 185, 129, 0.14);
+            color: #059669;
+        }
         .caramel-action-pill-btn.cancel-order-btn {
             border-color: rgba(239, 68, 68, 0.42);
             background: rgba(239, 68, 68, 0.13);
@@ -284,6 +296,33 @@ function injectModernCartStyles() {
         }
         .caramel-action-pill-btn.cancel-order-btn:hover {
             background: rgba(239, 68, 68, 0.22);
+        }
+        .caramel-post-receive-stars {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .caramel-post-receive-star-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #94a3b8;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+            transition: transform 0.14s ease, background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+        }
+        .caramel-post-receive-star-btn:hover {
+            transform: translateY(-1px);
+            border-color: #f59e0b;
+            color: #f59e0b;
+        }
+        .caramel-post-receive-star-btn.active {
+            background: rgba(245, 158, 11, 0.16);
+            border-color: #f59e0b;
+            color: #f59e0b;
         }
         .caramel-spin {
             animation: caramelSpinAnim 1s linear infinite;
@@ -868,6 +907,257 @@ function saveReceivedOrders() {
     syncOrdersBadgesCount();
 }
 
+/* ============================================================================
+   POST-RECEIPT PRODUCT RATING FLOW
+   ============================================================================ */
+function readStoredProductRatings() {
+    try {
+        const raw = localStorage.getItem(PRODUCT_RATINGS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (_) {
+        return {};
+    }
+}
+
+function persistProductRatingScore(productId, stars) {
+    const idKey = String(productId ?? "").trim();
+    const score = Math.min(5, Math.max(1, Math.round(Number(stars) || 0)));
+    if (!idKey || !score) return null;
+
+    const allRatings = readStoredProductRatings();
+    const prev = allRatings[idKey] && typeof allRatings[idKey] === "object"
+        ? allRatings[idKey]
+        : { count: 0, sum: 0, avg: 0, lastScore: 0 };
+
+    const nextCount = (Number(prev.count) || 0) + 1;
+    const nextSum = (Number(prev.sum) || 0) + score;
+    const nextAvg = Number((nextSum / nextCount).toFixed(2));
+
+    const entry = {
+        count: nextCount,
+        sum: nextSum,
+        avg: nextAvg,
+        lastScore: score,
+        updatedAt: Date.now()
+    };
+    allRatings[idKey] = entry;
+
+    try {
+        localStorage.setItem(PRODUCT_RATINGS_STORAGE_KEY, JSON.stringify(allRatings));
+    } catch (_) {}
+
+    const prods = readGlobalState("PRODUCTS", []);
+    if (Array.isArray(prods)) {
+        const prod = prods.find(p => p && String(p.id) === idKey);
+        if (prod) {
+            prod.rating = nextAvg;
+            prod.ratingAvg = nextAvg;
+            prod.ratingCount = nextCount;
+            prod.reviewsCount = nextCount;
+        }
+    }
+
+    try {
+        window.dispatchEvent(new CustomEvent("caramel:productRated", {
+            detail: { productId: idKey, score, rating: nextAvg, ratingCount: nextCount, entry }
+        }));
+    } catch (_) {}
+
+    if (typeof renderProducts === "function" && !isModalOrDrawerBlockingRender() && !isUserActivelyScrolling()) {
+        try {
+            renderProducts(readGlobalState("currentCategory", "all"), { preserveScroll: true });
+        } catch (_) {}
+    }
+
+    return entry;
+}
+
+function markOrderAsRatedInStorage(orderId, ratedProductIds = []) {
+    const key = String(orderId || "");
+    if (!key) return;
+
+    const currentReceived = [...getSyncedReceivedOrders()];
+    const target = currentReceived.find(o => String(o.orderId) === key);
+    if (!target) return;
+
+    const existingRated = Array.isArray(target.ratedProductIds) ? target.ratedProductIds.map(String) : [];
+    const mergedRated = Array.from(new Set([...existingRated, ...ratedProductIds.map(String).filter(Boolean)]));
+    const orderItems = Array.isArray(target.items) ? target.items : [];
+    const allOrderProdIds = Array.from(new Set(orderItems.map(it => String(it?.id ?? "")).filter(Boolean)));
+    const isFullyRated = allOrderProdIds.length > 0 && allOrderProdIds.every(id => mergedRated.includes(id));
+
+    target.ratedProductIds = mergedRated;
+    target.isRated = isFullyRated;
+    target.ratedAtText = new Date().toLocaleString("ar-EG", {
+        hour: "2-digit",
+        minute: "2-digit",
+        day: "numeric",
+        month: "short"
+    });
+
+    setSyncedReceivedOrders(currentReceived);
+    saveReceivedOrders();
+    renderReceivedOrdersSection();
+}
+
+function tryOpenExternalOrderRatingModal(order) {
+    const candidateFns = [
+        "openOrderRatingModal",
+        "openRatingModalForOrder",
+        "openProductRatingModal",
+        "caramelOpenRatingModal"
+    ];
+    for (const fnName of candidateFns) {
+        if (typeof window !== "undefined" && typeof window[fnName] === "function") {
+            try {
+                const handled = window[fnName](order);
+                if (handled !== false) return true;
+            } catch (_) {}
+        }
+    }
+    return false;
+}
+
+function openPostReceiptRatingModal(orderId) {
+    const key = String(orderId || "");
+    if (!key) return;
+
+    const order = getSyncedReceivedOrders().find(o => String(o.orderId) === key)
+        || getSyncedActiveOrders().find(o => String(o.orderId) === key);
+    if (!order) {
+        showSafeToast("تعذر العثور على بيانات الطلب للتقييم");
+        return;
+    }
+
+    if (tryOpenExternalOrderRatingModal(order)) {
+        return;
+    }
+
+    if (typeof document === "undefined" || !document.body) return;
+
+    const existing = document.getElementById("caramelPostReceiptRatingModal");
+    if (existing) existing.remove();
+
+    const rawItems = Array.isArray(order.items) && order.items.length
+        ? order.items
+        : [{ id: `order_${key}`, title: `منتجات الطلب #${key}`, img: "" }];
+
+    const uniqueProductsMap = new Map();
+    rawItems.forEach((it, idx) => {
+        const prodId = String(it?.id ?? `item_${idx}`);
+        if (!uniqueProductsMap.has(prodId)) {
+            uniqueProductsMap.set(prodId, {
+                id: prodId,
+                title: sanitizePlainText(it?.title || "منتج", 140),
+                img: sanitizeImageSrcSafe(
+                    typeof normalizeProductImageUrl === "function"
+                        ? normalizeProductImageUrl(it?.img || "")
+                        : (it?.img || "")
+                )
+            });
+        }
+    });
+
+    const productsToRate = Array.from(uniqueProductsMap.values());
+    const selectedScores = {};
+    const storedRatings = readStoredProductRatings();
+    productsToRate.forEach((p) => {
+        selectedScores[p.id] = Number(storedRatings[p.id]?.lastScore) || 5;
+    });
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "caramelPostReceiptRatingModal";
+    backdrop.style.cssText = `
+        position: fixed; inset: 0; z-index: 99999;
+        background: rgba(15, 23, 42, 0.62); backdrop-filter: blur(4px);
+        display: flex; align-items: center; justify-content: center; padding: 16px;
+    `;
+
+    const itemsRowsHtml = productsToRate.map((prod) => {
+        const currentScore = selectedScores[prod.id] || 5;
+        const starsHtml = [1, 2, 3, 4, 5].map((starNum) => {
+            const activeClass = starNum <= currentScore ? "active" : "";
+            return `<button type="button" class="caramel-post-receive-star-btn ${activeClass}" data-rate-prod="${escapeAttrSafe(prod.id)}" data-rate-star="${starNum}" aria-label="${starNum} نجوم">★</button>`;
+        }).join("");
+
+        return `
+            <div style="padding:10px 12px;border-radius:14px;border:1px solid #e2e8f0;background:#f8fafc;margin-bottom:10px;">
+                <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+                    ${prod.img ? `<img src="${escapeAttrSafe(prod.img)}" alt="${escapeAttrSafe(prod.title)}" style="width:46px;height:46px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1px solid #e2e8f0;">` : ""}
+                    <div style="font-size:13px;font-weight:800;color:#0f172a;line-height:1.4;">${escapeHtmlText(prod.title)}</div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <div class="caramel-post-receive-stars" data-stars-group="${escapeAttrSafe(prod.id)}">${starsHtml}</div>
+                    <span id="caramelRateLabel_${escapeAttrSafe(prod.id)}" style="font-size:12px;font-weight:800;color:#d97706;">${currentScore} من 5 نجوم</span>
+                </div>
+            </div>
+        `;
+    }).join("");
+
+    backdrop.innerHTML = `
+        <div style="width:100%;max-width:410px;max-height:86vh;overflow-y:auto;background:#ffffff;color:#0f172a;border-radius:20px;padding:18px;box-shadow:0 24px 54px rgba(0,0,0,.28);direction:rtl;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
+                <div style="font-size:15.5px;font-weight:900;color:#0f172a;">تقييم المنتج بعد الاستلام</div>
+                <button type="button" id="caramelRateCloseBtn" style="width:30px;height:30px;border-radius:9px;border:1px solid #e2e8f0;background:#f8fafc;color:#334155;font-weight:800;cursor:pointer;">✕</button>
+            </div>
+            <div style="font-size:12px;color:#64748b;margin-bottom:12px;">تم تأكيد استلام الطلب <strong>#${escapeHtmlText(key)}</strong> — قيّم تجربتك مع المنتج:</div>
+            <div>${itemsRowsHtml}</div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+                <button type="button" id="caramelRateSkipBtn" style="padding:9px 14px;border-radius:11px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-weight:700;font-size:12.5px;cursor:pointer;">لاحقاً</button>
+                <button type="button" id="caramelRateSubmitBtn" style="flex:1;padding:9px 16px;border-radius:11px;border:none;background:linear-gradient(135deg,#e5be96,#b8814a);color:#14100d;font-weight:900;font-size:13px;cursor:pointer;">إرسال التقييم ✓</button>
+            </div>
+        </div>
+    `;
+
+    document.body.appendChild(backdrop);
+
+    const closeModal = () => {
+        if (backdrop && backdrop.parentNode) backdrop.parentNode.removeChild(backdrop);
+    };
+
+    const updateStarVisualsForProduct = (prodId, score) => {
+        selectedScores[prodId] = score;
+        const group = backdrop.querySelector(`[data-stars-group="${CSS.escape(prodId)}"]`);
+        if (group) {
+            group.querySelectorAll(".caramel-post-receive-star-btn").forEach((btn) => {
+                const btnStar = Number(btn.getAttribute("data-rate-star") || 0);
+                btn.classList.toggle("active", btnStar <= score);
+            });
+        }
+        const lbl = document.getElementById(`caramelRateLabel_${prodId}`);
+        if (lbl) lbl.textContent = `${score} من 5 نجوم`;
+    };
+
+    backdrop.querySelectorAll(".caramel-post-receive-star-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const prodId = String(btn.getAttribute("data-rate-prod") || "");
+            const starVal = Number(btn.getAttribute("data-rate-star") || 5);
+            if (prodId && starVal >= 1 && starVal <= 5) {
+                updateStarVisualsForProduct(prodId, starVal);
+            }
+        });
+    });
+
+    document.getElementById("caramelRateCloseBtn")?.addEventListener("click", closeModal);
+    document.getElementById("caramelRateSkipBtn")?.addEventListener("click", closeModal);
+    backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeModal();
+    });
+
+    document.getElementById("caramelRateSubmitBtn")?.addEventListener("click", () => {
+        const ratedIds = [];
+        productsToRate.forEach((prod) => {
+            const chosen = selectedScores[prod.id] || 5;
+            persistProductRatingScore(prod.id, chosen);
+            ratedIds.push(prod.id);
+        });
+        markOrderAsRatedInStorage(key, ratedIds);
+        closeModal();
+        showSafeToast("شكراً لك! تم حفظ تقييمك بنجاح ★");
+    });
+}
+
 injectModernCartStyles();
 setSyncedCart(loadCartFromStorage());
 setSyncedActiveOrders(loadActiveOrdersFromStorage());
@@ -1086,7 +1376,11 @@ function markOrderAsReceived(orderId) {
     renderActiveOrdersSection();
     renderReceivedOrdersSection();
     switchCartOrdersTab("received");
-    showSafeToast(`تم نقل الطلب ${key} إلى المستلمة ✓`);
+    showSafeToast(`تم نقل الطلب ${key} إلى المستلمة — قيّم منتجك الآن ★`);
+
+    setTimeout(() => {
+        openPostReceiptRatingModal(key);
+    }, 180);
 }
 
 function executeCancelActiveOrder(orderId, cancelReason = "") {
@@ -1355,18 +1649,27 @@ function renderReceivedOrdersSection() {
     }
 
     container.innerHTML = orders.map(order => {
+        const orderIdStr = String(order.orderId);
         const items = Array.isArray(order.items) ? order.items : [];
         const totalPieces = items.reduce((s, it) => s + clampSafeQty(it.qty), 0);
         const totalAmount = items.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
+        const isRated = Boolean(order.isRated);
+
         return `
             <div class="order-card received caramel-cart-card">
                 <div class="order-card-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-                    <strong>طلب #${escapeHtmlText(order.orderId)}</strong>
+                    <strong>طلب #${escapeHtmlText(orderIdStr)}</strong>
                     <span class="caramel-sync-pill synced">${UI_ICONS.checkCircle} مستلم (${escapeHtmlText(order.receivedAtText || order.createdAtText || "مكتمل")})</span>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;">
                     <span>${totalPieces} قطعة</span>
                     <strong>${fmtPrice(totalAmount)} جنيه</strong>
+                </div>
+                <div class="caramel-order-actions-bar">
+                    <button type="button" class="caramel-action-pill-btn rate-btn ${isRated ? "is-rated" : ""}" onclick="openPostReceiptRatingModal('${escapeAttrSafe(orderIdStr)}')">
+                        ${UI_ICONS.star}
+                        <span>${isRated ? "تم التقييم — تعديل التقييم" : "تقييم المنتج"}</span>
+                    </button>
                 </div>
             </div>
         `;
