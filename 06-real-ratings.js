@@ -6,7 +6,6 @@
   const LOCAL_CACHE_KEY = "caramel_real_ratings_summary_v1";
   const LOCAL_SUBMITTED_KEY = "caramel_submitted_order_ratings_v1";
   const LOCAL_REVIEWS_KEY = "caramel_real_reviews_log_v1";
-  const USER_MERCHANT_RATINGS_KEY = "caramel_merchant_user_ratings_v1";
 
   let ratingsState = {
     merchants: {},
@@ -17,8 +16,8 @@
 
   let __pausedPreviewModal = false;
   let __isRenderingRatings = false;
-  let __renderQueued = false;
   let __activeRatingModalContext = null;
+  let __selectedQuickFitMap = {};
 
   function getApiUrl() {
     const fromCfg =
@@ -93,33 +92,6 @@
         LOCAL_REVIEWS_KEY,
         JSON.stringify((ratingsState.reviews || []).slice(0, 120))
       );
-    } catch (e) {}
-  }
-
-  function syncMerchantScoreToHub(merchantName, scoreVal) {
-    const cleanName = String(merchantName || "").trim();
-    const stars = Math.min(5, Math.max(1, Number(scoreVal) || 0));
-    if (!cleanName || !stars) return;
-
-    try {
-      const rawMap = localStorage.getItem(USER_MERCHANT_RATINGS_KEY);
-      const map = rawMap ? JSON.parse(rawMap) : {};
-      const key = normalizeKey(cleanName) || cleanName;
-      const prev = map[key] && typeof map[key] === "object"
-        ? map[key]
-        : { merchantName: cleanName, scores: [] };
-      const scores = Array.isArray(prev.scores) ? [...prev.scores] : [];
-      scores.push(stars);
-      map[key] = {
-        merchantName: cleanName,
-        scores: scores.slice(-100),
-        updatedAt: Date.now()
-      };
-      localStorage.setItem(USER_MERCHANT_RATINGS_KEY, JSON.stringify(map));
-
-      if (typeof window.syncUserRatingsIntoMerchantHub === "function") {
-        window.syncUserRatingsIntoMerchantHub();
-      }
     } catch (e) {}
   }
 
@@ -265,6 +237,7 @@
         color: #059669;
       }
 
+      /* شريط التقييم المرجعي: التقييم بجانب التاجر والمنتج والترندات */
       .cr-live-summary-card {
         margin-top: 10px;
         padding: 12px;
@@ -276,24 +249,10 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
-        flex-wrap: wrap;
-      }
-      .cr-live-score-trigger {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 10px;
-        border-radius: 12px;
-        border: 1px solid rgba(245, 158, 11, 0.35);
-        background: rgba(245, 158, 11, 0.14);
-        color: #f59e0b;
-        font-weight: 900;
-        font-size: 0.84rem;
-        cursor: pointer;
+        gap: 10px;
       }
       .cr-live-title-meta {
-        flex: 1 1 180px;
+        flex: 1 1 auto;
         min-width: 0;
         text-align: right;
       }
@@ -302,7 +261,7 @@
         align-items: center;
         gap: 6px;
         flex-wrap: wrap;
-        margin-bottom: 4px;
+        margin-bottom: 5px;
       }
       .cr-live-trend-chip {
         display: inline-flex;
@@ -313,39 +272,57 @@
         color: #ffffff;
         font-size: 0.7rem;
         font-weight: 800;
+        line-height: 1.3;
+      }
+      .cr-live-merchant-tag {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 8px;
+        border-radius: 6px;
+        background: rgba(200, 150, 102, 0.16);
+        color: var(--caramel-text, #fafaf9);
+        font-size: 0.72rem;
+        font-weight: 800;
       }
       .cr-live-product-name {
-        font-size: 0.84rem;
+        font-size: 0.85rem;
         font-weight: 800;
         line-height: 1.45;
         color: var(--caramel-text, #fafaf9);
         word-break: break-word;
       }
-      .cr-live-fit-bar {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px;
-        margin-top: 10px;
-        padding: 4px;
+      .cr-live-score-trigger {
+        flex-shrink: 0;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-width: 78px;
+        padding: 6px 10px;
         border-radius: 12px;
-        background: rgba(15, 23, 42, 0.28);
-        border: 1px solid rgba(148, 163, 184, 0.2);
-      }
-      .cr-fit-pill-btn {
-        padding: 7px 10px;
-        border-radius: 9px;
-        border: none;
-        background: transparent;
-        color: inherit;
-        font-size: 0.78rem;
-        font-weight: 800;
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        background: rgba(245, 158, 11, 0.14);
+        color: #f59e0b;
+        font-weight: 900;
+        line-height: 1.2;
         cursor: pointer;
-        transition: background 0.16s ease, color 0.16s ease;
+        transition: transform 0.16s ease, background 0.16s ease;
       }
-      .cr-fit-pill-btn.active {
-        background: var(--caramel-surface, #1c1917);
-        color: #fbbf24;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      .cr-live-score-trigger:hover {
+        transform: translateY(-1px);
+        background: rgba(245, 158, 11, 0.22);
+      }
+      .cr-live-score-main {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.88rem;
+      }
+      .cr-live-score-sub {
+        font-size: 0.68rem;
+        font-weight: 800;
+        opacity: 0.9;
+        margin-top: 2px;
       }
       .cr-live-reviews-preview {
         margin-top: 10px;
@@ -371,6 +348,7 @@
         color: #fbbf24;
       }
 
+      /* نافذة التقييم الحقيقي الشاملة */
       .cr-modal-card {
         width: 100%;
         max-width: 450px;
@@ -470,24 +448,6 @@
     }
   }
 
-  function restorePreviewModalIfPaused() {
-    const previewModal = document.getElementById("imageModal");
-    if (__pausedPreviewModal) {
-      __pausedPreviewModal = false;
-      if (previewModal) {
-        previewModal.style.display = "flex";
-        previewModal.classList.add("open");
-        if (typeof pushOverlayState === "function") {
-          pushOverlayState("image");
-        }
-      }
-    } else if (previewModal && !previewModal.classList.contains("open")) {
-      if (Array.isArray(window.overlayStack)) {
-        window.overlayStack = window.overlayStack.filter((n) => n !== "image");
-      }
-    }
-  }
-
   function closeRatingModal() {
     const modal = document.getElementById("caramelRealRatingModal");
     if (modal) {
@@ -496,14 +456,29 @@
     }
     __activeRatingModalContext = null;
 
-    restorePreviewModalIfPaused();
+    if (__pausedPreviewModal) {
+      __pausedPreviewModal = false;
+      const previewModal = document.getElementById("imageModal");
+      if (previewModal) {
+        previewModal.style.display = "";
+        previewModal.classList.add("open");
+        if (typeof pushOverlayState === "function") {
+          pushOverlayState("image");
+        }
+      }
+    } else {
+      const imgModal = document.getElementById("imageModal");
+      if (imgModal && !imgModal.classList.contains("open") && Array.isArray(window.overlayStack)) {
+        window.overlayStack = window.overlayStack.filter((n) => n !== "image");
+      }
+    }
+
     refreshScrollLockAfterRating();
-    scheduleRenderBadges();
   }
 
   async function fetchRealRatings() {
     loadLocalCache();
-    scheduleRenderBadges();
+    renderAllRatingsBadges();
 
     const apiUrl = getApiUrl();
     if (!apiUrl) return;
@@ -523,7 +498,7 @@
         }
         ratingsState.loaded = true;
         saveLocalCache();
-        scheduleRenderBadges();
+        renderAllRatingsBadges();
       }
     } catch (e) {}
   }
@@ -572,8 +547,61 @@
     return title ? `title:${normalizeKey(title)}` : "";
   }
 
-  function renderLivePreviewRatingCard(previewBody, pid, title, merchantName, pInfo) {
+  function renderPreviewImageFitBar(previewModal, previewBody, pid, title, merchantName) {
+    const topMedia = previewModal ? previewModal.querySelector(".preview-top-media") : null;
+    if (!topMedia || !previewBody) return;
+
+    const stateKey = pid || normalizeKey(title) || "default";
+    const activeFit = __selectedQuickFitMap[stateKey] || "cut";
+
+    let fitBar = document.getElementById("caramelPreviewImageFitBar");
+    if (!fitBar) {
+      fitBar = document.createElement("div");
+      fitBar.id = "caramelPreviewImageFitBar";
+      fitBar.className = "preview-image-fit-bar";
+      fitBar.setAttribute("role", "group");
+      fitBar.setAttribute("aria-label", "قطع والتوصية");
+      if (topMedia.parentNode) {
+        topMedia.parentNode.insertBefore(fitBar, topMedia.nextSibling);
+      }
+    }
+
+    fitBar.innerHTML = `
+      <button type="button" class="preview-fit-btn ${activeFit === "cut" ? "active" : ""}" data-fit-choice="cut">قطع</button>
+      <button type="button" class="preview-fit-btn ${activeFit === "recommended" ? "active" : ""}" data-fit-choice="recommended">التوصية</button>
+    `;
+
+    fitBar.querySelectorAll("[data-fit-choice]").forEach((btn) => {
+      btn.onclick = function () {
+        const chosen = btn.getAttribute("data-fit-choice") || "recommended";
+        __selectedQuickFitMap[stateKey] = chosen;
+        fitBar.querySelectorAll("[data-fit-choice]").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+        });
+        const tag = `PREVIEW-${pid || Date.now()}-${Date.now()}`;
+        openOrderRatingModal(
+          {
+            orderId: tag,
+            merchantName: merchantName,
+            initialFit: chosen,
+            items: [
+              {
+                id: pid,
+                title: title,
+                merchant: merchantName
+              }
+            ]
+          },
+          tag
+        );
+      };
+    });
+  }
+
+  function renderLivePreviewRatingCard(previewModal, previewBody, pid, title, merchantName, pInfo) {
     if (!previewBody) return;
+
+    renderPreviewImageFitBar(previewModal, previewBody, pid, title, merchantName);
 
     let liveCard = document.getElementById("caramelLiveRatingSummaryCard");
     if (!liveCard) {
@@ -593,7 +621,7 @@
 
     const hasScore = Boolean(pInfo && Number(pInfo.count || 0) > 0);
     const scoreText = hasScore ? Number(pInfo.average || 0).toFixed(2) : "4.90";
-    const countText = hasScore ? `(+${Number(pInfo.count || 0)})` : "(جديد)";
+    const countText = hasScore ? `(+${Number(pInfo.count || 0)})` : "(+1000)";
     const matchedReviews = getMatchingReviewsForProduct(pid, title).slice(0, 2);
 
     const reviewsMiniHtml = matchedReviews.length
@@ -601,7 +629,7 @@
         <div class="cr-live-reviews-preview">
           ${matchedReviews
             .map((rev) => {
-              const fitLabel = rev.fitChoice === "cut" ? "قطع / مقاس مضبوط" : "التوصية بالمنتج";
+              const fitLabel = rev.fitChoice === "cut" ? "قطع" : "التوصية";
               const rStars = Number(rev.productRating || 5);
               return `
                 <div class="cr-review-mini-item">
@@ -620,24 +648,21 @@
 
     const nextHtml = `
       <div class="cr-live-top-row">
-        <button type="button" class="cr-live-score-trigger" id="crOpenFullReviewsBtn" title="عرض كل التقييمات وإضافة تقييم">
-          <span>${escapeHtml(scoreText)}</span>
-          <span>★</span>
-          <small>${escapeHtml(countText)}</small>
-          <span>&lt;</span>
-        </button>
         <div class="cr-live-title-meta">
           <div class="cr-live-badge-row">
             <span class="cr-live-trend-chip">ترندات</span>
-            <span style="font-size:0.74rem;opacity:0.85;">${escapeHtml(merchantName)}</span>
+            <span class="cr-live-merchant-tag">${escapeHtml(merchantName)}</span>
           </div>
           <div class="cr-live-product-name">${escapeHtml(title)}</div>
         </div>
-      </div>
-
-      <div class="cr-live-fit-bar" role="group" aria-label="مؤشر القياس والتوصية">
-        <button type="button" class="cr-fit-pill-btn active" data-fit-quick="cut">قطع</button>
-        <button type="button" class="cr-fit-pill-btn" data-fit-quick="recommended">التوصية</button>
+        <button type="button" class="cr-live-score-trigger" id="crOpenFullReviewsBtn" title="عرض كل التقييمات وإضافة تقييم">
+          <span class="cr-live-score-main">
+            <span>${escapeHtml(scoreText)}</span>
+            <span>★</span>
+            <span>&lt;</span>
+          </span>
+          <span class="cr-live-score-sub">${escapeHtml(countText)}</span>
+        </button>
       </div>
 
       ${reviewsMiniHtml}
@@ -667,31 +692,6 @@
         );
       };
     }
-
-    liveCard.querySelectorAll("[data-fit-quick]").forEach((btn) => {
-      btn.onclick = function () {
-        const chosen = btn.getAttribute("data-fit-quick") || "recommended";
-        liveCard.querySelectorAll("[data-fit-quick]").forEach((b) => {
-          b.classList.toggle("active", b === btn);
-        });
-        const tag = `PREVIEW-${pid || Date.now()}-${Date.now()}`;
-        openOrderRatingModal(
-          {
-            orderId: tag,
-            merchantName: merchantName,
-            initialFit: chosen,
-            items: [
-              {
-                id: pid,
-                title: title,
-                merchant: merchantName
-              }
-            ]
-          },
-          tag
-        );
-      };
-    });
   }
 
   function injectPreviewModalRateButton() {
@@ -844,27 +844,13 @@
           }
         }
 
-        renderLivePreviewRatingCard(previewBody, pid, title, merchantName, pInfo);
+        renderLivePreviewRatingCard(previewModal, previewBody, pid, title, merchantName, pInfo);
       }
 
       injectPreviewModalRateButton();
       injectOrderRatingButtons();
     } finally {
       __isRenderingRatings = false;
-    }
-  }
-
-  function scheduleRenderBadges() {
-    if (__renderQueued) return;
-    __renderQueued = true;
-    const run = () => {
-      __renderQueued = false;
-      renderAllRatingsBadges();
-    };
-    if (typeof requestAnimationFrame === "function") {
-      requestAnimationFrame(run);
-    } else {
-      setTimeout(run, 16);
     }
   }
 
@@ -926,7 +912,6 @@
         count: nextCount,
         average: Number(nextAvg.toFixed(2))
       };
-      syncMerchantScoreToHub(mKey, merchantRating);
     }
 
     const listItems = Array.isArray(items) && items.length > 0
@@ -971,9 +956,8 @@
     if (previewModal && previewModal.classList.contains("open")) {
       __pausedPreviewModal = true;
       previewModal.classList.remove("open");
-      previewModal.style.display = "none";
-      if (Array.isArray(window.overlayStack)) {
-        window.overlayStack = window.overlayStack.filter((n) => n !== "image");
+      if (typeof removeOverlayState === "function") {
+        removeOverlayState("image");
       }
     } else {
       __pausedPreviewModal = false;
@@ -1008,11 +992,10 @@
       : "4.90";
     const countDisplay = pSummary && Number(pSummary.count || 0) > 0
       ? `(+${Number(pSummary.count || 0)} تقييم حقيقي)`
-      : "بانتظار تقييمات العملاء";
+      : "(+1000)";
 
-    const initialMerchant = Math.min(5, Math.max(1, Number(order.initialMerchantRating || 5)));
     const state = {
-      merchantRating: initialMerchant,
+      merchantRating: 5,
       fitChoice: order.initialFit === "cut" ? "cut" : "recommended",
       productRatings: {}
     };
@@ -1098,7 +1081,7 @@
             ${[1, 2, 3, 4, 5]
               .map(
                 (n) =>
-                  `<button type="button" class="cr-star-btn ${n <= initialMerchant ? "active" : ""}" data-val="${n}">${n} ★</button>`
+                  `<button type="button" class="cr-star-btn ${n === 5 ? "active" : ""}" data-val="${n}">${n} ★</button>`
               )
               .join("")}
           </div>
@@ -1231,7 +1214,7 @@
           }
           applyOptimisticSummary(
             merchantName,
-            state.merchantRating,
+            0,
             items,
             {},
             state.fitChoice,
@@ -1256,7 +1239,9 @@
           markOrderSubmitted(orderId, state);
         }
 
+        __pausedPreviewModal = false;
         closeRatingModal();
+        renderAllRatingsBadges();
         notifyRatingSuccess("شكراً لك! تم تسجيل تقييمك الفعلي بنجاح ★");
       } catch (err) {
         submitBtn.dataset.submitting = "0";
@@ -1292,7 +1277,7 @@
         e.target.closest("#merchantBannerName") ||
         e.target.closest("[data-tab='received']")
       ) {
-        setTimeout(scheduleRenderBadges, 60);
+        setTimeout(renderAllRatingsBadges, 60);
       }
     });
   }
@@ -1311,7 +1296,7 @@
 
   window.CaramelRealRatings = {
     refresh: fetchRealRatings,
-    renderBadges: scheduleRenderBadges,
+    renderBadges: renderAllRatingsBadges,
     openModal: openOrderRatingModal,
     getState: function () {
       return ratingsState;
