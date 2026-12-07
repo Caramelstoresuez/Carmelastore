@@ -3381,6 +3381,91 @@ body.dark-theme .merchant-store-badge { color: var(--caramel-light); }
 }
 
 /* ============================================================================
+   REAL RATINGS MODAL & ORDER RATING BUTTON
+   ============================================================================ */
+.cr-modal-card {
+    position: relative;
+    width: min(430px, 100%);
+    max-height: 88vh;
+    overflow-y: auto;
+    background: var(--surface-elevated);
+    color: var(--caramel-text);
+    border-radius: 24px;
+    padding: 18px 16px;
+    border: 1px solid var(--border-gold);
+    box-shadow: 0 24px 54px -14px rgba(0, 0, 0, 0.55);
+    animation: modalPopIn 0.22s var(--ease-smooth);
+}
+.cr-section-box {
+    background: var(--surface-soft);
+    border: 1px solid var(--caramel-border);
+    border-radius: 15px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+}
+.cr-stars-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+.cr-star-btn {
+    flex: 1 1 0;
+    min-width: 48px;
+    padding: 6px 8px;
+    border-radius: 11px;
+    border: 1px solid var(--caramel-border);
+    background: var(--surface-elevated);
+    color: var(--caramel-text);
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.cr-star-btn:hover {
+    transform: translateY(-1px);
+    border-color: var(--border-gold);
+}
+.cr-star-btn.active {
+    background: var(--caramel-gold-grad);
+    color: #14100d;
+    border-color: transparent;
+    font-weight: 900;
+}
+.caramel-rate-order-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border-gold);
+    background: var(--accent-tint);
+    color: var(--accent-deep);
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.76rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.16s ease, background-color 0.16s ease;
+}
+body.dark-theme .caramel-rate-order-btn {
+    color: var(--caramel-light);
+}
+.caramel-rate-order-btn:hover:not(.is-rated) {
+    transform: translateY(-1px);
+    background: rgba(184, 129, 74, 0.18);
+}
+.caramel-rate-order-btn.is-rated {
+    background: rgba(22, 163, 74, 0.14);
+    border-color: rgba(22, 163, 74, 0.35);
+    color: #15803d;
+    cursor: default;
+}
+body.dark-theme .caramel-rate-order-btn.is-rated {
+    color: #4ade80;
+}
+
+/* ============================================================================
    ACCESSIBILITY & REDUCED MOTION SAFEGUARDS
    ============================================================================ */
 @media (prefers-reduced-motion: reduce) {
