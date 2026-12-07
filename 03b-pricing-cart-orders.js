@@ -848,7 +848,6 @@ function saveActiveOrders() {
     } catch (e) {}
     writeGlobalState("activeOrders", current);
     syncOrdersBadgesCount();
-if (typeof window !== 'undefined') { setTimeout(() => { try { syncUserRatingsIntoMerchantHub(); } catch (_) {} }, 120); }
 }
 
 function loadReceivedOrdersFromStorage() {
@@ -1331,207 +1330,6 @@ function renderActiveOrdersSection() {
     }).join("");
 }
 
-
-// ============================================================================
-// ORDER & MERCHANT RATING SYSTEM (SYNCED WITH MERCHANT STOREFRONT & PREVIEW)
-// ============================================================================
-const CARAMEL_MERCHANT_RATINGS_KEY = "caramel_merchant_user_ratings_v1";
-
-function loadUserMerchantRatingsMap() {
-    try {
-        const raw = localStorage.getItem(CARAMEL_MERCHANT_RATINGS_KEY);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        return (parsed && typeof parsed === "object" && !Array.isArray(parsed)) ? parsed : {};
-    } catch (_) {
-        return {};
-    }
-}
-
-function saveUserMerchantRatingsMap(mapObj) {
-    try {
-        localStorage.setItem(CARAMEL_MERCHANT_RATINGS_KEY, JSON.stringify(mapObj || {}));
-    } catch (_) {}
-}
-
-function normalizeMerchantRatingKey(name) {
-    const clean = sanitizePlainText(name || "", 120);
-    if (!clean) return "";
-    if (typeof normalizeText === "function") return normalizeText(clean);
-    return clean.toLowerCase();
-}
-
-function getOrderMerchantsList(order) {
-    const items = Array.isArray(order?.items) ? order.items : [];
-    const seen = new Set();
-    const list = [];
-    items.forEach(it => {
-        const m = sanitizePlainText(it?.merchant || "", 100);
-        const key = normalizeMerchantRatingKey(m);
-        if (m && key && !seen.has(key)) {
-            seen.add(key);
-            list.push(m);
-        }
-    });
-    return list.length ? list : ["متجر كارامل"];
-}
-
-function computeAggregatedMerchantRating(merchantName, baseInfo = null) {
-    const map = loadUserMerchantRatingsMap();
-    const mKey = normalizeMerchantRatingKey(merchantName);
-    const entry = (mKey && map[mKey]) ? map[mKey] : null;
-
-    const userScores = Array.isArray(entry?.scores)
-        ? entry.scores.map(Number).filter(n => Number.isFinite(n) && n >= 1 && n <= 5)
-        : [];
-
-    const baseRating = Number(baseInfo?.rating) || 0;
-    const baseCount = parseInt(baseInfo?.ratingCount, 10) || 0;
-
-    const userSum = userScores.reduce((acc, n) => acc + n, 0);
-    const userCount = userScores.length;
-
-    const totalCount = baseCount + userCount;
-    if (totalCount <= 0) {
-        return {
-            hasRating: false,
-            rating: 0,
-            ratingCount: 0,
-            userCount: 0,
-            formatted: ""
-        };
-    }
-
-    const weightedSum = (baseRating > 0 && baseCount > 0)
-        ? (baseRating * baseCount) + userSum
-        : (baseRating > 0 ? baseRating + userSum : userSum);
-
-    const avg = Math.min(5, Math.max(1, Number((weightedSum / totalCount).toFixed(1))));
-    const formatted = Number.isInteger(avg) ? avg.toFixed(1) : String(avg);
-
-    return {
-        hasRating: true,
-        rating: avg,
-        ratingCount: totalCount,
-        userCount,
-        formatted
-    };
-}
-
-function syncUserRatingsIntoMerchantHub() {
-    if (typeof window === "undefined") return;
-    const map = loadUserMerchantRatingsMap();
-    const keys = Object.keys(map);
-    if (!keys.length) return;
-
-    keys.forEach(mKey => {
-        const entry = map[mKey];
-        if (!entry || !entry.merchantName) return;
-        const agg = computeAggregatedMerchantRating(
-            entry.merchantName,
-            typeof getMerchantProfile === "function" ? getMerchantProfile(entry.merchantName) : null
-        );
-        if (agg.hasRating && typeof registerMerchantProfile === "function") {
-            registerMerchantProfile(entry.merchantName, {
-                rating: agg.rating,
-                ratingCount: agg.ratingCount
-            });
-        }
-    });
-
-    if (typeof updateActiveMerchantBanner === "function") {
-        try { updateActiveMerchantBanner(); } catch (_) {}
-    }
-}
-
-function submitOrderMerchantRating(orderId, merchantName, starsValue) {
-    const key = String(orderId || "");
-    const mName = sanitizePlainText(merchantName || "متجر كارامل", 100) || "متجر كارامل";
-    const stars = Math.min(5, Math.max(1, parseInt(starsValue, 10) || 0));
-    if (!key || !stars) return;
-
-    const receivedList = [...getSyncedReceivedOrders()];
-    const orderIdx = receivedList.findIndex(o => String(o.orderId) === key);
-    if (orderIdx === -1) return;
-
-    const orderObj = { ...receivedList[orderIdx] };
-    const orderRatings = (orderObj.ratings && typeof orderObj.ratings === "object")
-        ? { ...orderObj.ratings }
-        : {};
-    const mKey = normalizeMerchantRatingKey(mName) || mName;
-    const prevStarForOrder = Number(orderRatings[mKey]) || 0;
-    orderRatings[mKey] = stars;
-    orderObj.ratings = orderRatings;
-    receivedList[orderIdx] = orderObj;
-
-    setSyncedReceivedOrders(receivedList);
-    saveReceivedOrders();
-
-    const map = loadUserMerchantRatingsMap();
-    const currentEntry = map[mKey] || { merchantName: mName, scores: [] };
-    const scores = Array.isArray(currentEntry.scores) ? [...currentEntry.scores] : [];
-
-    if (prevStarForOrder >= 1 && prevStarForOrder <= 5) {
-        const idxToReplace = scores.indexOf(prevStarForOrder);
-        if (idxToReplace !== -1) scores[idxToReplace] = stars;
-        else scores.push(stars);
-    } else {
-        scores.push(stars);
-    }
-
-    map[mKey] = {
-        merchantName: mName,
-        scores,
-        updatedAt: Date.now()
-    };
-    saveUserMerchantRatingsMap(map);
-
-    syncUserRatingsIntoMerchantHub();
-    renderReceivedOrdersSection();
-
-    if (typeof sendOrderNotificationEmail === "function") {
-        sendOrderNotificationEmail(
-            orderObj,
-            `تقييم عميل (${stars}/5) للتاجر ${mName}`,
-            "لا يوجد"
-        ).catch(() => {});
-    }
-
-    showSafeToast(`تم تسجيل تقييمك (${stars} ★) للتاجر ${mName} وسيظهر في صفحته ✓`);
-}
-
-
-function buildReceivedOrderRatingHtml(order) {
-    const orderIdStr = String(order?.orderId || "");
-    const merchants = getOrderMerchantsList(order);
-    const savedRatings = (order?.ratings && typeof order.ratings === "object") ? order.ratings : {};
-
-    const rowsHtml = merchants.map(mName => {
-        const mKey = normalizeMerchantRatingKey(mName) || mName;
-        const selectedStars = Number(savedRatings[mKey]) || 0;
-        const starsButtons = [1, 2, 3, 4, 5].map(n => {
-            const active = n <= selectedStars;
-            return `<button type="button"
-                aria-label="تقييم ${escapeAttrSafe(mName)} بـ ${n} من 5"
-                onclick="submitOrderMerchantRating('${escapeAttrSafe(orderIdStr)}', '${escapeAttrSafe(mName)}', ${n})"
-                style="background:transparent;border:none;cursor:pointer;font-size:17px;line-height:1;padding:2px;color:${active ? "#f59e0b" : "rgba(148,163,184,0.45)"};transition:transform 0.14s ease;">★</button>`;
-        }).join("");
-
-        return `
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:6px;">
-                <span style="font-size:11.5px;font-weight:700;">تقييم التاجر: <strong>${escapeHtmlText(mName)}</strong></span>
-                <div style="display:inline-flex;align-items:center;gap:2px;" dir="ltr">${starsButtons}</div>
-            </div>
-        `;
-    }).join("");
-
-    return `
-        <div style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(148,163,184,0.25);">
-            ${rowsHtml}
-        </div>
-    `;
-}
-
 function renderReceivedOrdersSection() {
     const orders = getSyncedReceivedOrders();
     syncOrdersBadgesCount();
@@ -1557,23 +1355,27 @@ function renderReceivedOrdersSection() {
     }
 
     container.innerHTML = orders.map(order => {
+        const orderIdStr = String(order.orderId);
         const items = Array.isArray(order.items) ? order.items : [];
         const totalPieces = items.reduce((s, it) => s + clampSafeQty(it.qty), 0);
         const totalAmount = items.reduce((s, it) => s + computeSafeItemLineTotal(it), 0);
         return `
-            <div class="order-card received caramel-cart-card">
+            <div class="order-card received caramel-cart-card" data-order-id="${escapeAttrSafe(orderIdStr)}">
                 <div class="order-card-header" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;">
-                    <strong>طلب #${escapeHtmlText(order.orderId)}</strong>
+                    <strong>طلب #${escapeHtmlText(orderIdStr)}</strong>
                     <span class="caramel-sync-pill synced">${UI_ICONS.checkCircle} مستلم (${escapeHtmlText(order.receivedAtText || order.createdAtText || "مكتمل")})</span>
                 </div>
                 <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;">
                     <span>${totalPieces} قطعة</span>
                     <strong>${fmtPrice(totalAmount)} جنيه</strong>
                 </div>
-                ${buildReceivedOrderRatingHtml(order)}
             </div>
         `;
     }).join("");
+
+    if (typeof window.CaramelRealRatings?.injectOrderButtons === "function") {
+        window.CaramelRealRatings.injectOrderButtons();
+    }
 }
 
 function addToCart(product, clickedBtnId = null, sourceBtnEl = null, qtyToAdd = 1, selectedSize = "", selectedColor = "", note = "", customImg = "") {
