@@ -6,6 +6,7 @@
   const LOCAL_CACHE_KEY = "caramel_real_ratings_summary_v1";
   const LOCAL_SUBMITTED_KEY = "caramel_submitted_order_ratings_v1";
   const LOCAL_REVIEWS_KEY = "caramel_real_reviews_log_v1";
+  const USER_MERCHANT_RATINGS_KEY = "caramel_merchant_user_ratings_v1";
 
   let ratingsState = {
     merchants: {},
@@ -16,6 +17,7 @@
 
   let __pausedPreviewModal = false;
   let __isRenderingRatings = false;
+  let __renderQueued = false;
   let __activeRatingModalContext = null;
 
   function getApiUrl() {
@@ -91,6 +93,33 @@
         LOCAL_REVIEWS_KEY,
         JSON.stringify((ratingsState.reviews || []).slice(0, 120))
       );
+    } catch (e) {}
+  }
+
+  function syncMerchantScoreToHub(merchantName, scoreVal) {
+    const cleanName = String(merchantName || "").trim();
+    const stars = Math.min(5, Math.max(1, Number(scoreVal) || 0));
+    if (!cleanName || !stars) return;
+
+    try {
+      const rawMap = localStorage.getItem(USER_MERCHANT_RATINGS_KEY);
+      const map = rawMap ? JSON.parse(rawMap) : {};
+      const key = normalizeKey(cleanName) || cleanName;
+      const prev = map[key] && typeof map[key] === "object"
+        ? map[key]
+        : { merchantName: cleanName, scores: [] };
+      const scores = Array.isArray(prev.scores) ? [...prev.scores] : [];
+      scores.push(stars);
+      map[key] = {
+        merchantName: cleanName,
+        scores: scores.slice(-100),
+        updatedAt: Date.now()
+      };
+      localStorage.setItem(USER_MERCHANT_RATINGS_KEY, JSON.stringify(map));
+
+      if (typeof window.syncUserRatingsIntoMerchantHub === "function") {
+        window.syncUserRatingsIntoMerchantHub();
+      }
     } catch (e) {}
   }
 
@@ -236,7 +265,6 @@
         color: #059669;
       }
 
-      /* شريط التقييم التفاعلي بأسلوب البطاقة الحديثة في الصورة المرجعية */
       .cr-live-summary-card {
         margin-top: 10px;
         padding: 12px;
@@ -343,7 +371,6 @@
         color: #fbbf24;
       }
 
-      /* نافذة التقييم الحقيقي الشاملة */
       .cr-modal-card {
         width: 100%;
         max-width: 450px;
@@ -443,6 +470,24 @@
     }
   }
 
+  function restorePreviewModalIfPaused() {
+    const previewModal = document.getElementById("imageModal");
+    if (__pausedPreviewModal) {
+      __pausedPreviewModal = false;
+      if (previewModal) {
+        previewModal.style.display = "flex";
+        previewModal.classList.add("open");
+        if (typeof pushOverlayState === "function") {
+          pushOverlayState("image");
+        }
+      }
+    } else if (previewModal && !previewModal.classList.contains("open")) {
+      if (Array.isArray(window.overlayStack)) {
+        window.overlayStack = window.overlayStack.filter((n) => n !== "image");
+      }
+    }
+  }
+
   function closeRatingModal() {
     const modal = document.getElementById("caramelRealRatingModal");
     if (modal) {
@@ -451,29 +496,14 @@
     }
     __activeRatingModalContext = null;
 
-    if (__pausedPreviewModal) {
-      __pausedPreviewModal = false;
-      const previewModal = document.getElementById("imageModal");
-      if (previewModal) {
-        previewModal.style.display = "";
-        previewModal.classList.add("open");
-        if (typeof pushOverlayState === "function") {
-          pushOverlayState("image");
-        }
-      }
-    } else {
-      const imgModal = document.getElementById("imageModal");
-      if (imgModal && !imgModal.classList.contains("open") && Array.isArray(window.overlayStack)) {
-        window.overlayStack = window.overlayStack.filter((n) => n !== "image");
-      }
-    }
-
+    restorePreviewModalIfPaused();
     refreshScrollLockAfterRating();
+    scheduleRenderBadges();
   }
 
   async function fetchRealRatings() {
     loadLocalCache();
-    renderAllRatingsBadges();
+    scheduleRenderBadges();
 
     const apiUrl = getApiUrl();
     if (!apiUrl) return;
@@ -493,7 +523,7 @@
         }
         ratingsState.loaded = true;
         saveLocalCache();
-        renderAllRatingsBadges();
+        scheduleRenderBadges();
       }
     } catch (e) {}
   }
@@ -824,6 +854,20 @@
     }
   }
 
+  function scheduleRenderBadges() {
+    if (__renderQueued) return;
+    __renderQueued = true;
+    const run = () => {
+      __renderQueued = false;
+      renderAllRatingsBadges();
+    };
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(run);
+    } else {
+      setTimeout(run, 16);
+    }
+  }
+
   function getReceivedOrdersList() {
     try {
       const raw = localStorage.getItem("caramel_received_orders_v1");
@@ -882,6 +926,7 @@
         count: nextCount,
         average: Number(nextAvg.toFixed(2))
       };
+      syncMerchantScoreToHub(mKey, merchantRating);
     }
 
     const listItems = Array.isArray(items) && items.length > 0
@@ -926,8 +971,9 @@
     if (previewModal && previewModal.classList.contains("open")) {
       __pausedPreviewModal = true;
       previewModal.classList.remove("open");
-      if (typeof removeOverlayState === "function") {
-        removeOverlayState("image");
+      previewModal.style.display = "none";
+      if (Array.isArray(window.overlayStack)) {
+        window.overlayStack = window.overlayStack.filter((n) => n !== "image");
       }
     } else {
       __pausedPreviewModal = false;
@@ -964,8 +1010,9 @@
       ? `(+${Number(pSummary.count || 0)} تقييم حقيقي)`
       : "بانتظار تقييمات العملاء";
 
+    const initialMerchant = Math.min(5, Math.max(1, Number(order.initialMerchantRating || 5)));
     const state = {
-      merchantRating: 5,
+      merchantRating: initialMerchant,
       fitChoice: order.initialFit === "cut" ? "cut" : "recommended",
       productRatings: {}
     };
@@ -1051,7 +1098,7 @@
             ${[1, 2, 3, 4, 5]
               .map(
                 (n) =>
-                  `<button type="button" class="cr-star-btn ${n === 5 ? "active" : ""}" data-val="${n}">${n} ★</button>`
+                  `<button type="button" class="cr-star-btn ${n <= initialMerchant ? "active" : ""}" data-val="${n}">${n} ★</button>`
               )
               .join("")}
           </div>
@@ -1184,7 +1231,7 @@
           }
           applyOptimisticSummary(
             merchantName,
-            0,
+            state.merchantRating,
             items,
             {},
             state.fitChoice,
@@ -1209,9 +1256,7 @@
           markOrderSubmitted(orderId, state);
         }
 
-        __pausedPreviewModal = false;
         closeRatingModal();
-        renderAllRatingsBadges();
         notifyRatingSuccess("شكراً لك! تم تسجيل تقييمك الفعلي بنجاح ★");
       } catch (err) {
         submitBtn.dataset.submitting = "0";
@@ -1247,7 +1292,7 @@
         e.target.closest("#merchantBannerName") ||
         e.target.closest("[data-tab='received']")
       ) {
-        setTimeout(renderAllRatingsBadges, 60);
+        setTimeout(scheduleRenderBadges, 60);
       }
     });
   }
@@ -1266,7 +1311,7 @@
 
   window.CaramelRealRatings = {
     refresh: fetchRealRatings,
-    renderBadges: renderAllRatingsBadges,
+    renderBadges: scheduleRenderBadges,
     openModal: openOrderRatingModal,
     getState: function () {
       return ratingsState;
