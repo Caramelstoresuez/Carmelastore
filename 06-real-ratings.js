@@ -1,14 +1,3 @@
-<script>
-  window.RATINGS_API_URL = "https://script.google.com/macros/s/AKfycbzu4AbUXYSqZIZ8WpmZd4n9Ao72Ble9ZQZhUriedsEpg6WsSTBHt6v2HyR4XBJDmq2JpA/exec";
-</script>
-<script src="./06-real-ratings.js?v=v20261205-02" defer></script>
-```[span_6](start_span)[span_6](end_span)[span_7](start_span)[span_7](end_span)
-
----
-
-### 2. ملف `06-real-ratings.js` المحدّث
-
-```javascript
 (function () {
   "use strict";
 
@@ -137,7 +126,7 @@
     if (!entry || !entry.count || Number(entry.count) <= 0) return "";
     const avg = Number(entry.average || 0).toFixed(1);
     const count = Number(entry.count || 0);
-    return `<span class="caramel-real-rating-pill" title="تقييم فعلي من عمليات شراء مكتملة">★ ${avg} <small>(${count})</small>${labelPrefix ? ` • ${labelPrefix}` : ""}</span>`;
+    return `<span class="caramel-real-rating-pill" title="تقييم فعلي من العملاء">★ ${avg} <small>(${count})</small>${labelPrefix ? ` • ${labelPrefix}` : ""}</span>`;
   }
 
   function injectStylesOnce() {
@@ -149,59 +138,117 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        background: rgba(245, 158, 11, 0.14);
-        color: #f59e0b;
-        border: 1px solid rgba(245, 158, 11, 0.35);
+        background: var(--accent-tint, rgba(184, 129, 74, 0.14));
+        color: var(--accent-deep, #875526);
+        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.35));
         border-radius: 999px;
         padding: 2px 8px;
-        font-size: 11px;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.68rem;
         font-weight: 800;
         line-height: 1.4;
         margin-top: 4px;
+      }
+      body.dark-theme .caramel-real-rating-pill {
+        color: var(--caramel-light, #e8c39b);
       }
       .caramel-real-rating-pill small {
         opacity: 0.85;
         font-weight: 700;
       }
+      .caramel-card-rate-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        padding: 8px 10px;
+        border-radius: 13px;
+        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.35));
+        background: var(--surface-soft, #f2ede5);
+        color: var(--accent-deep, #875526);
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.7rem;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 0.16s ease, background-color 0.18s ease, border-color 0.18s ease;
+      }
+      body.dark-theme .caramel-card-rate-btn {
+        color: var(--caramel-light, #e8c39b);
+      }
+      .caramel-card-rate-btn:hover {
+        transform: translateY(-1px);
+        background: var(--accent-tint, rgba(184, 129, 74, 0.14));
+        border-color: var(--caramel-accent, #c89666);
+      }
+      .caramel-preview-rate-btn {
+        width: 100%;
+        margin-top: 8px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.35));
+        background: var(--surface-soft, #f2ede5);
+        color: var(--caramel-text, #191512);
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.78rem;
+        font-weight: 800;
+        cursor: pointer;
+        transition: transform 0.16s ease, background-color 0.18s ease, border-color 0.18s ease;
+      }
+      .caramel-preview-rate-btn:hover {
+        transform: translateY(-1px);
+        background: var(--accent-tint, rgba(184, 129, 74, 0.14));
+        border-color: var(--caramel-accent, #c89666);
+      }
       .caramel-rate-order-btn {
         width: 100%;
         margin-top: 8px;
         padding: 9px 12px;
-        border-radius: 10px;
-        border: 1px solid rgba(245, 158, 11, 0.45);
-        background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(217, 119, 6, 0.12));
-        color: #fbbf24;
-        font-family: inherit;
-        font-size: 13px;
+        border-radius: 12px;
+        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.42));
+        background: var(--accent-tint, rgba(184, 129, 74, 0.14));
+        color: var(--accent-deep, #875526);
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.76rem;
         font-weight: 800;
         cursor: pointer;
-        transition: transform 0.15s ease, opacity 0.15s ease;
+        transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.18s ease;
+      }
+      body.dark-theme .caramel-rate-order-btn {
+        color: var(--caramel-light, #e8c39b);
+      }
+      .caramel-rate-order-btn:hover {
+        background: rgba(184, 129, 74, 0.22);
       }
       .caramel-rate-order-btn:active {
         transform: scale(0.98);
       }
       .caramel-rate-order-btn.is-rated {
-        border-color: rgba(34, 197, 94, 0.4);
-        background: rgba(34, 197, 94, 0.12);
-        color: #4ade80;
+        border-color: rgba(22, 163, 74, 0.4);
+        background: rgba(22, 163, 74, 0.14);
+        color: #15803d;
         cursor: default;
       }
+      body.dark-theme .caramel-rate-order-btn.is-rated {
+        color: #4ade80;
+      }
       .cr-modal-card {
-        background: #1b1815;
-        color: #f8fafc;
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 18px;
+        background: var(--surface-elevated, #ffffff);
+        color: var(--caramel-text, #191512);
+        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.35));
+        border-radius: 22px;
         width: min(440px, 94vw);
         max-height: 86vh;
         overflow-y: auto;
         padding: 18px;
         position: relative;
-        box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+        box-shadow: 0 24px 54px -14px rgba(0, 0, 0, 0.45);
+        font-family: 'Cairo', sans-serif;
       }
       .cr-section-box {
-        background: rgba(255, 255, 255, 0.04);
-        border: 1px solid rgba(255, 255, 255, 0.08);
-        border-radius: 12px;
+        background: var(--surface-soft, #f2ede5);
+        border: 1px solid var(--caramel-border, rgba(25, 21, 18, 0.08));
+        border-radius: 14px;
         padding: 12px;
         margin-bottom: 10px;
       }
@@ -211,24 +258,122 @@
         margin-top: 8px;
       }
       .cr-star-btn {
-        background: rgba(255, 255, 255, 0.06);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        color: #94a3b8;
-        border-radius: 8px;
-        padding: 6px 10px;
-        font-size: 16px;
+        background: var(--surface-elevated, #ffffff);
+        border: 1px solid var(--caramel-border, rgba(25, 21, 18, 0.12));
+        color: var(--text-muted, #5e554c);
+        border-radius: 10px;
+        padding: 6px 8px;
+        font-size: 0.78rem;
         cursor: pointer;
         flex: 1;
-        font-family: inherit;
+        font-family: 'Cairo', sans-serif;
         font-weight: 800;
+        transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
       }
       .cr-star-btn.active {
-        background: rgba(245, 158, 11, 0.22);
-        border-color: #f59e0b;
-        color: #fbbf24;
+        background: linear-gradient(135deg, #e5be96, #b8814a);
+        border-color: transparent;
+        color: #16110d;
       }
     `;
     document.head.appendChild(style);
+  }
+
+  function extractProductCardData(card) {
+    const idEl = card.matches("[data-product-id]")
+      ? card
+      : card.querySelector("[data-product-id]");
+    const pid = idEl ? String(idEl.getAttribute("data-product-id") || "").trim() : "";
+    const titleEl = card.querySelector(".product-title, .card-title, h3, h4");
+    const title = titleEl ? String(titleEl.textContent || "").trim() : "منتج";
+    const merchantEl = card.querySelector(".merchant-mini-name, .product-merchant-link");
+    const merchantName = merchantEl
+      ? String(merchantEl.textContent || "").replace("متجر", "").trim() || "متجر كارامل"
+      : "متجر كارامل";
+    return { id: pid, title, merchantName };
+  }
+
+  function injectProductCardRateButtons() {
+    document.querySelectorAll(".product-card").forEach((card) => {
+      const btnsRow = card.querySelector(".card-btns");
+      if (!btnsRow || btnsRow.querySelector(".caramel-card-rate-btn")) return;
+
+      const info = extractProductCardData(card);
+      if (!info.id && !info.title) return;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "caramel-card-rate-btn";
+      btn.title = "تقييم المنتج والتاجر";
+      btn.setAttribute("aria-label", `تقييم ${info.title}`);
+      btn.textContent = "★ تقييم";
+      btn.onclick = function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        openOrderRatingModal(
+          {
+            id: `PROD-${info.id || Date.now()}`,
+            merchantName: info.merchantName,
+            items: [
+              {
+                id: info.id,
+                title: info.title,
+                merchant: info.merchantName
+              }
+            ]
+          },
+          `PROD-${info.id || Date.now()}-${Date.now()}`
+        );
+      };
+      btnsRow.appendChild(btn);
+    });
+  }
+
+  function injectPreviewModalRateButton() {
+    const previewModal = document.getElementById("imageModal");
+    const previewBody = previewModal ? previewModal.querySelector(".preview-body") : null;
+    if (!previewModal || !previewBody) return;
+
+    let rateBtn = document.getElementById("caramelPreviewRateBtn");
+    if (!rateBtn) {
+      rateBtn = document.createElement("button");
+      rateBtn.type = "button";
+      rateBtn.id = "caramelPreviewRateBtn";
+      rateBtn.className = "caramel-preview-rate-btn";
+      rateBtn.textContent = "★ تقييم هذا المنتج والتاجر";
+      const actionsRow = previewBody.querySelector(".preview-actions-row");
+      if (actionsRow) {
+        previewBody.insertBefore(rateBtn, actionsRow);
+      } else {
+        previewBody.appendChild(rateBtn);
+      }
+    }
+
+    const modalImg = document.getElementById("modalImagePreview");
+    const pid = modalImg ? String(modalImg.getAttribute("data-product-id") || "").trim() : "";
+    const titleEl = previewBody.querySelector(".preview-title");
+    const merchantBtn = previewBody.querySelector(".preview-merchant-btn");
+    const title = titleEl ? String(titleEl.textContent || "").trim() : "منتج";
+    const merchantName = merchantBtn
+      ? String(merchantBtn.textContent || "").replace("متجر", "").trim() || "متجر كارامل"
+      : "متجر كارامل";
+
+    rateBtn.onclick = function () {
+      openOrderRatingModal(
+        {
+          id: `PREVIEW-${pid || Date.now()}`,
+          merchantName: merchantName,
+          items: [
+            {
+              id: pid,
+              title: title,
+              merchant: merchantName
+            }
+          ]
+        },
+        `PREVIEW-${pid || Date.now()}-${Date.now()}`
+      );
+    };
   }
 
   function renderAllRatingsBadges() {
@@ -292,6 +437,8 @@
       }
     }
 
+    injectProductCardRateButtons();
+    injectPreviewModalRateButton();
     injectOrderRatingButtons();
   }
 
@@ -306,13 +453,15 @@
   }
 
   function injectOrderRatingButtons() {
-    const container = document.getElementById("receivedOrdersContainer");
+    const container =
+      document.getElementById("receivedOrdersContainer") ||
+      document.getElementById("receivedOrdersList");
     if (!container) return;
     const orders = getReceivedOrdersList();
     if (!orders.length) return;
 
     const submittedMap = getSubmittedOrdersMap();
-    const cards = Array.from(container.children);
+    const cards = Array.from(container.querySelectorAll(".order-card.received, .order-card, .caramel-cart-card"));
 
     cards.forEach((cardEl, idx) => {
       if (cardEl.querySelector(".caramel-rate-order-btn")) return;
@@ -373,7 +522,7 @@
         const title = String(it.title || it.name || `منتج ${i + 1}`);
         return `
           <div class="cr-section-box" data-rate-pid="${escapeHtml(pid)}">
-            <div style="font-weight:800;font-size:13px;">تقييم المنتج: ${escapeHtml(title)}</div>
+            <div style="font-weight:800;font-size:0.82rem;">تقييم المنتج: ${escapeHtml(title)}</div>
             <div class="cr-stars-row">
               ${[1, 2, 3, 4, 5]
                 .map(
@@ -390,11 +539,11 @@
     modal.innerHTML = `
       <div class="cr-modal-card" role="dialog" aria-modal="true">
         <button type="button" class="close-modal-btn" id="crCloseModalBtn" aria-label="إغلاق">✕</button>
-        <h3 style="margin:0 0 4px;font-size:17px;">تقييم تجربة الشراء</h3>
-        <p style="margin:0 0 12px;font-size:12px;opacity:0.8;">تقييمك يظهر لباقي العملاء ويساعد في تحسين جودة الخدمة.</p>
+        <h3 style="margin:0 0 4px;font-size:1rem;font-weight:900;">تقييم تجربة الشراء</h3>
+        <p style="margin:0 0 12px;font-size:0.76rem;color:var(--text-muted);">تقييمك يظهر لباقي العملاء ويساعد في تحسين جودة الخدمة.</p>
 
         <div class="cr-section-box" id="crMerchantBox">
-          <div style="font-weight:800;font-size:13px;">تقييم التاجر: ${escapeHtml(merchantName)}</div>
+          <div style="font-weight:800;font-size:0.82rem;">تقييم التاجر: ${escapeHtml(merchantName)}</div>
           <div class="cr-stars-row">
             ${[1, 2, 3, 4, 5]
               .map(
@@ -408,7 +557,7 @@
         ${itemsHtml}
 
         <div class="cr-section-box">
-          <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">ملاحظة أو رأيك في الطلب (اختياري)</label>
+          <label style="display:block;font-size:0.76rem;font-weight:700;margin-bottom:6px;">ملاحظة أو رأيك في الطلب (اختياري)</label>
           <input type="text" id="crCommentInput" class="option-note-input" placeholder="مثال: الخامة ممتازة والتوصيل سريع...">
         </div>
 
@@ -497,7 +646,9 @@
           await fetchRealRatings();
         }
 
-        markOrderSubmitted(orderId, state);
+        if (String(orderId).indexOf("PROD-") !== 0 && String(orderId).indexOf("PREVIEW-") !== 0) {
+          markOrderSubmitted(orderId, state);
+        }
         closeRatingModal();
         notifyRatingSuccess("شكراً لك! تم تسجيل تقييمك الفعلي بنجاح ★");
         renderAllRatingsBadges();
@@ -537,14 +688,6 @@
     }
   };
 })();
-```[span_8](start_span)[span_8](end_span)
+```[span_7](start_span)[span_7](end_span)[span_8](start_span)[span_8](end_span)[span_9](start_span)[span_9](end_span)
 
----
-
-### نقطة مهمة في كود Google Apps Script نفسه
-عشان شارات التقييم تظهر للزوار في المتجر بدون ما تحتاج تعديل يدوي في الشيت، تأكد إن السكريبت المرتبط بالرابط ده بيعمل حاجتين:
-* **`doGet(e)`**: لما يجيله `action=getRatings` يرجع JSON بالشكل ده:
-  `{"ok": true, "merchants": {"اسم التاجر": {"average": 4.8, "count": 12}}, "products": {"معرف_المنتج": {"average": 4.9, "count": 7}}}`
-* **`doPost(e)`**: يحفظ الصف الجديد في الشيت ويرجع نفس الـ `merchants` و `products` بعد إعادة الحساب، وصلاحيات النشر (Deploy as Web App) مضبوطة على **Anyone**[span_9](start_span)[span_9](end_span).
-
-لو حابب أراجع كود الـ Apps Script نفسه أو تضيف أي شكل عرض معين للتقييمات، ابعتهولي وهنظبطه سوا.
+دلوقتي زر `★ تقييم` هيظهر على كارت المنتج وفي مودال المعاينة وكمان جوه الطلبات المستلمة، وبنفس ألوان المتجر في الفاتح والداكن[span_10](start_span)[span_10](end_span)[span_11](start_span)[span_11](end_span)[span_12](start_span)[span_12](end_span). تحب نعدل مكان زر التقييم على كارت المنتج أو نغير صياغة شارة النجوم؟
