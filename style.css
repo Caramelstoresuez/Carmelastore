@@ -2335,6 +2335,42 @@ body.dark-theme .copy-order-summary-btn { color: var(--caramel-light); }
     object-fit: contain;
     display: block;
 }
+
+/* زراير قطع والتوصية على الصورة من تحت كما في المرجع */
+.preview-image-fit-bar {
+    position: relative;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: -18px auto 6px;
+    padding: 4px 8px;
+    width: fit-content;
+    border-radius: 11px;
+    background: rgba(17, 15, 13, 0.86);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+.preview-fit-btn {
+    padding: 4px 12px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: #f5f5f4;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+.preview-fit-btn.active {
+    background: rgba(255, 255, 255, 0.94);
+    color: #14110f;
+}
+
 .preview-nav-btn {
     position: absolute;
     top: 50%;
