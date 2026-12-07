@@ -1,9 +1,21 @@
+<script>
+  window.RATINGS_API_URL = "https://script.google.com/macros/s/AKfycbzu4AbUXYSqZIZ8WpmZd4n9Ao72Ble9ZQZhUriedsEpg6WsSTBHt6v2HyR4XBJDmq2JpA/exec";
+</script>
+<script src="./06-real-ratings.js?v=v20261205-02" defer></script>
+```[span_6](start_span)[span_6](end_span)[span_7](start_span)[span_7](end_span)
+
+---
+
+### 2. ملف `06-real-ratings.js` المحدّث
+
+```javascript
 (function () {
   "use strict";
 
+  const DEFAULT_RATINGS_API_URL =
+    "https://script.google.com/macros/s/AKfycbzu4AbUXYSqZIZ8WpmZd4n9Ao72Ble9ZQZhUriedsEpg6WsSTBHt6v2HyR4XBJDmq2JpA/exec";
   const LOCAL_CACHE_KEY = "caramel_real_ratings_summary_v1";
   const LOCAL_SUBMITTED_KEY = "caramel_submitted_order_ratings_v1";
-  const RECEIVED_ORDERS_KEY = "caramel_received_orders_v1";
 
   let ratingsState = {
     merchants: {},
@@ -15,7 +27,7 @@
     const fromCfg =
       window.STORE_CONFIG &&
       (window.STORE_CONFIG.ratingsApiUrl || window.STORE_CONFIG.RATINGS_API_URL);
-    const url = String(window.RATINGS_API_URL || fromCfg || "").trim();
+    const url = String(window.RATINGS_API_URL || fromCfg || DEFAULT_RATINGS_API_URL || "").trim();
     return url.startsWith("http") ? url : "";
   }
 
@@ -54,21 +66,47 @@
 
   function markOrderSubmitted(orderId, data) {
     try {
-      const key = String(orderId);
       const map = getSubmittedOrdersMap();
-      map[key] = { ...data, savedAt: Date.now() };
+      map[String(orderId)] = { ...data, savedAt: Date.now() };
       localStorage.setItem(LOCAL_SUBMITTED_KEY, JSON.stringify(map));
-
-      const orders = getReceivedOrdersList();
-      const updatedOrders = orders.map((ord) => {
-        const oid = String(ord.orderId || ord.id || "");
-        return oid === key ? { ...ord, isRated: true } : ord;
-      });
-      localStorage.setItem(RECEIVED_ORDERS_KEY, JSON.stringify(updatedOrders));
-      if (Array.isArray(window.receivedOrders)) {
-        window.receivedOrders = updatedOrders;
-      }
     } catch (e) {}
+  }
+
+  async function postRatingPayload(apiUrl, payload) {
+    const resp = await fetch(apiUrl, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify(payload)
+    });
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
+    const text = await resp.text();
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      return { ok: true };
+    }
+  }
+
+  function notifyRatingSuccess(msg) {
+    if (typeof showCaramelToast === "function") {
+      showCaramelToast(msg);
+    } else if (typeof window.showToast === "function") {
+      window.showToast(msg);
+    }
+  }
+
+  function closeRatingModal() {
+    const modal = document.getElementById("caramelRealRatingModal");
+    if (!modal) return;
+    modal.style.display = "none";
+    modal.classList.remove("active", "open", "show");
+    if (typeof syncBodyScrollLock === "function") {
+      syncBodyScrollLock();
+    }
   }
 
   async function fetchRealRatings() {
@@ -259,10 +297,7 @@
 
   function getReceivedOrdersList() {
     try {
-      if (Array.isArray(window.receivedOrders) && window.receivedOrders.length) {
-        return window.receivedOrders;
-      }
-      const raw = localStorage.getItem(RECEIVED_ORDERS_KEY);
+      const raw = localStorage.getItem("caramel_received_orders_v1");
       const list = JSON.parse(raw || "[]");
       return Array.isArray(list) ? list : [];
     } catch (e) {
@@ -271,38 +306,24 @@
   }
 
   function injectOrderRatingButtons() {
-    const container =
-      document.getElementById("receivedOrdersContainer") ||
-      document.getElementById("receivedOrdersList");
+    const container = document.getElementById("receivedOrdersContainer");
     if (!container) return;
     const orders = getReceivedOrdersList();
     if (!orders.length) return;
 
-    const byId = new Map();
-    orders.forEach((ord, idx) => {
-      const oid = String(ord?.orderId || ord?.id || "");
-      if (oid) byId.set(oid, { order: ord, idx });
-    });
-
     const submittedMap = getSubmittedOrdersMap();
-    const cards = Array.from(container.querySelectorAll(".order-card"));
+    const cards = Array.from(container.children);
 
     cards.forEach((cardEl, idx) => {
-      const attrOrderId = String(cardEl.getAttribute("data-order-id") || "").trim();
-      const matched = (attrOrderId && byId.get(attrOrderId)) || (orders[idx] ? { order: orders[idx], idx } : null);
-      if (!matched || !matched.order) return;
+      if (cardEl.querySelector(".caramel-rate-order-btn")) return;
+      const order = orders[idx];
+      if (!order) return;
 
-      const order = matched.order;
-      const orderId = String(order.orderId || order.id || attrOrderId || `ORD-${matched.idx}`);
+      const orderId = String(order.id || order.orderId || `ORD-${idx}`);
       const isRated = Boolean(submittedMap[orderId] || order.isRated);
 
-      let btn = cardEl.querySelector(".caramel-rate-order-btn");
-      if (!btn) {
-        btn = document.createElement("button");
-        btn.type = "button";
-        cardEl.appendChild(btn);
-      }
-
+      const btn = document.createElement("button");
+      btn.type = "button";
       btn.className = "caramel-rate-order-btn" + (isRated ? " is-rated" : "");
       btn.textContent = isRated
         ? "✓ تم تقييم هذا الطلب بنجاح"
@@ -312,20 +333,9 @@
         btn.onclick = function () {
           openOrderRatingModal(order, orderId);
         };
-      } else {
-        btn.onclick = null;
       }
+      cardEl.appendChild(btn);
     });
-  }
-
-  function openOrderRatingById(orderId) {
-    const targetId = String(orderId || "").trim();
-    if (!targetId) return;
-    const order = getReceivedOrdersList().find(
-      (o) => String(o?.orderId || o?.id || "") === targetId
-    );
-    if (!order) return;
-    openOrderRatingModal(order, targetId);
   }
 
   function openOrderRatingModal(order, orderId) {
@@ -335,7 +345,7 @@
       modal.id = "caramelRealRatingModal";
       modal.className = "image-modal";
       modal.onclick = function (e) {
-        if (e.target === modal) modal.classList.remove("active", "open", "show");
+        if (e.target === modal) closeRatingModal();
       };
       document.body.appendChild(modal);
     }
@@ -362,7 +372,7 @@
         const pid = String(it.id || it.productId || `item-${i}`);
         const title = String(it.title || it.name || `منتج ${i + 1}`);
         return `
-          <div class="cr-section-box" data-rate-pid="${pid}">
+          <div class="cr-section-box" data-rate-pid="${escapeHtml(pid)}">
             <div style="font-weight:800;font-size:13px;">تقييم المنتج: ${escapeHtml(title)}</div>
             <div class="cr-stars-row">
               ${[1, 2, 3, 4, 5]
@@ -408,11 +418,11 @@
 
     modal.style.display = "flex";
     modal.classList.add("active", "open", "show");
+    if (typeof syncBodyScrollLock === "function") {
+      syncBodyScrollLock();
+    }
 
-    document.getElementById("crCloseModalBtn").onclick = function () {
-      modal.style.display = "none";
-      modal.classList.remove("active", "open", "show");
-    };
+    document.getElementById("crCloseModalBtn").onclick = closeRatingModal;
 
     modal.querySelectorAll("#crMerchantBox .cr-star-btn").forEach((btn) => {
       btn.onclick = function () {
@@ -453,37 +463,29 @@
       try {
         let lastSummary = null;
         if (items.length === 0) {
-          const res = await fetch(apiUrl, {
-            method: "POST",
-            body: JSON.stringify({
-              orderId: orderId,
-              merchantName: merchantName,
-              productId: "",
-              productTitle: "",
-              merchantRating: state.merchantRating,
-              productRating: 0,
-              comment: comment
-            })
+          lastSummary = await postRatingPayload(apiUrl, {
+            orderId: orderId,
+            merchantName: merchantName,
+            productId: "",
+            productTitle: "",
+            merchantRating: state.merchantRating,
+            productRating: 0,
+            comment: comment
           });
-          lastSummary = await res.json();
         } else {
           for (let i = 0; i < items.length; i++) {
             const it = items[i];
             const pid = String(it.id || it.productId || `item-${i}`);
             const title = String(it.title || it.name || `منتج ${i + 1}`);
-            const res = await fetch(apiUrl, {
-              method: "POST",
-              body: JSON.stringify({
-                orderId: orderId,
-                merchantName: String(it.merchant || it.merchantName || merchantName).trim(),
-                productId: pid,
-                productTitle: title,
-                merchantRating: i === 0 ? state.merchantRating : 0,
-                productRating: state.productRatings[pid] || 5,
-                comment: i === 0 ? comment : ""
-              })
+            lastSummary = await postRatingPayload(apiUrl, {
+              orderId: orderId,
+              merchantName: String(it.merchant || it.merchantName || merchantName).trim(),
+              productId: pid,
+              productTitle: title,
+              merchantRating: i === 0 ? state.merchantRating : 0,
+              productRating: state.productRatings[pid] || 5,
+              comment: i === 0 ? comment : ""
             });
-            lastSummary = await res.json();
           }
         }
 
@@ -491,15 +493,13 @@
           ratingsState.merchants = lastSummary.merchants || ratingsState.merchants;
           ratingsState.products = lastSummary.products || ratingsState.products;
           saveLocalCache();
+        } else {
+          await fetchRealRatings();
         }
 
         markOrderSubmitted(orderId, state);
-        modal.style.display = "none";
-        modal.classList.remove("active", "open", "show");
-
-        if (typeof showCaramelToast === "function") {
-          showCaramelToast("شكراً لك! تم تسجيل تقييمك الفعلي بنجاح ★");
-        }
+        closeRatingModal();
+        notifyRatingSuccess("شكراً لك! تم تسجيل تقييمك الفعلي بنجاح ★");
         renderAllRatingsBadges();
       } catch (err) {
         submitBtn.disabled = false;
@@ -530,13 +530,21 @@
     startObserver();
   });
 
-  window.openOrderRatingById = openOrderRatingById;
   window.CaramelRealRatings = {
     refresh: fetchRealRatings,
-    injectOrderButtons: injectOrderRatingButtons,
-    openByOrderId: openOrderRatingById,
     getState: function () {
       return ratingsState;
     }
   };
 })();
+```[span_8](start_span)[span_8](end_span)
+
+---
+
+### نقطة مهمة في كود Google Apps Script نفسه
+عشان شارات التقييم تظهر للزوار في المتجر بدون ما تحتاج تعديل يدوي في الشيت، تأكد إن السكريبت المرتبط بالرابط ده بيعمل حاجتين:
+* **`doGet(e)`**: لما يجيله `action=getRatings` يرجع JSON بالشكل ده:
+  `{"ok": true, "merchants": {"اسم التاجر": {"average": 4.8, "count": 12}}, "products": {"معرف_المنتج": {"average": 4.9, "count": 7}}}`
+* **`doPost(e)`**: يحفظ الصف الجديد في الشيت ويرجع نفس الـ `merchants` و `products` بعد إعادة الحساب، وصلاحيات النشر (Deploy as Web App) مضبوطة على **Anyone**[span_9](start_span)[span_9](end_span).
+
+لو حابب أراجع كود الـ Apps Script نفسه أو تضيف أي شكل عرض معين للتقييمات، ابعتهولي وهنظبطه سوا.
