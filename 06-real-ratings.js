@@ -14,8 +14,6 @@
 
   let __pausedPreviewModal = false;
   let __isRenderingRatings = false;
-  let __ratingObserver = null;
-  let __observerRafId = null;
 
   function getApiUrl() {
     const fromCfg =
@@ -92,21 +90,29 @@
   }
 
   async function postRatingPayload(apiUrl, payload) {
-    const resp = await fetch(apiUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "text/plain;charset=utf-8"
-      },
-      body: JSON.stringify(payload)
-    });
-    if (!resp.ok) {
-      throw new Error(`HTTP ${resp.status}`);
-    }
-    const text = await resp.text();
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
+
     try {
-      return JSON.parse(text);
-    } catch (e) {
-      return { ok: true };
+      const resp = await fetch(apiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify(payload),
+        signal: controller ? controller.signal : undefined
+      });
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+      const text = await resp.text();
+      try {
+        return JSON.parse(text);
+      } catch (e) {
+        return { ok: true };
+      }
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
 
@@ -208,35 +214,27 @@
     document.head.appendChild(style);
   }
 
-  function setObserverPaused(paused) {
-    if (!__ratingObserver || !document.body) return;
-    if (paused) {
-      __ratingObserver.disconnect();
-    } else {
-      __ratingObserver.observe(document.body, { childList: true, subtree: true });
-    }
-  }
-
   function closeRatingModal() {
     const modal = document.getElementById("caramelRealRatingModal");
-    if (!modal) return;
-    setObserverPaused(true);
-    modal.classList.remove("open");
-    modal.style.display = "none";
+    if (modal) {
+      modal.classList.remove("open");
+      modal.style.display = "none";
+    }
 
     if (__pausedPreviewModal) {
       __pausedPreviewModal = false;
       const previewModal = document.getElementById("imageModal");
       if (previewModal) {
         previewModal.classList.add("open");
-        previewModal.style.display = "flex";
+        previewModal.style.display = "";
       }
     }
 
     if (typeof syncBodyScrollLock === "function") {
       syncBodyScrollLock();
+    } else {
+      document.body.classList.remove("modal-open");
     }
-    setObserverPaused(false);
   }
 
   async function fetchRealRatings() {
@@ -358,7 +356,6 @@
   function renderAllRatingsBadges() {
     if (__isRenderingRatings) return;
     __isRenderingRatings = true;
-    setObserverPaused(true);
 
     try {
       removeCardRateButtonsAndLegacyStars();
@@ -458,7 +455,6 @@
       injectOrderRatingButtons();
     } finally {
       __isRenderingRatings = false;
-      setObserverPaused(false);
     }
   }
 
@@ -509,9 +505,41 @@
     });
   }
 
-  function openOrderRatingModal(order, orderId) {
-    setObserverPaused(true);
+  function applyOptimisticSummary(merchantName, merchantRating, items, productRatings) {
+    const mKey = String(merchantName || "").trim();
+    if (mKey && merchantRating > 0) {
+      const prevM = ratingsState.merchants[mKey] || { count: 0, average: 0 };
+      const nextCount = Number(prevM.count || 0) + 1;
+      const nextAvg =
+        (Number(prevM.average || 0) * Number(prevM.count || 0) + Number(merchantRating)) / nextCount;
+      ratingsState.merchants[mKey] = {
+        count: nextCount,
+        average: Number(nextAvg.toFixed(2))
+      };
+    }
 
+    (items || []).forEach((it, i) => {
+      const pid = String(it.id || it.productId || `item-${i}`).trim();
+      const title = String(it.title || it.name || "").trim();
+      const rateVal = Number(productRatings[pid] || 5);
+      const keys = [pid, title ? `title:${normalizeKey(title)}` : ""].filter(Boolean);
+
+      keys.forEach((k) => {
+        const prevP = ratingsState.products[k] || { count: 0, average: 0 };
+        const nextCount = Number(prevP.count || 0) + 1;
+        const nextAvg =
+          (Number(prevP.average || 0) * Number(prevP.count || 0) + rateVal) / nextCount;
+        ratingsState.products[k] = {
+          count: nextCount,
+          average: Number(nextAvg.toFixed(2))
+        };
+      });
+    });
+
+    saveLocalCache();
+  }
+
+  function openOrderRatingModal(order, orderId) {
     const previewModal = document.getElementById("imageModal");
     if (previewModal && previewModal.classList.contains("open")) {
       __pausedPreviewModal = true;
@@ -602,7 +630,6 @@
     if (typeof syncBodyScrollLock === "function") {
       syncBodyScrollLock();
     }
-    setObserverPaused(false);
 
     document.getElementById("crCloseModalBtn").onclick = closeRatingModal;
 
@@ -683,12 +710,12 @@
           lastSummary = fulfilled[fulfilled.length - 1];
         }
 
-        if (lastSummary && lastSummary.ok) {
+        if (lastSummary && lastSummary.ok && (lastSummary.merchants || lastSummary.products)) {
           ratingsState.merchants = lastSummary.merchants || ratingsState.merchants;
           ratingsState.products = lastSummary.products || ratingsState.products;
           saveLocalCache();
         } else {
-          await fetchRealRatings();
+          applyOptimisticSummary(merchantName, state.merchantRating, items, state.productRatings);
         }
 
         if (
@@ -700,11 +727,8 @@
 
         __pausedPreviewModal = false;
         closeRatingModal();
-
-        setTimeout(() => {
-          renderAllRatingsBadges();
-          notifyRatingSuccess("شكراً لك! تم تسجيل تقييمك الفعلي بنجاح ★");
-        }, 50);
+        renderAllRatingsBadges();
+        notifyRatingSuccess("شكراً لك! تم تسجيل تقييمك الفعلي بنجاح ★");
       } catch (err) {
         submitBtn.disabled = false;
         submitBtn.textContent = "إرسال التقييم الفعلي";
@@ -721,37 +745,7 @@
       .replace(/"/g, "&quot;");
   }
 
-  function isIgnorableMutation(mutations) {
-    return mutations.every((m) => {
-      const target = m.target && m.target.nodeType === 1 ? m.target : m.target && m.target.parentElement;
-      if (!target) return false;
-      return Boolean(
-        target.closest("#caramelRealRatingModal") ||
-        target.closest("#caramelToast") ||
-        target.closest(".caramel-card-rating-slot") ||
-        target.closest("#merchantBannerRatingSlot") ||
-        target.closest("#previewModalRatingSlot") ||
-        target.closest("#caramelPreviewRateBtn")
-      );
-    });
-  }
-
-  function startObserver() {
-    if (!document.body || __ratingObserver) return;
-
-    __ratingObserver = new MutationObserver(function (mutations) {
-      if (__isRenderingRatings) return;
-      if (isIgnorableMutation(mutations)) return;
-      if (__observerRafId !== null) return;
-
-      __observerRafId = requestAnimationFrame(function () {
-        __observerRafId = null;
-        renderAllRatingsBadges();
-      });
-    });
-
-    __ratingObserver.observe(document.body, { childList: true, subtree: true });
-
+  function bindUiEvents() {
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
         const modal = document.getElementById("caramelRealRatingModal");
@@ -760,12 +754,23 @@
         }
       }
     });
+
+    document.addEventListener("click", function (e) {
+      if (
+        e.target.closest(".product-card") ||
+        e.target.closest(".preview-merchant-btn") ||
+        e.target.closest("#merchantBannerName") ||
+        e.target.closest("[data-tab='received']")
+      ) {
+        setTimeout(renderAllRatingsBadges, 60);
+      }
+    });
   }
 
   function bootRealRatings() {
     injectStylesOnce();
     fetchRealRatings();
-    startObserver();
+    bindUiEvents();
   }
 
   if (document.readyState === "loading") {
@@ -776,6 +781,7 @@
 
   window.CaramelRealRatings = {
     refresh: fetchRealRatings,
+    renderBadges: renderAllRatingsBadges,
     getState: function () {
       return ratingsState;
     }
