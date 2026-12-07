@@ -97,9 +97,11 @@ function resolveWhatsAppNumberSafe() {
 }
 
 function callSafe(fnName, ...args) {
-    if (typeof window !== "undefined" && typeof window[fnName] === "function") {
-        return window[fnName](...args);
-    }
+    try {
+        if (typeof window !== "undefined" && typeof window[fnName] === "function") {
+            return window[fnName](...args);
+        }
+    } catch (_) {}
     return undefined;
 }
 
@@ -177,16 +179,9 @@ function syncHeaderInstallOrUpdateButton() {
     const btn = document.getElementById("headerInstallBtn");
     if (!btn) return;
 
-    if (isCaramelStandaloneApp()) {
-        setCaramelInstallFlag(true);
+    if (isCaramelStandaloneApp() || hasCaramelInstallFlag()) {
+        if (isCaramelStandaloneApp()) setCaramelInstallFlag(true);
         __caramelDeferredInstallPrompt = null;
-        btn.classList.add("is-app-installed");
-        btn.setAttribute("hidden", "");
-        btn.setAttribute("aria-hidden", "true");
-        return;
-    }
-
-    if (hasCaramelInstallFlag()) {
         btn.classList.add("is-app-installed");
         btn.setAttribute("hidden", "");
         btn.setAttribute("aria-hidden", "true");
@@ -303,14 +298,14 @@ function initCaramelSplashScreen() {
         dismissed = true;
         cleanupTimers();
         splash.classList.add("hide");
-        const delay = prefersReducedMotion ? 100 : 750;
+        const delay = prefersReducedMotion ? 100 : 650;
         removeTimer = setTimeout(() => {
             if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
         }, delay);
     };
 
     if (prefersReducedMotion) {
-        dismissTimer = setTimeout(finishSplash, 600);
+        dismissTimer = setTimeout(finishSplash, 450);
         splash.addEventListener("click", finishSplash, { once: true });
         return;
     }
@@ -328,37 +323,26 @@ function initCaramelSplashScreen() {
         videoEl.setAttribute("webkit-playsinline", "");
         videoEl.preload = "auto";
         splash.appendChild(videoEl);
+    } else if (!videoEl.src) {
+        videoEl.src = SPLASH_VIDEO_URL;
     }
 
-    videoEl.style.cssText = [
-        "position:relative",
-        "width:auto",
-        "height:auto",
-        "max-width:min(320px, 82vw)",
-        "max-height:62vh",
-        "object-fit:contain",
-        "z-index:2",
-        "display:block",
-        "border-radius:22px",
-        "background:#000000"
-    ].join(";");
-
     videoEl.addEventListener("ended", () => {
-        dismissTimer = setTimeout(finishSplash, 900);
+        dismissTimer = setTimeout(finishSplash, 450);
     }, { once: true });
 
     videoEl.addEventListener("error", () => {
-        dismissTimer = setTimeout(finishSplash, 1200);
+        dismissTimer = setTimeout(finishSplash, 800);
     }, { once: true });
 
     const playPromise = videoEl.play?.();
     if (playPromise && typeof playPromise.catch === "function") {
         playPromise.catch(() => {
-            dismissTimer = setTimeout(finishSplash, 1200);
+            dismissTimer = setTimeout(finishSplash, 900);
         });
     }
 
-    ceilingTimer = setTimeout(finishSplash, 8500);
+    ceilingTimer = setTimeout(finishSplash, 4500);
     window.addEventListener("pageshow", (event) => {
         if (event && event.persisted) {
             dismissed = true;
@@ -956,13 +940,18 @@ if (typeof extractRawItemsFromJsonPayload === "function" && !extractRawItemsFrom
     extractRawItemsFromJsonPayload = wrappedExtractRawItems;
 }
 
-if (typeof window !== "undefined" && typeof window.syncSupportWhatsAppLinks !== "function") {
+if (typeof window !== "undefined") {
     window.syncSupportWhatsAppLinks = function() {
         const phone = resolveWhatsAppNumberSafe();
         if (!phone) return;
         document.querySelectorAll("[data-support-wa]").forEach(el => {
             if (el.tagName === "A") {
                 el.href = `https://wa.me/${phone}`;
+            }
+        });
+        document.querySelectorAll("a.promo-cs-link").forEach(a => {
+            if (!a.getAttribute("href")) {
+                a.href = `https://wa.me/${phone}?text=${encodeURIComponent("مرحباً دعم متجر كارامل")}`;
             }
         });
     };
