@@ -6,6 +6,8 @@
   const LOCAL_CACHE_KEY = "caramel_real_ratings_summary_v1";
   const LOCAL_SUBMITTED_KEY = "caramel_submitted_order_ratings_v1";
   const LOCAL_REVIEWS_KEY = "caramel_real_reviews_log_v1";
+  const LOCAL_TARGET_LOCKS_KEY = "caramel_rated_targets_v1";
+  const RATING_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
 
   let ratingsState = {
     merchants: {},
@@ -55,6 +57,70 @@
       .replace(/\s+/g, " ")
       .trim()
       .toLowerCase();
+  }
+
+  function getTargetLockMap() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LOCAL_TARGET_LOCKS_KEY) || "{}") || {};
+      const now = Date.now();
+      const cleaned = {};
+      let changed = false;
+      Object.keys(raw).forEach((k) => {
+        const ts = Number(raw[k] || 0);
+        if (ts > 0 && now - ts < RATING_COOLDOWN_MS) {
+          cleaned[k] = ts;
+        } else {
+          changed = true;
+        }
+      });
+      if (changed) {
+        localStorage.setItem(LOCAL_TARGET_LOCKS_KEY, JSON.stringify(cleaned));
+      }
+      return cleaned;
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function buildTargetLockKeys(merchantName, items) {
+    const keys = new Set();
+    const normMerchant = normalizeKey(merchantName);
+    if (normMerchant) {
+      keys.add(`merchant:${normMerchant}`);
+    }
+    const list = Array.isArray(items) ? items : [];
+    list.forEach((it) => {
+      if (!it || typeof it !== "object") return;
+      const pid = normalizeKey(it.id || it.productId || "");
+      const title = normalizeKey(it.title || it.name || "");
+      const itMerchant = normalizeKey(it.merchant || it.merchantName || merchantName || "");
+      if (pid) keys.add(`product:${pid}`);
+      if (title) keys.add(`title:${title}`);
+      if (itMerchant) keys.add(`merchant:${itMerchant}`);
+    });
+    return Array.from(keys);
+  }
+
+  function isTargetAlreadyRated(merchantName, items) {
+    const locks = getTargetLockMap();
+    const keys = buildTargetLockKeys(merchantName, items);
+    const now = Date.now();
+    return keys.some((k) => {
+      const ts = Number(locks[k] || 0);
+      return ts > 0 && now - ts < RATING_COOLDOWN_MS;
+    });
+  }
+
+  function markTargetsRated(merchantName, items) {
+    try {
+      const locks = getTargetLockMap();
+      const keys = buildTargetLockKeys(merchantName, items);
+      const now = Date.now();
+      keys.forEach((k) => {
+        locks[k] = now;
+      });
+      localStorage.setItem(LOCAL_TARGET_LOCKS_KEY, JSON.stringify(locks));
+    } catch (e) {}
   }
 
   function findRatingEntry(mapObj, rawKey) {
@@ -286,6 +352,7 @@
         cursor: pointer;
         margin-top: 8px;
       }
+      .caramel-preview-rate-btn.is-rated,
       .caramel-rate-order-btn.is-rated {
         border-color: rgba(16, 185, 129, 0.42);
         background: rgba(16, 185, 129, 0.14);
@@ -509,6 +576,16 @@
         margin-bottom: 4px;
         font-weight: 800;
       }
+      .cr-locked-notice {
+        padding: 10px 12px;
+        border-radius: 12px;
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #10b981;
+        font-size: 0.78rem;
+        font-weight: 800;
+        margin-bottom: 10px;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -718,8 +795,13 @@
     }
 
     const hasScore = Boolean(pInfo && Number(pInfo.count || 0) > 0);
+    const alreadyRated = isTargetAlreadyRated(merchantName, [{ id: pid, title: title, merchant: merchantName }]);
     const scoreText = hasScore ? `${Number(pInfo.average || 0).toFixed(2)} ★` : "بانتظار التقييم";
-    const countText = hasScore ? `(${Number(pInfo.count || 0)} تقييم)` : "أضف أول تقييم";
+    const countText = hasScore
+      ? `(${Number(pInfo.count || 0)} تقييم)`
+      : alreadyRated
+        ? "تم التقييم"
+        : "أضف أول تقييم";
     const categoryLabel = resolveProductCategoryLabel(pid, title, previewModal);
     const matchedReviews = getMatchingReviewsForProduct(pid, title).slice(0, 2);
 
@@ -794,21 +876,6 @@
     const previewBody = previewModal ? previewModal.querySelector(".preview-body") : null;
     if (!previewModal || !previewBody) return;
 
-    let rateBtn = document.getElementById("caramelPreviewRateBtn");
-    if (!rateBtn) {
-      rateBtn = document.createElement("button");
-      rateBtn.type = "button";
-      rateBtn.id = "caramelPreviewRateBtn";
-      rateBtn.className = "caramel-preview-rate-btn";
-      rateBtn.textContent = "★ تقييم هذا المنتج والتاجر";
-      const actionsRow = previewBody.querySelector(".preview-actions-row");
-      if (actionsRow) {
-        previewBody.insertBefore(rateBtn, actionsRow);
-      } else {
-        previewBody.appendChild(rateBtn);
-      }
-    }
-
     const modalImg = document.getElementById("modalImagePreview");
     const pid = modalImg ? String(modalImg.getAttribute("data-product-id") || "").trim() : "";
     const titleEl = previewBody.querySelector(".preview-title");
@@ -817,6 +884,29 @@
     const merchantName = merchantBtn
       ? String(merchantBtn.textContent || "").replace(/^(متجر|التاجر)\s*:?\s*/i, "").trim() || "متجر كارامل"
       : "متجر كارامل";
+
+    const alreadyRated = isTargetAlreadyRated(merchantName, [
+      { id: pid, title: title, merchant: merchantName }
+    ]);
+
+    let rateBtn = document.getElementById("caramelPreviewRateBtn");
+    if (!rateBtn) {
+      rateBtn = document.createElement("button");
+      rateBtn.type = "button";
+      rateBtn.id = "caramelPreviewRateBtn";
+      rateBtn.className = "caramel-preview-rate-btn";
+      const actionsRow = previewBody.querySelector(".preview-actions-row");
+      if (actionsRow) {
+        previewBody.insertBefore(rateBtn, actionsRow);
+      } else {
+        previewBody.appendChild(rateBtn);
+      }
+    }
+
+    rateBtn.className = "caramel-preview-rate-btn" + (alreadyRated ? " is-rated" : "");
+    rateBtn.textContent = alreadyRated
+      ? "✓ تم تسجيل تقييمك لهذا المنتج"
+      : "★ تقييم هذا المنتج والتاجر";
 
     rateBtn.onclick = function () {
       const tag = `PREVIEW-${pid || Date.now()}-${Date.now()}`;
@@ -978,7 +1068,11 @@
       if (!order) return;
 
       const orderId = String(order.orderId || order.id || `ORD-${idx}`);
-      const isRated = Boolean(submittedMap[orderId] || order.isRated);
+      const isRated = Boolean(
+        submittedMap[orderId] ||
+          order.isRated ||
+          isTargetAlreadyRated(order.merchantName, order.items)
+      );
 
       const btn = document.createElement("button");
       btn.type = "button";
@@ -1077,6 +1171,11 @@
         "متجر كارامل"
     ).trim();
 
+    const submittedMap = getSubmittedOrdersMap();
+    const lockedByCooldown = isTargetAlreadyRated(merchantName, items);
+    const lockedByOrder = Boolean(submittedMap[String(orderId || "")]);
+    const isAlreadyRated = lockedByCooldown || lockedByOrder;
+
     const firstPid = items[0] ? String(items[0].id || items[0].productId || "").trim() : "";
     const firstTitle = items[0] ? String(items[0].title || items[0].name || "").trim() : "";
     const pSummary =
@@ -1118,7 +1217,7 @@
               ${[1, 2, 3, 4, 5]
                 .map(
                   (n) =>
-                    `<button type="button" class="cr-star-btn ${n === 5 ? "active" : ""}" data-val="${n}">${n} ★</button>`
+                    `<button type="button" class="cr-star-btn ${n === 5 ? "active" : ""}" data-val="${n}" ${isAlreadyRated ? "disabled" : ""}>${n} ★</button>`
                 )
                 .join("")}
             </div>
@@ -1153,11 +1252,17 @@
       `
       : "";
 
+    const lockedNoticeHtml = isAlreadyRated
+      ? `<div class="cr-locked-notice">✓ لقد قمت بتسجيل تقييم لهذا العنصر مسبقاً؛ لا يُسمح بتكرار التقييم لمنع التلاعب بالعداد.</div>`
+      : "";
+
     modal.innerHTML = `
       <div class="cr-modal-card" role="dialog" aria-modal="true">
         <button type="button" class="close-modal-btn" id="crCloseModalBtn" aria-label="إغلاق">✕</button>
         <h3 style="margin:0 0 4px;font-size:1.02rem;font-weight:900;">التقييمات الحقيقية وتجربة الشراء</h3>
         <p style="margin:0 0 12px;font-size:0.76rem;opacity:0.78;">تقييمك يظهر فوراً في صفحة المنتج والتاجر ويساعد العملاء.</p>
+
+        ${lockedNoticeHtml}
 
         <div class="cr-hero-summary-box">
           <div>
@@ -1176,7 +1281,7 @@
             ${[1, 2, 3, 4, 5]
               .map(
                 (n) =>
-                  `<button type="button" class="cr-star-btn ${n === 5 ? "active" : ""}" data-val="${n}">${n} ★</button>`
+                  `<button type="button" class="cr-star-btn ${n === 5 ? "active" : ""}" data-val="${n}" ${isAlreadyRated ? "disabled" : ""}>${n} ★</button>`
               )
               .join("")}
           </div>
@@ -1185,8 +1290,8 @@
         <div class="cr-section-box" id="crFitBox">
           <div style="font-weight:800;font-size:0.82rem;">رأيك في القياس والتوصية (قطع / التوصية)</div>
           <div class="cr-stars-row">
-            <button type="button" class="cr-star-btn ${state.fitChoice === "cut" ? "active" : ""}" data-fit="cut">قطع</button>
-            <button type="button" class="cr-star-btn ${state.fitChoice === "recommended" ? "active" : ""}" data-fit="recommended">التوصية</button>
+            <button type="button" class="cr-star-btn ${state.fitChoice === "cut" ? "active" : ""}" data-fit="cut" ${isAlreadyRated ? "disabled" : ""}>قطع</button>
+            <button type="button" class="cr-star-btn ${state.fitChoice === "recommended" ? "active" : ""}" data-fit="recommended" ${isAlreadyRated ? "disabled" : ""}>التوصية</button>
           </div>
         </div>
 
@@ -1194,10 +1299,12 @@
 
         <div class="cr-section-box">
           <label style="display:block;font-size:0.76rem;font-weight:700;margin-bottom:6px;">اكتب تقييمك أو ملاحظتك الحقيقية</label>
-          <input type="text" id="crCommentInput" class="option-note-input" placeholder="مثال: الخامة ممتازة والمقاس مضبوط جداً...">
+          <input type="text" id="crCommentInput" class="option-note-input" placeholder="مثال: الخامة ممتازة والمقاس مضبوط جداً..." ${isAlreadyRated ? "disabled" : ""}>
         </div>
 
-        <button type="button" class="option-confirm-btn" id="crSubmitRatingBtn">إرسال التقييم الفعلي</button>
+        <button type="button" class="option-confirm-btn" id="crSubmitRatingBtn" ${isAlreadyRated ? "disabled" : ""}>${
+          isAlreadyRated ? "تم تسجيل التقييم مسبقاً" : "إرسال التقييم الفعلي"
+        }</button>
 
         ${reviewsListHtml}
       </div>
@@ -1214,6 +1321,10 @@
     document.getElementById("crCloseModalBtn").onclick = function () {
       closeRatingModal(true);
     };
+
+    if (isAlreadyRated) {
+      return;
+    }
 
     modal.querySelectorAll("#crMerchantBox .cr-star-btn").forEach((btn) => {
       btn.onclick = function () {
@@ -1251,6 +1362,13 @@
     document.getElementById("crSubmitRatingBtn").onclick = async function () {
       const submitBtn = this;
       if (submitBtn.dataset.submitting === "1") return;
+
+      if (isTargetAlreadyRated(merchantName, items)) {
+        alert("لقد قمت بتقييم هذا المنتج أو التاجر مسبقاً.");
+        submitBtn.disabled = true;
+        submitBtn.textContent = "تم تسجيل التقييم مسبقاً";
+        return;
+      }
 
       const apiUrl = getApiUrl();
       if (!apiUrl) {
@@ -1340,6 +1458,8 @@
             comment
           );
         }
+
+        markTargetsRated(merchantName, items);
 
         if (
           String(orderId).indexOf("PROD-") !== 0 &&
