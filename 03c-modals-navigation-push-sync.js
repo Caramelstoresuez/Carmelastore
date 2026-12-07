@@ -187,13 +187,19 @@ const OVERLAY_ELEMENT_MAP = [
     { name: "option", id: "productOptionModal" },
     { name: "serviceInfo", id: "serviceInfoModal" },
     { name: "becomeMerchant", id: "becomeMerchantModal" },
-    { name: "confirm", id: "confirmActionModal" }
+    { name: "confirm", id: "confirmActionModal" },
+    { name: "realRating", id: "caramelRealRatingModal" }
 ];
 
 function isAnyOverlayOpen() {
-    return OVERLAY_ELEMENT_MAP.some(item =>
-        Boolean(document.getElementById(item.id)?.classList.contains("open"))
-    );
+    return OVERLAY_ELEMENT_MAP.some(item => {
+        const el = document.getElementById(item.id);
+        if (!el) return false;
+        if (item.id === "caramelRealRatingModal") {
+            return el.classList.contains("open") && el.style.display !== "none";
+        }
+        return el.classList.contains("open");
+    });
 }
 
 function syncBodyScrollLock() {
@@ -206,7 +212,14 @@ function closeOverlayByName(name, fromPopState = true) {
     else if (name === "cats") closeCategoriesDrawer(fromPopState);
     else if (name === "image") closeImageModal(fromPopState);
     else if (name === "option") closeProductOptionModal(fromPopState);
-    else if (name === "serviceInfo") {
+    else if (name === "realRating") {
+        const rModal = document.getElementById("caramelRealRatingModal");
+        if (rModal) {
+            rModal.classList.remove("open");
+            rModal.style.display = "none";
+        }
+        syncBodyScrollLock();
+    } else if (name === "serviceInfo") {
         if (typeof closeServiceInfoModal === "function") closeServiceInfoModal(fromPopState);
     } else if (name === "becomeMerchant") {
         if (typeof closeBecomeMerchantModal === "function") closeBecomeMerchantModal(fromPopState);
@@ -221,9 +234,14 @@ function closeTopOverlay(fromPopState = false) {
     setOverlayStackSafe(stack);
 
     if (!topName) {
-        const openItem = OVERLAY_ELEMENT_MAP.find(item =>
-            document.getElementById(item.id)?.classList.contains("open")
-        );
+        const openItem = OVERLAY_ELEMENT_MAP.find(item => {
+            const el = document.getElementById(item.id);
+            if (!el) return false;
+            if (item.id === "caramelRealRatingModal") {
+                return el.classList.contains("open") && el.style.display !== "none";
+            }
+            return el.classList.contains("open");
+        });
         if (openItem) topName = openItem.name;
     }
 
@@ -539,14 +557,21 @@ function openImageModal(src, productId = "") {
         }
     }
 
+    modal.style.display = "";
     modal.classList.add("open");
+    if (typeof window.CaramelRealRatings?.renderBadges === "function") {
+        setTimeout(() => window.CaramelRealRatings.renderBadges(), 0);
+    }
     syncBodyScrollLock();
     pushOverlayState("image");
 }
 
 function closeImageModal(fromPopState = false) {
     const modal = document.getElementById("imageModal");
-    if (modal) modal.classList.remove("open");
+    if (modal) {
+        modal.classList.remove("open");
+        modal.style.display = "";
+    }
     syncBodyScrollLock();
     if (!fromPopState) removeOverlayState("image");
 }
