@@ -3322,3 +3322,55 @@ button:active:not(:disabled),
 .option-confirm-btn:active {
     transform: scale(0.96);
 }
+/* ============================================================================
+   MERCHANT RATING BADGE (BANNER & PREVIEW MODAL)
+   ============================================================================ */
+.merchant-rating-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    background: rgba(245, 158, 11, 0.14);
+    color: #b45309;
+    border: 1px solid rgba(245, 158, 11, 0.34);
+    line-height: 1.3;
+    direction: ltr;
+}
+body.dark-theme .merchant-rating-badge {
+    background: rgba(251, 191, 36, 0.16);
+    color: #fbbf24;
+    border-color: rgba(251, 191, 36, 0.36);
+}
+.merchant-rating-badge .merchant-rating-star {
+    color: #f59e0b;
+    font-size: 0.82rem;
+    line-height: 1;
+}
+body.dark-theme .merchant-rating-badge .merchant-rating-star {
+    color: #fbbf24;
+}
+.merchant-rating-badge .merchant-rating-count {
+    font-size: 0.66rem;
+    font-weight: 700;
+    opacity: 0.85;
+}
+.preview-merchant-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.preview-merchant-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.22);
+    color: #fbbf24;
+    font-size: 0.65rem;
+    font-weight: 900;
+    direction: ltr;
+}
