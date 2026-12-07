@@ -1,4 +1,4 @@
-const CACHE_NAME = "caramel-store-v20261207-01";
+const CACHE_NAME = "caramel-store-v20261207-03";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -23,12 +23,6 @@ async function cachePutSafe(cacheName, request, response) {
     const cache = await caches.open(cacheName);
     await cache.put(request, response.clone());
   } catch (_) {}
-}
-
-async function matchCachedAsset(request) {
-  const exact = await caches.match(request, { ignoreSearch: false });
-  if (exact) return exact;
-  return caches.match(request, { ignoreSearch: true });
 }
 
 async function precacheCoreAssets(cacheName, assets) {
@@ -78,9 +72,9 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes("OneSignal")) return;
 
-  const isNavigation = event.request.mode === "navigate" || url.pathname.endsWith(".html");
   const isNetworkFirstAsset =
-    isNavigation ||
+    event.request.mode === "navigate" ||
+    url.pathname.endsWith(".html") ||
     url.pathname.endsWith(".json") ||
     url.pathname.endsWith(".js") ||
     url.pathname.endsWith(".css");
@@ -93,21 +87,21 @@ self.addEventListener("fetch", event => {
           await cachePutSafe(CACHE_NAME, event.request, networkResponse);
           return networkResponse;
         } catch (_) {
-          const cached = await matchCachedAsset(event.request);
+          const cached =
+            (await caches.match(event.request, { ignoreSearch: true })) ||
+            (await caches.match("./index.html", { ignoreSearch: true })) ||
+            (await caches.match("./", { ignoreSearch: true }));
           if (cached) return cached;
-
-          if (isNavigation) {
-            return (await caches.match("./index.html", { ignoreSearch: true })) || Response.error();
+          if (event.request.mode === "navigate" || (event.request.headers.get("accept") || "").includes("text/html")) {
+            return new Response(
+              "<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width,initial-scale=1.0'><title>متجر كارامل - وضع عدم الاتصال</title></head><body style='font-family:sans-serif;text-align:center;padding:40px;background:#110f0d;color:#fff;'><h2>أنت غير متصل بالإنترنت حالياً</h2><p>يرجى التحقق من الاتصال والمحاولة مرة أخرى.</p><button onclick='location.reload()' style='padding:10px 20px;border-radius:8px;border:0;cursor:pointer;font-weight:bold;'>إعادة المحاولة</button></body></html>",
+              { status: 503, headers: { "Content-Type": "text/html; charset=utf-8" } }
+            );
           }
-
-          if (url.pathname.endsWith(".json")) {
-            return new Response(JSON.stringify({ offline: true }), {
-              status: 503,
-              headers: { "Content-Type": "application/json; charset=utf-8" }
-            });
-          }
-
-          return new Response("", { status: 503, statusText: "Offline" });
+          return new Response(JSON.stringify({ offline: true }), {
+            status: 503,
+            headers: { "Content-Type": "application/json; charset=utf-8" }
+          });
         }
       })()
     );
@@ -116,7 +110,7 @@ self.addEventListener("fetch", event => {
 
   event.respondWith(
     (async () => {
-      const cached = await matchCachedAsset(event.request);
+      const cached = await caches.match(event.request);
       const networkPromise = fetch(event.request)
         .then(async response => {
           await cachePutSafe(CACHE_NAME, event.request, response);
