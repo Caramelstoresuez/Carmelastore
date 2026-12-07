@@ -10,30 +10,47 @@ const MODAL_ICONS = {
     whatsapp: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>`
 };
 
-function escAttrModal(val) {
-    if (typeof escapeHtmlAttr === "function") return escapeHtmlAttr(val);
-    return String(val ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-}
-
-function fmtPriceModal(val) {
-    if (typeof formatPriceNumber === "function") return formatPriceNumber(val);
-    const num = Number(val);
-    return Number.isFinite(num) ? num.toLocaleString("ar-EG") : "0";
-}
-
-function normImgModal(src) {
-    if (typeof normalizeProductImageUrl === "function") return normalizeProductImageUrl(src);
-    const raw = String(src || "").trim();
-    if (!raw || /^(javascript|data|vbscript|file):/i.test(raw)) return "";
-    return raw;
+function injectModalIconStyles() {
+    if (typeof document === "undefined" || document.getElementById("caramelModalIconStyles")) return;
+    const style = document.createElement("style");
+    style.id = "caramelModalIconStyles";
+    style.textContent = `
+        .option-confirm-btn,
+        .preview-action-btn,
+        .preview-nav-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+        }
+        .option-confirm-btn .add-cart-icon,
+        .preview-action-btn .preview-btn-icon,
+        .preview-nav-btn svg {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+        .option-confirm-btn svg,
+        .preview-action-btn svg,
+        .preview-nav-btn svg {
+            width: 100%;
+            height: 100%;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 2.1;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+    `;
+    document.head.appendChild(style);
 }
 
 function hydrateModalStaticIcons() {
+    injectModalIconStyles();
+
     const prevBtn = document.getElementById("previewPrevBtn");
     const nextBtn = document.getElementById("previewNextBtn");
     if (prevBtn && !prevBtn.querySelector("svg")) {
@@ -51,19 +68,19 @@ function hydrateModalStaticIcons() {
     const copyLinkBtn = document.getElementById("previewCopyLinkBtn");
     if (copyLinkBtn && !copyLinkBtn.querySelector(".preview-btn-icon")) {
         const label = (copyLinkBtn.textContent || "مشاركة الرابط").trim();
-        copyLinkBtn.innerHTML = `<span class="preview-btn-icon">${MODAL_ICONS.shareLink}</span><span>${escAttrModal(label)}</span>`;
+        copyLinkBtn.innerHTML = `<span class="preview-btn-icon">${MODAL_ICONS.shareLink}</span><span>${escapeHtmlAttr(label)}</span>`;
     }
 
     const addBtn = document.getElementById("previewAddToCartBtn");
     if (addBtn && !addBtn.querySelector(".preview-btn-icon")) {
         const label = (addBtn.textContent || "أضف للسلة").trim();
-        addBtn.innerHTML = `<span class="preview-btn-icon">${MODAL_ICONS.bagAdd}</span><span>${escAttrModal(label)}</span>`;
+        addBtn.innerHTML = `<span class="preview-btn-icon">${MODAL_ICONS.bagAdd}</span><span>${escapeHtmlAttr(label)}</span>`;
     }
 
     const waBtn = document.getElementById("previewWhatsAppBtn");
     if (waBtn && !waBtn.querySelector(".preview-btn-icon")) {
         const label = (waBtn.textContent || "طلب عبر واتساب").trim();
-        waBtn.innerHTML = `<span class="preview-btn-icon">${MODAL_ICONS.whatsapp}</span><span>${escAttrModal(label)}</span>`;
+        waBtn.innerHTML = `<span class="preview-btn-icon">${MODAL_ICONS.whatsapp}</span><span>${escapeHtmlAttr(label)}</span>`;
     }
 }
 
@@ -89,6 +106,28 @@ function getOverlayStackSafe() {
 
 function setOverlayStackSafe(nextStack) {
     window.overlayStack = Array.isArray(nextStack) ? nextStack : [];
+}
+
+function getCartSafe() {
+    if (typeof window.cart === "undefined" || !Array.isArray(window.cart)) {
+        window.cart = [];
+    }
+    return window.cart;
+}
+
+function setCartSafe(nextCart) {
+    window.cart = Array.isArray(nextCart) ? nextCart : [];
+}
+
+function getActiveOrdersSafe() {
+    if (typeof window.activeOrders === "undefined" || !Array.isArray(window.activeOrders)) {
+        window.activeOrders = [];
+    }
+    return window.activeOrders;
+}
+
+function setActiveOrdersSafe(nextOrders) {
+    window.activeOrders = Array.isArray(nextOrders) ? nextOrders : [];
 }
 
 function pulseBottomNavButton(btnId) {
@@ -244,7 +283,7 @@ function closeAllOverlays() {
 function openCart() {
     closeCategoriesDrawer(true);
     if (typeof loadCustomerProfileToInputs === "function") loadCustomerProfileToInputs();
-    if (typeof updateCartUI === "function") updateCartUI();
+    updateCartUI();
     const curTab = readOverlayGlobal("activeCartOrdersTab", "cart");
     if (typeof switchCartOrdersTab === "function") switchCartOrdersTab(curTab);
     document.getElementById("cartDrawer")?.classList.add("open");
@@ -283,10 +322,10 @@ function closeCategoriesDrawer(fromPopState = false) {
 function openCurrentCardPreview(imgBoxEl, productId) {
     const prods = readOverlayGlobal("PRODUCTS", []);
     const card = imgBoxEl ? imgBoxEl.closest(".product-card") : null;
-    const product = prods.find(p => String(p.id) === String(productId));
+    const product = prods.find(p => p.id === productId);
     const activeSrc = typeof getActiveCardImageSrc === "function"
         ? getActiveCardImageSrc(card, product)
-        : normImgModal(product?.img || "");
+        : normalizeProductImageUrl(product?.img || "");
     openImageModal(activeSrc, productId);
 }
 
@@ -313,9 +352,9 @@ function syncPreviewGalleryUI() {
     const idx = pState.idx || 0;
     const currentSrc = imgs[idx] || "";
 
-    const previewProduct = prods.find(p => String(p.id) === String(pState.productId));
-    const isMainSoldOut = typeof isProductImageSoldOut === "function"
-        ? isProductImageSoldOut(previewProduct, currentSrc)
+    const previewProduct = prods.find(p => p.id === pState.productId);
+    const isMainSoldOut = typeof safeIsProductImageSoldOut === "function"
+        ? safeIsProductImageSoldOut(previewProduct, currentSrc)
         : false;
 
     if (modalImg && currentSrc) {
@@ -323,8 +362,8 @@ function syncPreviewGalleryUI() {
         modalImg.removeAttribute("data-broken");
         modalImg.setAttribute("data-retry-step", "0");
         modalImg.src = currentSrc;
-        if (typeof syncSoldOutOverlayOnElement === "function") {
-            syncSoldOutOverlayOnElement(modalImg, isMainSoldOut);
+        if (typeof safeSyncSoldOutOverlay === "function") {
+            safeSyncSoldOutOverlay(modalImg, isMainSoldOut);
         }
     }
 
@@ -339,13 +378,13 @@ function syncPreviewGalleryUI() {
         } else {
             thumbsRow.classList.remove("is-hidden");
             thumbsRow.innerHTML = imgs.map((u, i) => {
-                const thumbSoldOut = typeof isProductImageSoldOut === "function"
-                    ? isProductImageSoldOut(previewProduct, u)
+                const thumbSoldOut = typeof safeIsProductImageSoldOut === "function"
+                    ? safeIsProductImageSoldOut(previewProduct, u)
                     : false;
                 return `
                 <button type="button" class="preview-thumb-btn ${i === idx ? "active" : ""} ${thumbSoldOut ? "is-soldout" : ""}" onclick="selectPreviewThumb(${i}, event)" aria-label="صورة ${i + 1}">
                     <span class="media-soldout-wrap ${thumbSoldOut ? "is-soldout" : ""}">
-                        <img src="${escAttrModal(u)}" alt="" onerror="handleProductImageError(this, '${escAttrModal(pState.productId || "")}')">
+                        <img src="${escapeHtmlAttr(u)}" alt="" onerror="handleProductImageError(this, '${escapeHtmlAttr(pState.productId || "")}')">
                         ${thumbSoldOut ? `<span class="soldout-badge-overlay">نفدت الكمية</span>` : ""}
                     </span>
                 </button>
@@ -356,10 +395,9 @@ function syncPreviewGalleryUI() {
 
     const waBtn = document.getElementById("previewWhatsAppBtn");
     if (previewProduct && waBtn) {
-        const waNum = typeof getSafeWhatsAppNumber === "function" ? getSafeWhatsAppNumber() : "201055436305";
         const waUrl = typeof buildProductWhatsAppUrl === "function"
             ? buildProductWhatsAppUrl(previewProduct, currentSrc)
-            : `https://wa.me/${waNum}`;
+            : `https://wa.me/${typeof getSafeWhatsAppNumber === "function" ? getSafeWhatsAppNumber() : "201055436305"}`;
         waBtn.setAttribute("data-wa-url", waUrl);
         waBtn.onclick = () => openWhatsAppFromModal(waUrl);
     }
@@ -406,11 +444,11 @@ function openImageModal(src, productId = "") {
     const relatedList = document.getElementById("previewRelatedList");
     if (!modal || !modalImg) return;
 
-    const product = prods.find(p => String(p.id) === String(productId));
+    const product = prods.find(p => p.id === productId);
     const imgs = product
-        ? (typeof getProductImagesList === "function" ? getProductImagesList(product) : [normImgModal(product.img)].filter(Boolean))
-        : [normImgModal(src)].filter(Boolean);
-    const normalizedClickedSrc = normImgModal(src);
+        ? (typeof getProductImagesList === "function" ? getProductImagesList(product) : [normalizeProductImageUrl(product.img)].filter(Boolean))
+        : [normalizeProductImageUrl(src)].filter(Boolean);
+    const normalizedClickedSrc = normalizeProductImageUrl(src);
     let initialIdx = 0;
     if (normalizedClickedSrc && imgs.length) {
         const foundIdx = imgs.indexOf(normalizedClickedSrc);
@@ -424,13 +462,13 @@ function openImageModal(src, productId = "") {
     modalImg.setAttribute("data-retry-step", "0");
     modalImg.style.opacity = "1";
     modalImg.removeAttribute("data-broken");
-    modalImg.src = imgs[initialIdx] || normImgModal(src) || "";
+    modalImg.src = imgs[initialIdx] || normalizeProductImageUrl(src) || "";
     syncPreviewGalleryUI();
 
     if (product) {
         if (typeof trackProductInterest === "function") trackProductInterest(product, 1.5, true);
         if (titleEl) titleEl.textContent = product.title;
-        if (mainPriceEl) mainPriceEl.innerHTML = `${fmtPriceModal(product.priceLabel || product.price)} <span>جنيه</span>`;
+        if (mainPriceEl) mainPriceEl.innerHTML = `${formatPriceNumber(product.priceLabel || product.price)} <span>جنيه</span>`;
         if (subPriceEl) {
             if (product.subPrice) { subPriceEl.textContent = product.subPrice; subPriceEl.classList.remove("is-hidden"); }
             else subPriceEl.classList.add("is-hidden");
@@ -440,7 +478,12 @@ function openImageModal(src, productId = "") {
         if (catChipEl) catChipEl.textContent = catNamesMap[product.category] || "متجر كارامل";
         if (merchantChipEl) {
             const mName = product.merchant || "متجر كارامل";
-            merchantChipEl.textContent = `التاجر: ${mName}`;
+            const ratingHtml = typeof buildMerchantRatingHtml === "function"
+                ? buildMerchantRatingHtml(mName, true)
+                : "";
+            merchantChipEl.innerHTML = ratingHtml
+                ? `<span>التاجر: ${escapeHtmlAttr(mName)}</span><span class="preview-merchant-rating">${ratingHtml}</span>`
+                : `التاجر: ${escapeHtmlAttr(mName)}`;
             merchantChipEl.classList.remove("is-hidden");
             merchantChipEl.onclick = () => {
                 closeImageModal();
@@ -448,9 +491,7 @@ function openImageModal(src, productId = "") {
             };
         }
         if (copyLinkBtn) {
-            copyLinkBtn.onclick = ev => {
-                if (typeof shareProductLink === "function") shareProductLink(product.id, ev);
-            };
+            copyLinkBtn.onclick = ev => shareProductLink(product.id, ev);
         }
         if (addBtn) {
             addBtn.onclick = () => {
@@ -463,29 +504,26 @@ function openImageModal(src, productId = "") {
         if (waBtn) {
             const st = readOverlayGlobal("previewModalState", nextPreviewState);
             const activePreviewImg = (st.imgs && st.imgs[st.idx]) || product.img || "";
-            const waNum = typeof getSafeWhatsAppNumber === "function" ? getSafeWhatsAppNumber() : "201055436305";
             const waUrl = typeof buildProductWhatsAppUrl === "function"
                 ? buildProductWhatsAppUrl(product, activePreviewImg)
-                : `https://wa.me/${waNum}`;
+                : `https://wa.me/${typeof getSafeWhatsAppNumber === "function" ? getSafeWhatsAppNumber() : "201055436305"}`;
             waBtn.setAttribute("data-wa-url", waUrl);
             waBtn.onclick = () => openWhatsAppFromModal(waUrl);
         }
 
         if (relatedSection && relatedList) {
-            const sameMerchantOrCat = prods.filter(p => String(p.id) !== String(product.id) && (p.merchant === product.merchant || p.category === product.category)).slice(0, 6);
+            const sameMerchantOrCat = prods.filter(p => p.id !== product.id && (p.merchant === product.merchant || p.category === product.category)).slice(0, 6);
             if (sameMerchantOrCat.length) {
                 relatedList.innerHTML = sameMerchantOrCat.map(rp => `
-                    <button type="button" class="preview-related-chip" onclick="openImageModal('${escAttrModal(rp.img)}', '${escAttrModal(rp.id)}')" aria-label="${escAttrModal(rp.title)}">
-                        <img src="${escAttrModal(rp.img)}" alt="${escAttrModal(rp.title)}" loading="lazy" onerror="handleProductImageError(this, '${escAttrModal(rp.id)}')">
-                        <span class="preview-related-price-badge">${fmtPriceModal(rp.priceLabel || rp.price)} ج</span>
+                    <button type="button" class="preview-related-chip" onclick="openImageModal('${escapeHtmlAttr(rp.img)}', '${escapeHtmlAttr(rp.id)}')" aria-label="${escapeHtmlAttr(rp.title)}">
+                        <img src="${escapeHtmlAttr(rp.img)}" alt="${escapeHtmlAttr(rp.title)}" loading="lazy" onerror="handleProductImageError(this, '${escapeHtmlAttr(rp.id)}')">
+                        <span class="preview-related-price-badge">${formatPriceNumber(rp.priceLabel || rp.price)} ج</span>
                     </button>
                 `).join("");
                 relatedSection.classList.remove("is-hidden");
             } else relatedSection.classList.add("is-hidden");
         }
     } else {
-        const waNum = typeof getSafeWhatsAppNumber === "function" ? getSafeWhatsAppNumber() : "201055436305";
-        const fallbackWa = `https://wa.me/${waNum}?text=${encodeURIComponent("مرحباً متجر كارامل، أستفسر عن الصورة المعروضة.")}`;
         if (titleEl) titleEl.textContent = "معاينة المنتج";
         if (mainPriceEl) mainPriceEl.textContent = "";
         if (subPriceEl) subPriceEl.classList.add("is-hidden");
@@ -496,7 +534,7 @@ function openImageModal(src, productId = "") {
         if (relatedSection) relatedSection.classList.add("is-hidden");
         if (addBtn) addBtn.onclick = () => closeImageModal();
         if (waBtn) {
-            waBtn.setAttribute("data-wa-url", fallbackWa);
+            const fallbackWa = `https://wa.me/${typeof getSafeWhatsAppNumber === "function" ? getSafeWhatsAppNumber() : "201055436305"}`;
             waBtn.onclick = () => openWhatsAppFromModal(fallbackWa);
         }
     }
@@ -525,27 +563,27 @@ function syncOptionModalPriceDisplay(product) {
     pendingOpt.currentPrice = Number(effectiveUnit.toFixed(2));
     writeOverlayGlobal("pendingOptionSelection", pendingOpt);
 
-    const unitDisplay = fmtPriceModal(Number(effectiveUnit.toFixed(2)));
-    const totalDisplay = fmtPriceModal(Number(totalLine.toFixed(2)));
+    const unitDisplay = formatPriceNumber(Number(effectiveUnit.toFixed(2)));
+    const totalDisplay = formatPriceNumber(Number(totalLine.toFixed(2)));
     priceEl.innerHTML = `${unitDisplay} <span>جنيه</span>${qty > 1 ? ` <small>(الإجمالي: ${totalDisplay} جنيه)</small>` : ""}`;
 }
 
 function syncOptionModalGallery(product) {
-    const imgs = typeof getProductImagesList === "function" ? getProductImagesList(product) : [normImgModal(product.img)].filter(Boolean);
+    const imgs = typeof getProductImagesList === "function" ? getProductImagesList(product) : [normalizeProductImageUrl(product.img)].filter(Boolean);
     const imgEl = document.getElementById("optionModalImg");
     const thumbsRow = document.getElementById("optionModalThumbsRow");
     const pendingOpt = readOverlayGlobal("pendingOptionSelection", {});
-    const currentSrc = normImgModal(pendingOpt.selectedImg) || imgs[0] || "";
-    const isCurrentSoldOut = typeof isProductImageSoldOut === "function"
-        ? isProductImageSoldOut(product, currentSrc)
+    const currentSrc = normalizeProductImageUrl(pendingOpt.selectedImg) || imgs[0] || "";
+    const isCurrentSoldOut = typeof safeIsProductImageSoldOut === "function"
+        ? safeIsProductImageSoldOut(product, currentSrc)
         : false;
 
     if (imgEl && currentSrc) {
         imgEl.style.opacity = "1";
         imgEl.removeAttribute("data-broken");
         imgEl.src = currentSrc;
-        if (typeof syncSoldOutOverlayOnElement === "function") {
-            syncSoldOutOverlayOnElement(imgEl, isCurrentSoldOut);
+        if (typeof safeSyncSoldOutOverlay === "function") {
+            safeSyncSoldOutOverlay(imgEl, isCurrentSoldOut);
         }
     }
 
@@ -556,13 +594,13 @@ function syncOptionModalGallery(product) {
         } else {
             thumbsRow.classList.remove("is-hidden");
             thumbsRow.innerHTML = imgs.map((u, idx) => {
-                const thumbSoldOut = typeof isProductImageSoldOut === "function"
-                    ? isProductImageSoldOut(product, u)
+                const thumbSoldOut = typeof safeIsProductImageSoldOut === "function"
+                    ? safeIsProductImageSoldOut(product, u)
                     : false;
                 return `
                 <button type="button" class="preview-thumb-btn ${u === currentSrc ? "active" : ""} ${thumbSoldOut ? "is-soldout" : ""}" onclick="selectOptionModalThumb(${idx})" aria-label="صورة ${idx + 1}">
                     <span class="media-soldout-wrap ${thumbSoldOut ? "is-soldout" : ""}">
-                        <img src="${escAttrModal(u)}" alt="" onerror="handleProductImageError(this, '${escAttrModal(product.id)}')">
+                        <img src="${escapeHtmlAttr(u)}" alt="" onerror="handleProductImageError(this, '${escapeHtmlAttr(product.id)}')">
                         ${thumbSoldOut ? `<span class="soldout-badge-overlay">نفدت الكمية</span>` : ""}
                     </span>
                 </button>
@@ -575,9 +613,9 @@ function syncOptionModalGallery(product) {
 function selectOptionModalThumb(idx) {
     const prods = readOverlayGlobal("PRODUCTS", []);
     const pendingOpt = readOverlayGlobal("pendingOptionSelection", {});
-    const product = prods.find(p => String(p.id) === String(pendingOpt.productId));
+    const product = prods.find(p => p.id === pendingOpt.productId);
     if (!product) return;
-    const imgs = typeof getProductImagesList === "function" ? getProductImagesList(product) : [normImgModal(product.img)].filter(Boolean);
+    const imgs = typeof getProductImagesList === "function" ? getProductImagesList(product) : [normalizeProductImageUrl(product.img)].filter(Boolean);
     if (!imgs.length) return;
     const safeIdx = Math.max(0, Math.min(imgs.length - 1, Number(idx) || 0));
     pendingOpt.selectedImg = imgs[safeIdx];
@@ -588,20 +626,18 @@ function selectOptionModalThumb(idx) {
 function handleAddOrSelectOptions(productId, clickedBtnId, sourceBtnEl = null, preferredImg = "") {
     hydrateModalStaticIcons();
     const prods = readOverlayGlobal("PRODUCTS", []);
-    const product = prods.find(p => String(p.id) === String(productId));
+    const product = prods.find(p => p.id === productId);
     if (!product) return;
     if (typeof trackProductInterest === "function") trackProductInterest(product, 2.5, true);
 
     const cardEl = sourceBtnEl ? sourceBtnEl.closest(".product-card") : document.getElementById(`prod-${productId}`);
     const activeCardImg = preferredImg || (typeof getActiveCardImageSrc === "function"
         ? getActiveCardImageSrc(cardEl, product)
-        : normImgModal(product.img || ""));
+        : normalizeProductImageUrl(product.img || ""));
 
     const variantCfg = typeof getProductVariantConfig === "function" ? getProductVariantConfig(product) : null;
     if (!variantCfg) {
-        if (typeof addToCart === "function") {
-            addToCart(product, clickedBtnId, sourceBtnEl, 1, "", "", "", activeCardImg);
-        }
+        addToCart(product, clickedBtnId, sourceBtnEl, 1, "", "", "", activeCardImg);
         return;
     }
 
@@ -615,14 +651,11 @@ function handleAddOrSelectOptions(productId, clickedBtnId, sourceBtnEl = null, p
     const qtyVal = document.getElementById("optionModalQtyVal");
     const noteInput = document.getElementById("optionModalNoteInput");
     if (!modal || !titleEl) {
-        if (typeof addToCart === "function") {
-            addToCart(product, clickedBtnId, sourceBtnEl, 1, "", "", "", activeCardImg);
-        }
+        addToCart(product, clickedBtnId, sourceBtnEl, 1, "", "", "", activeCardImg);
         return;
     }
 
-    const resolveSizeLbl = typeof resolveSizeOptionLabel === "function" ? resolveSizeOptionLabel : (s => String(s));
-    const defaultSize = (variantCfg.sizes && variantCfg.sizes.length) ? resolveSizeLbl(variantCfg.sizes[0]) : "";
+    const defaultSize = (variantCfg.sizes && variantCfg.sizes.length) ? resolveSizeOptionLabel(variantCfg.sizes[0]) : "";
     const defaultColor = (variantCfg.colors && variantCfg.colors.length) ? variantCfg.colors[0] : "";
     const initialUnitPrice = typeof resolveUnitPriceWithVariant === "function"
         ? resolveUnitPriceWithVariant(product, defaultSize)
@@ -651,8 +684,8 @@ function handleAddOrSelectOptions(productId, clickedBtnId, sourceBtnEl = null, p
         if (sizeLabelEl) sizeLabelEl.textContent = variantCfg.sizeHeading || (typeof resolveProductOptionHeading === "function" ? resolveProductOptionHeading(product) : "المقاس / النوع");
         sizeGroup.classList.remove("is-hidden");
         sizePills.innerHTML = variantCfg.sizes.map((sz, idx) => {
-            const label = resolveSizeLbl(sz);
-            return `<button type="button" class="option-pill-btn ${idx === 0 ? "selected" : ""}" onclick="selectOptionPill('size', '${escAttrModal(label)}', this)">${escAttrModal(label)}</button>`;
+            const label = resolveSizeOptionLabel(sz);
+            return `<button type="button" class="option-pill-btn ${idx === 0 ? "selected" : ""}" onclick="selectOptionPill('size', '${escapeHtmlAttr(label)}', this)">${escapeHtmlAttr(label)}</button>`;
         }).join("");
     } else sizeGroup.classList.add("is-hidden");
 
@@ -660,7 +693,7 @@ function handleAddOrSelectOptions(productId, clickedBtnId, sourceBtnEl = null, p
     if (variantCfg.colors && variantCfg.colors.length) {
         if (colorLabelEl) colorLabelEl.textContent = variantCfg.colorHeading || (typeof resolveProductColorHeading === "function" ? resolveProductColorHeading(product) : "اللون");
         colorGroup.classList.remove("is-hidden");
-        colorPills.innerHTML = variantCfg.colors.map((col, idx) => `<button type="button" class="option-pill-btn ${idx === 0 ? "selected" : ""}" onclick="selectOptionPill('color', '${escAttrModal(col)}', this)">${escAttrModal(col)}</button>`).join("");
+        colorPills.innerHTML = variantCfg.colors.map((col, idx) => `<button type="button" class="option-pill-btn ${idx === 0 ? "selected" : ""}" onclick="selectOptionPill('color', '${escapeHtmlAttr(col)}', this)">${escapeHtmlAttr(col)}</button>`).join("");
     } else colorGroup.classList.add("is-hidden");
 
     modal.classList.add("open");
@@ -677,7 +710,7 @@ function selectOptionPill(kind, value, btnEl) {
     if (kind === "size") {
         pendingOpt.selectedSize = value;
         writeOverlayGlobal("pendingOptionSelection", pendingOpt);
-        const product = prods.find(p => String(p.id) === String(pendingOpt.productId));
+        const product = prods.find(p => p.id === pendingOpt.productId);
         if (product) syncOptionModalPriceDisplay(product);
     } else if (kind === "color") {
         pendingOpt.selectedColor = value;
@@ -694,21 +727,19 @@ function changeModalQty(delta) {
 
     const qtyVal = document.getElementById("optionModalQtyVal");
     if (qtyVal) qtyVal.textContent = String(nextQty);
-    const product = prods.find(p => String(p.id) === String(pendingOpt.productId));
+    const product = prods.find(p => p.id === pendingOpt.productId);
     if (product) syncOptionModalPriceDisplay(product);
 }
 
 function confirmAddProductWithOptions() {
     const prods = readOverlayGlobal("PRODUCTS", []);
     const pendingOpt = readOverlayGlobal("pendingOptionSelection", {});
-    const product = prods.find(p => String(p.id) === String(pendingOpt.productId));
+    const product = prods.find(p => p.id === pendingOpt.productId);
     if (!product) { closeProductOptionModal(); return; }
     const noteVal = document.getElementById("optionModalNoteInput")?.value.trim() || "";
     const { clickedBtnId, selectedSize, selectedColor, selectedImg, qty } = pendingOpt;
     closeProductOptionModal();
-    if (typeof addToCart === "function") {
-        addToCart(product, clickedBtnId, null, qty, selectedSize, selectedColor, noteVal, selectedImg);
-    }
+    addToCart(product, clickedBtnId, null, qty, selectedSize, selectedColor, noteVal, selectedImg);
 }
 
 function closeProductOptionModal(fromPopState = false) {
