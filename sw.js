@@ -1,4 +1,4 @@
-const CACHE_NAME = "caramel-store-v20261205-02";
+const CACHE_NAME = "caramel-store-v20261207-01";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const CORE_ASSETS = [
   "./03c-modals-navigation-push-sync.js",
   "./04-modals-merchant-init.js",
   "./05-smart-rotation-recommendations.js",
+  "./06-real-ratings.js",
   "./store-enhancements.js",
   "./caramel-analytics.js",
   "./manifest.json",
@@ -86,11 +87,16 @@ self.addEventListener("fetch", event => {
           await cachePutSafe(CACHE_NAME, event.request, networkResponse);
           return networkResponse;
         } catch (_) {
-          const cached = await caches.match(event.request) || await caches.match("./index.html");
-          return cached || new Response(JSON.stringify({ offline: true }), {
-            status: 503,
-            headers: { "Content-Type": "application/json; charset=utf-8" }
-          });
+          const cached =
+            (await caches.match(event.request, { ignoreSearch: true })) ||
+            (await caches.match("./index.html"));
+          return (
+            cached ||
+            new Response(JSON.stringify({ offline: true }), {
+              status: 503,
+              headers: { "Content-Type": "application/json; charset=utf-8" }
+            })
+          );
         }
       })()
     );
@@ -99,7 +105,7 @@ self.addEventListener("fetch", event => {
 
   event.respondWith(
     (async () => {
-      const cached = await caches.match(event.request);
+      const cached = await caches.match(event.request, { ignoreSearch: true });
       const networkPromise = fetch(event.request)
         .then(async response => {
           await cachePutSafe(CACHE_NAME, event.request, response);
