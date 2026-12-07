@@ -23,19 +23,15 @@ const CONTINUATION_STEP_SAFE = typeof CONTINUATION_STEP === "number" && CONTINUA
     : 12;
 
 try {
-    if (typeof localStorage !== "undefined") {
-        const savedInterest = localStorage.getItem(INTEREST_STORAGE_KEY_SAFE);
-        if (savedInterest) {
-            const parsed = JSON.parse(savedInterest);
-            if (parsed && typeof parsed === "object") {
-                interestData = {
-                    categories: parsed.categories && typeof parsed.categories === "object" ? parsed.categories : {},
-                    keywords: parsed.keywords && typeof parsed.keywords === "object" ? parsed.keywords : {},
-                    seenIds: Array.isArray(parsed.seenIds) ? parsed.seenIds : [],
-                    sessionRoll: Math.random()
-                };
-            }
-        }
+    const savedInterest = localStorage.getItem(INTEREST_STORAGE_KEY_SAFE);
+    if (savedInterest) {
+        const parsed = JSON.parse(savedInterest);
+        interestData = {
+            categories: parsed.categories || {},
+            keywords: parsed.keywords || {},
+            seenIds: Array.isArray(parsed.seenIds) ? parsed.seenIds : [],
+            sessionRoll: Math.random()
+        };
     }
 } catch (e) {}
 
@@ -659,7 +655,7 @@ function bumpCatalogStateVersion() {
 
 function getCartCategorySet() {
     const prods = readGlobalState("PRODUCTS", []);
-    const activeCart = (typeof window !== "undefined" && Array.isArray(window.cart)) ? window.cart : readGlobalState("cart", []);
+    const activeCart = Array.isArray(cart) ? cart : readGlobalState("cart", []);
     const set = new Set();
     activeCart.forEach(ci => {
         const match = prods.find(p => p.id === ci.id);
@@ -899,7 +895,7 @@ function jumpSpotlightSlide(kind, idx) {
 function renderSpotlightBoxes() {
     const prods = readGlobalState("PRODUCTS", []);
     const wlIds = readGlobalState("wishlistIds", []);
-    const activeCart = (typeof window !== "undefined" && Array.isArray(window.cart)) ? window.cart : readGlobalState("cart", []);
+    const activeCart = Array.isArray(cart) ? cart : readGlobalState("cart", []);
 
     if (!prods.length) {
         writeGlobalState("trendSlideList", []);
@@ -1070,7 +1066,9 @@ function renderSideCategoriesList() {
     container.innerHTML = keys.map(catKey => {
         const isActive = !curMerchant && curCategory === catKey;
         const theme = catThemeMeta[catKey] || catThemeMeta.all || { bg: "#fff4ec", stroke: "#c86d2d" };
-        const iconSvg = typeof buildCategoryGraphicSvg === "function" ? buildCategoryGraphicSvg(catKey, theme.stroke) : "";
+        const iconSvg = typeof getCaramelCategoryIcon === "function"
+            ? getCaramelCategoryIcon(catKey || catNamesMap[catKey] || "")
+            : (typeof buildCategoryGraphicSvg === "function" ? buildCategoryGraphicSvg(catKey, theme.stroke) : "");
         const descText = catSubtitles[catKey] || "";
 
         return `
@@ -1102,14 +1100,21 @@ function selectTopQuickTab(catKey, tabEl) {
 }
 
 function hydrateQuickTopTabsIcons() {
-    if (typeof buildCategoryGraphicSvg !== "function") return;
+    const hasCustomIconFn = typeof getCaramelCategoryIcon === "function";
+    const hasLegacyIconFn = typeof buildCategoryGraphicSvg === "function";
+    if (!hasCustomIconFn && !hasLegacyIconFn) return;
     document.querySelectorAll(".quick-top-tabs .quick-tab-item").forEach(btn => {
         const catKey = btn.getAttribute("data-quick") || "all";
-        if (btn.querySelector(".quick-tab-icon")) return;
-        const span = document.createElement("span");
-        span.className = "quick-tab-icon";
-        span.innerHTML = buildCategoryGraphicSvg(catKey, "currentColor");
-        btn.prepend(span);
+        const labelText = (btn.textContent || "").trim();
+        let span = btn.querySelector(".quick-tab-icon");
+        if (!span) {
+            span = document.createElement("span");
+            span.className = "quick-tab-icon";
+            btn.prepend(span);
+        }
+        span.innerHTML = hasCustomIconFn
+            ? getCaramelCategoryIcon(catKey || labelText)
+            : buildCategoryGraphicSvg(catKey, "currentColor");
     });
 }
 
@@ -1302,12 +1307,17 @@ function buildProductCardHTML(product, isContinuation = false) {
                     <div class="product-desc">${escapeHtmlAttr(hookText)}</div>
                 </div>
                 <div class="card-btns">
-                    <button type="button" class="add-cart-btn" id="${escapeHtmlAttr(btnId)}" onclick="handleAddOrSelectOptions('${escapeHtmlAttr(product.id)}', '${escapeHtmlAttr(btnId)}', this)">
+                    ${typeof createAddToCartButtonHtml === "function"
+                        ? createAddToCartButtonHtml(product.id, false, "أضف للسلة").replace(
+                            '<button type="button"',
+                            `<button type="button" id="${escapeHtmlAttr(btnId)}" onclick="handleAddOrSelectOptions('${escapeHtmlAttr(product.id)}', '${escapeHtmlAttr(btnId)}', this)"`
+                        )
+                        : `<button type="button" class="add-cart-btn" id="${escapeHtmlAttr(btnId)}" onclick="handleAddOrSelectOptions('${escapeHtmlAttr(product.id)}', '${escapeHtmlAttr(btnId)}', this)">
                         <span class="add-cart-icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
                         </span>
                         <span>أضف للسلة</span>
-                    </button>
+                    </button>`}
                 </div>
             </div>
         </div>
