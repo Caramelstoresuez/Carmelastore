@@ -276,6 +276,13 @@ function initCaramelSplashScreen() {
         }
     } catch (_) {}
 
+    // تثبيت التوسيط الدقيق في منتصف الشاشة
+    splash.style.display = "flex";
+    splash.style.alignItems = "center";
+    splash.style.justifyContent = "center";
+    splash.style.position = "fixed";
+    splash.style.inset = "0";
+
     const SPLASH_VIDEO_URL = "https://github.com/Caramelstoresuez/Carmelastore/raw/refs/heads/main/shotcut.mp4";
     const prefersReducedMotion = typeof window !== "undefined" &&
         window.matchMedia &&
@@ -326,6 +333,12 @@ function initCaramelSplashScreen() {
     } else if (!videoEl.src) {
         videoEl.src = SPLASH_VIDEO_URL;
     }
+
+    videoEl.style.margin = "auto";
+    videoEl.style.maxWidth = "min(320px, 84vw)";
+    videoEl.style.maxHeight = "62vh";
+    videoEl.style.objectFit = "contain";
+    videoEl.style.display = "block";
 
     videoEl.addEventListener("ended", () => {
         dismissTimer = setTimeout(finishSplash, 450);
