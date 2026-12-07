@@ -1461,6 +1461,38 @@ function syncUserRatingsIntoMerchantHub() {
     }
 }
 
+function openOrderRealRatingModalById(orderId, merchantName = "", initialStars = 5) {
+    const key = String(orderId || "");
+    const receivedList = getSyncedReceivedOrders();
+    const activeList = getSyncedActiveOrders();
+    const orderObj =
+        receivedList.find(o => String(o.orderId) === key) ||
+        activeList.find(o => String(o.orderId) === key) || {
+            orderId: key || `ORD-${Date.now()}`,
+            merchantName: sanitizePlainText(merchantName || "متجر كارامل", 100) || "متجر كارامل",
+            items: []
+        };
+
+    const resolvedMerchant = sanitizePlainText(
+        merchantName || orderObj.merchantName || getOrderMerchantsList(orderObj)[0] || "متجر كارامل",
+        100
+    );
+
+    if (typeof window.CaramelRealRatings !== "undefined" && typeof window.CaramelRealRatings.openModal === "function") {
+        window.CaramelRealRatings.openModal(
+            {
+                ...orderObj,
+                orderId: String(orderObj.orderId || key),
+                merchantName: resolvedMerchant,
+                initialMerchantRating: Math.min(5, Math.max(1, parseInt(initialStars, 10) || 5))
+            },
+            String(orderObj.orderId || key)
+        );
+        return true;
+    }
+    return false;
+}
+
 function submitOrderMerchantRating(orderId, merchantName, starsValue) {
     const key = String(orderId || "");
     const mName = sanitizePlainText(merchantName || "متجر كارامل", 100) || "متجر كارامل";
@@ -1506,6 +1538,10 @@ function submitOrderMerchantRating(orderId, merchantName, starsValue) {
     syncUserRatingsIntoMerchantHub();
     renderReceivedOrdersSection();
 
+    if (typeof window.CaramelRealRatings !== "undefined" && typeof window.CaramelRealRatings.renderBadges === "function") {
+        try { window.CaramelRealRatings.renderBadges(); } catch (_) {}
+    }
+
     if (typeof sendOrderNotificationEmail === "function") {
         sendOrderNotificationEmail(
             orderObj,
@@ -1536,7 +1572,15 @@ function buildReceivedOrderRatingHtml(order) {
         return `
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:6px;">
                 <span style="font-size:11.5px;font-weight:700;">تقييم التاجر: <strong>${escapeHtmlText(mName)}</strong></span>
-                <div style="display:inline-flex;align-items:center;gap:2px;" dir="ltr">${starsButtons}</div>
+                <div style="display:inline-flex;align-items:center;gap:6px;" dir="ltr">
+                    <div style="display:inline-flex;align-items:center;gap:2px;">${starsButtons}</div>
+                    <button type="button"
+                        class="caramel-action-pill-btn"
+                        style="padding:4px 8px;font-size:10.5px;"
+                        onclick="openOrderRealRatingModalById('${escapeAttrSafe(orderIdStr)}', '${escapeAttrSafe(mName)}', ${selectedStars || 5})">
+                        تقييم المنتجات والتعليق
+                    </button>
+                </div>
             </div>
         `;
     }).join("");
