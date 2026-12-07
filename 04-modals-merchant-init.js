@@ -303,14 +303,14 @@ function initCaramelSplashScreen() {
         dismissed = true;
         cleanupTimers();
         splash.classList.add("hide");
-        const delay = prefersReducedMotion ? 100 : 750;
+        const delay = prefersReducedMotion ? 100 : 400;
         removeTimer = setTimeout(() => {
             if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
         }, delay);
     };
 
     if (prefersReducedMotion) {
-        dismissTimer = setTimeout(finishSplash, 600);
+        dismissTimer = setTimeout(finishSplash, 500);
         splash.addEventListener("click", finishSplash, { once: true });
         return;
     }
@@ -326,16 +326,14 @@ function initCaramelSplashScreen() {
         videoEl.playsInline = true;
         videoEl.setAttribute("playsinline", "");
         videoEl.setAttribute("webkit-playsinline", "");
-        videoEl.preload = "auto";
+        videoEl.preload = "metadata";
         splash.appendChild(videoEl);
     }
 
     videoEl.style.cssText = [
         "position:relative",
-        "width:auto",
-        "height:auto",
-        "max-width:min(320px, 82vw)",
-        "max-height:62vh",
+        "width:min(340px, 86vw)",
+        "max-height:68vh",
         "object-fit:contain",
         "z-index:2",
         "display:block",
@@ -344,21 +342,22 @@ function initCaramelSplashScreen() {
     ].join(";");
 
     videoEl.addEventListener("ended", () => {
-        dismissTimer = setTimeout(finishSplash, 900);
+        dismissTimer = setTimeout(finishSplash, 250);
     }, { once: true });
 
     videoEl.addEventListener("error", () => {
-        dismissTimer = setTimeout(finishSplash, 1200);
+        dismissTimer = setTimeout(finishSplash, 300);
     }, { once: true });
 
     const playPromise = videoEl.play?.();
     if (playPromise && typeof playPromise.catch === "function") {
         playPromise.catch(() => {
-            dismissTimer = setTimeout(finishSplash, 1200);
+            dismissTimer = setTimeout(finishSplash, 400);
         });
     }
 
-    ceilingTimer = setTimeout(finishSplash, 8500);
+    ceilingTimer = setTimeout(finishSplash, 2500);
+
     window.addEventListener("pageshow", (event) => {
         if (event && event.persisted) {
             dismissed = true;
@@ -366,6 +365,7 @@ function initCaramelSplashScreen() {
             if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
         }
     }, { once: true });
+
     splash.addEventListener("click", finishSplash, { once: true });
 }
 
