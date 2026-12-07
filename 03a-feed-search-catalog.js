@@ -23,15 +23,19 @@ const CONTINUATION_STEP_SAFE = typeof CONTINUATION_STEP === "number" && CONTINUA
     : 12;
 
 try {
-    const savedInterest = localStorage.getItem(INTEREST_STORAGE_KEY_SAFE);
-    if (savedInterest) {
-        const parsed = JSON.parse(savedInterest);
-        interestData = {
-            categories: parsed.categories || {},
-            keywords: parsed.keywords || {},
-            seenIds: Array.isArray(parsed.seenIds) ? parsed.seenIds : [],
-            sessionRoll: Math.random()
-        };
+    if (typeof localStorage !== "undefined") {
+        const savedInterest = localStorage.getItem(INTEREST_STORAGE_KEY_SAFE);
+        if (savedInterest) {
+            const parsed = JSON.parse(savedInterest);
+            if (parsed && typeof parsed === "object") {
+                interestData = {
+                    categories: parsed.categories && typeof parsed.categories === "object" ? parsed.categories : {},
+                    keywords: parsed.keywords && typeof parsed.keywords === "object" ? parsed.keywords : {},
+                    seenIds: Array.isArray(parsed.seenIds) ? parsed.seenIds : [],
+                    sessionRoll: Math.random()
+                };
+            }
+        }
     }
 } catch (e) {}
 
@@ -655,7 +659,7 @@ function bumpCatalogStateVersion() {
 
 function getCartCategorySet() {
     const prods = readGlobalState("PRODUCTS", []);
-    const activeCart = Array.isArray(cart) ? cart : readGlobalState("cart", []);
+    const activeCart = (typeof window !== "undefined" && Array.isArray(window.cart)) ? window.cart : readGlobalState("cart", []);
     const set = new Set();
     activeCart.forEach(ci => {
         const match = prods.find(p => p.id === ci.id);
@@ -895,7 +899,7 @@ function jumpSpotlightSlide(kind, idx) {
 function renderSpotlightBoxes() {
     const prods = readGlobalState("PRODUCTS", []);
     const wlIds = readGlobalState("wishlistIds", []);
-    const activeCart = Array.isArray(cart) ? cart : readGlobalState("cart", []);
+    const activeCart = (typeof window !== "undefined" && Array.isArray(window.cart)) ? window.cart : readGlobalState("cart", []);
 
     if (!prods.length) {
         writeGlobalState("trendSlideList", []);
