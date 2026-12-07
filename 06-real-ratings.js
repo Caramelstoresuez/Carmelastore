@@ -13,6 +13,9 @@
   };
 
   let __pausedPreviewModal = false;
+  let __isRenderingRatings = false;
+  let __ratingObserver = null;
+  let __observerRafId = null;
 
   function getApiUrl() {
     const fromCfg =
@@ -205,9 +208,19 @@
     document.head.appendChild(style);
   }
 
+  function setObserverPaused(paused) {
+    if (!__ratingObserver || !document.body) return;
+    if (paused) {
+      __ratingObserver.disconnect();
+    } else {
+      __ratingObserver.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
   function closeRatingModal() {
     const modal = document.getElementById("caramelRealRatingModal");
     if (!modal) return;
+    setObserverPaused(true);
     modal.classList.remove("open");
     modal.style.display = "none";
 
@@ -223,6 +236,7 @@
     if (typeof syncBodyScrollLock === "function") {
       syncBodyScrollLock();
     }
+    setObserverPaused(false);
   }
 
   async function fetchRealRatings() {
@@ -342,95 +356,110 @@
   }
 
   function renderAllRatingsBadges() {
-    removeCardRateButtonsAndLegacyStars();
+    if (__isRenderingRatings) return;
+    __isRenderingRatings = true;
+    setObserverPaused(true);
 
-    // 1. شارات التقييم على كروت المنتجات
-    document.querySelectorAll(".product-card").forEach((card) => {
-      const pid = resolveProductIdFromCard(card);
-      const titleEl = card.querySelector(".product-title, .card-title, h3, h4");
-      const titleKey = titleEl ? `title:${normalizeKey(titleEl.textContent || "")}` : "";
-      const info =
-        (pid && findRatingEntry(ratingsState.products, pid)) ||
-        (titleKey && findRatingEntry(ratingsState.products, titleKey));
+    try {
+      removeCardRateButtonsAndLegacyStars();
 
-      let slot = card.querySelector(".caramel-card-rating-slot");
-      if (!info || !info.count) {
-        if (slot) slot.remove();
-        return;
-      }
+      document.querySelectorAll(".product-card").forEach((card) => {
+        const pid = resolveProductIdFromCard(card);
+        const titleEl = card.querySelector(".product-title, .card-title, h3, h4");
+        const titleKey = titleEl ? `title:${normalizeKey(titleEl.textContent || "")}` : "";
+        const info =
+          (pid && findRatingEntry(ratingsState.products, pid)) ||
+          (titleKey && findRatingEntry(ratingsState.products, titleKey));
 
-      if (!slot) {
-        slot = document.createElement("div");
-        slot.className = "caramel-card-rating-slot";
-        if (titleEl && titleEl.parentNode) {
-          titleEl.parentNode.insertBefore(slot, titleEl.nextSibling);
-        } else {
-          card.appendChild(slot);
+        let slot = card.querySelector(".caramel-card-rating-slot");
+        if (!info || !info.count) {
+          if (slot) slot.remove();
+          return;
         }
-      }
-      slot.innerHTML = formatRatingBadgeHtml(info, "", "");
-    });
 
-    // 2. شارة التقييم في بنر صفحة التاجر
-    const merchantBanner = document.getElementById("activeMerchantBanner");
-    const merchantNameEl = document.getElementById("merchantBannerName");
-    const merchantMetaEl = document.getElementById("merchantBannerCount");
-    if (merchantBanner && merchantNameEl) {
-      const mName = merchantNameEl.textContent.trim();
-      if (mName) {
-        const mInfo = findRatingEntry(ratingsState.merchants, mName);
-        let mSlot = document.getElementById("merchantBannerRatingSlot");
-        if (!mSlot) {
-          mSlot = document.createElement("div");
-          mSlot.id = "merchantBannerRatingSlot";
-          if (merchantMetaEl && merchantMetaEl.parentNode) {
-            merchantMetaEl.parentNode.insertBefore(mSlot, merchantMetaEl.nextSibling);
+        if (!slot) {
+          slot = document.createElement("div");
+          slot.className = "caramel-card-rating-slot";
+          if (titleEl && titleEl.parentNode) {
+            titleEl.parentNode.insertBefore(slot, titleEl.nextSibling);
           } else {
-            merchantNameEl.parentNode.appendChild(mSlot);
+            card.appendChild(slot);
           }
         }
-        mSlot.innerHTML = formatRatingBadgeHtml(
-          mInfo,
-          "تقييم التاجر",
-          "★ تقييم التاجر: بانتظار أول تقييم"
-        );
-      }
-    }
-
-    // 3. شارة التقييم داخل مودال المعاينة عند فتح الصورة
-    const previewModal = document.getElementById("imageModal");
-    const previewBody = previewModal ? previewModal.querySelector(".preview-body") : null;
-    if (previewModal && previewBody) {
-      const modalImg = document.getElementById("modalImagePreview");
-      const pid = modalImg ? String(modalImg.getAttribute("data-product-id") || "").trim() : "";
-      const titleEl = previewBody.querySelector(".preview-title");
-      const titleKey = titleEl ? `title:${normalizeKey(titleEl.textContent || "")}` : "";
-      const pInfo =
-        (pid && findRatingEntry(ratingsState.products, pid)) ||
-        (titleKey && findRatingEntry(ratingsState.products, titleKey));
-
-      let pSlot = document.getElementById("previewModalRatingSlot");
-      const anchorEl =
-        previewBody.querySelector(".preview-price-line") ||
-        titleEl ||
-        previewBody.firstElementChild;
-
-      if (anchorEl) {
-        if (!pSlot) {
-          pSlot = document.createElement("div");
-          pSlot.id = "previewModalRatingSlot";
-          anchorEl.parentNode.insertBefore(pSlot, anchorEl.nextSibling);
+        const nextHtml = formatRatingBadgeHtml(info, "", "");
+        if (slot.innerHTML !== nextHtml) {
+          slot.innerHTML = nextHtml;
         }
-        pSlot.innerHTML = formatRatingBadgeHtml(
-          pInfo,
-          "تقييم المشترين",
-          "★ تقييم المنتج: بانتظار أول تقييم"
-        );
-      }
-    }
+      });
 
-    injectPreviewModalRateButton();
-    injectOrderRatingButtons();
+      const merchantBanner = document.getElementById("activeMerchantBanner");
+      const merchantNameEl = document.getElementById("merchantBannerName");
+      const merchantMetaEl = document.getElementById("merchantBannerCount");
+      if (merchantBanner && merchantNameEl) {
+        const mName = merchantNameEl.textContent.trim();
+        if (mName) {
+          const mInfo = findRatingEntry(ratingsState.merchants, mName);
+          let mSlot = document.getElementById("merchantBannerRatingSlot");
+          if (!mSlot) {
+            mSlot = document.createElement("div");
+            mSlot.id = "merchantBannerRatingSlot";
+            if (merchantMetaEl && merchantMetaEl.parentNode) {
+              merchantMetaEl.parentNode.insertBefore(mSlot, merchantMetaEl.nextSibling);
+            } else {
+              merchantNameEl.parentNode.appendChild(mSlot);
+            }
+          }
+          const nextMerchantHtml = formatRatingBadgeHtml(
+            mInfo,
+            "تقييم التاجر",
+            "★ تقييم التاجر: بانتظار أول تقييم"
+          );
+          if (mSlot.innerHTML !== nextMerchantHtml) {
+            mSlot.innerHTML = nextMerchantHtml;
+          }
+        }
+      }
+
+      const previewModal = document.getElementById("imageModal");
+      const previewBody = previewModal ? previewModal.querySelector(".preview-body") : null;
+      if (previewModal && previewBody) {
+        const modalImg = document.getElementById("modalImagePreview");
+        const pid = modalImg ? String(modalImg.getAttribute("data-product-id") || "").trim() : "";
+        const titleEl = previewBody.querySelector(".preview-title");
+        const titleKey = titleEl ? `title:${normalizeKey(titleEl.textContent || "")}` : "";
+        const pInfo =
+          (pid && findRatingEntry(ratingsState.products, pid)) ||
+          (titleKey && findRatingEntry(ratingsState.products, titleKey));
+
+        let pSlot = document.getElementById("previewModalRatingSlot");
+        const anchorEl =
+          previewBody.querySelector(".preview-price-line") ||
+          titleEl ||
+          previewBody.firstElementChild;
+
+        if (anchorEl) {
+          if (!pSlot) {
+            pSlot = document.createElement("div");
+            pSlot.id = "previewModalRatingSlot";
+            anchorEl.parentNode.insertBefore(pSlot, anchorEl.nextSibling);
+          }
+          const nextPreviewHtml = formatRatingBadgeHtml(
+            pInfo,
+            "تقييم المشترين",
+            "★ تقييم المنتج: بانتظار أول تقييم"
+          );
+          if (pSlot.innerHTML !== nextPreviewHtml) {
+            pSlot.innerHTML = nextPreviewHtml;
+          }
+        }
+      }
+
+      injectPreviewModalRateButton();
+      injectOrderRatingButtons();
+    } finally {
+      __isRenderingRatings = false;
+      setObserverPaused(false);
+    }
   }
 
   function getReceivedOrdersList() {
@@ -481,6 +510,8 @@
   }
 
   function openOrderRatingModal(order, orderId) {
+    setObserverPaused(true);
+
     const previewModal = document.getElementById("imageModal");
     if (previewModal && previewModal.classList.contains("open")) {
       __pausedPreviewModal = true;
@@ -571,6 +602,7 @@
     if (typeof syncBodyScrollLock === "function") {
       syncBodyScrollLock();
     }
+    setObserverPaused(false);
 
     document.getElementById("crCloseModalBtn").onclick = closeRatingModal;
 
@@ -623,11 +655,10 @@
             comment: comment
           });
         } else {
-          for (let i = 0; i < items.length; i++) {
-            const it = items[i];
+          const payloads = items.map((it, i) => {
             const pid = String(it.id || it.productId || `item-${i}`);
             const title = String(it.title || it.name || `منتج ${i + 1}`);
-            lastSummary = await postRatingPayload(apiUrl, {
+            return {
               orderId: orderId,
               merchantName: String(it.merchant || it.merchantName || merchantName).trim(),
               productId: pid,
@@ -635,8 +666,21 @@
               merchantRating: i === 0 ? state.merchantRating : 0,
               productRating: state.productRatings[pid] || 5,
               comment: i === 0 ? comment : ""
-            });
+            };
+          });
+
+          const results = await Promise.allSettled(
+            payloads.map((p) => postRatingPayload(apiUrl, p))
+          );
+
+          const fulfilled = results
+            .filter((r) => r.status === "fulfilled" && r.value)
+            .map((r) => r.value);
+
+          if (!fulfilled.length) {
+            throw new Error("All rating requests failed");
           }
+          lastSummary = fulfilled[fulfilled.length - 1];
         }
 
         if (lastSummary && lastSummary.ok) {
@@ -653,10 +697,14 @@
         ) {
           markOrderSubmitted(orderId, state);
         }
+
         __pausedPreviewModal = false;
         closeRatingModal();
-        notifyRatingSuccess("شكراً لك! تم تسجيل تقييمك الفعلي بنجاح ★");
-        renderAllRatingsBadges();
+
+        setTimeout(() => {
+          renderAllRatingsBadges();
+          notifyRatingSuccess("شكراً لك! تم تسجيل تقييمك الفعلي بنجاح ★");
+        }, 50);
       } catch (err) {
         submitBtn.disabled = false;
         submitBtn.textContent = "إرسال التقييم الفعلي";
@@ -673,16 +721,36 @@
       .replace(/"/g, "&quot;");
   }
 
+  function isIgnorableMutation(mutations) {
+    return mutations.every((m) => {
+      const target = m.target && m.target.nodeType === 1 ? m.target : m.target && m.target.parentElement;
+      if (!target) return false;
+      return Boolean(
+        target.closest("#caramelRealRatingModal") ||
+        target.closest("#caramelToast") ||
+        target.closest(".caramel-card-rating-slot") ||
+        target.closest("#merchantBannerRatingSlot") ||
+        target.closest("#previewModalRatingSlot") ||
+        target.closest("#caramelPreviewRateBtn")
+      );
+    });
+  }
+
   function startObserver() {
-    let timer = null;
-    const observer = new MutationObserver(function () {
-      if (timer) return;
-      timer = requestAnimationFrame(function () {
-        timer = null;
+    if (!document.body || __ratingObserver) return;
+
+    __ratingObserver = new MutationObserver(function (mutations) {
+      if (__isRenderingRatings) return;
+      if (isIgnorableMutation(mutations)) return;
+      if (__observerRafId !== null) return;
+
+      __observerRafId = requestAnimationFrame(function () {
+        __observerRafId = null;
         renderAllRatingsBadges();
       });
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+
+    __ratingObserver.observe(document.body, { childList: true, subtree: true });
 
     document.addEventListener("keydown", function (e) {
       if (e.key === "Escape") {
