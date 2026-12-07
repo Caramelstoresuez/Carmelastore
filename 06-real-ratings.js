@@ -197,31 +197,6 @@
         opacity: 0.88;
         font-weight: 700;
       }
-      .caramel-card-rate-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 4px;
-        padding: 8px 10px;
-        border-radius: 13px;
-        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.28));
-        background: var(--surface-soft, #f2ede5);
-        color: var(--accent-deep, #875526);
-        font-family: 'Cairo', sans-serif;
-        font-size: 0.7rem;
-        font-weight: 800;
-        cursor: pointer;
-        white-space: nowrap;
-        transition: transform 0.16s ease, background-color 0.18s ease, border-color 0.18s ease;
-      }
-      body.dark-theme .caramel-card-rate-btn {
-        color: var(--caramel-light, #e8c39b);
-      }
-      .caramel-card-rate-btn:hover {
-        transform: translateY(-1px);
-        background: var(--accent-tint, rgba(184, 129, 74, 0.14));
-        border-color: var(--caramel-accent, #c89666);
-      }
       .caramel-preview-rate-btn {
         width: 100%;
         margin-top: 8px;
@@ -320,6 +295,10 @@
     document.head.appendChild(style);
   }
 
+  function removeCardRateButtons() {
+    document.querySelectorAll(".caramel-card-rate-btn").forEach((btn) => btn.remove());
+  }
+
   function resolveProductIdFromCard(card) {
     const idEl = card.matches("[data-product-id]")
       ? card
@@ -333,67 +312,6 @@
     const titleEl = card.querySelector(".product-title, .card-title, h3, h4");
     const title = titleEl ? String(titleEl.textContent || "").trim() : "";
     return title ? `title:${normalizeKey(title)}` : "";
-  }
-
-  function extractProductCardData(card) {
-    const pid = resolveProductIdFromCard(card);
-    const titleEl = card.querySelector(".product-title, .card-title, h3, h4");
-    const title = titleEl ? String(titleEl.textContent || "").trim() : "منتج";
-
-    const bannerNameEl = document.getElementById("merchantBannerName");
-    const bannerVisible =
-      bannerNameEl &&
-      bannerNameEl.textContent.trim() &&
-      !(
-        document.getElementById("activeMerchantBanner") &&
-        getComputedStyle(document.getElementById("activeMerchantBanner")).display === "none"
-      );
-
-    const merchantEl = card.querySelector(".merchant-mini-name, .product-merchant-link");
-    const merchantName = merchantEl
-      ? String(merchantEl.textContent || "").replace(/^متجر\s*/, "").trim() || "متجر كارامل"
-      : bannerVisible
-        ? bannerNameEl.textContent.trim()
-        : "متجر كارامل";
-
-    return { id: pid, title, merchantName };
-  }
-
-  function injectProductCardRateButtons() {
-    document.querySelectorAll(".product-card").forEach((card) => {
-      const btnsRow = card.querySelector(".card-btns");
-      if (!btnsRow || btnsRow.querySelector(".caramel-card-rate-btn")) return;
-
-      const info = extractProductCardData(card);
-      if (!info.id && !info.title) return;
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "caramel-card-rate-btn";
-      btn.title = "تقييم المنتج والتاجر";
-      btn.setAttribute("aria-label", `تقييم ${info.title}`);
-      btn.textContent = "★ تقييم";
-      btn.onclick = function (e) {
-        e.preventDefault();
-        e.stopPropagation();
-        const tag = `PROD-${info.id || Date.now()}-${Date.now()}`;
-        openOrderRatingModal(
-          {
-            orderId: tag,
-            merchantName: info.merchantName,
-            items: [
-              {
-                id: info.id,
-                title: info.title,
-                merchant: info.merchantName
-              }
-            ]
-          },
-          tag
-        );
-      };
-      btnsRow.appendChild(btn);
-    });
   }
 
   function injectPreviewModalRateButton() {
@@ -445,6 +363,8 @@
   }
 
   function renderAllRatingsBadges() {
+    removeCardRateButtons();
+
     // 1. شارات التقييم على كروت المنتجات
     document.querySelectorAll(".product-card").forEach((card) => {
       const pid = resolveProductIdFromCard(card);
@@ -516,7 +436,6 @@
       }
     }
 
-    injectProductCardRateButtons();
     injectPreviewModalRateButton();
     injectOrderRatingButtons();
   }
