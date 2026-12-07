@@ -3,6 +3,8 @@
 // ============================================================================
 
 const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201055436305";
+const EMAILJS_PUBLIC_KEY = "";
+const EMAILJS_SERVICE_ID = "";
 const EMAILJS_TEMPLATE_ID = "template_fv6rhjk";
 
 const CARAMEL_BRAND_CONFIG = Object.freeze({
@@ -13,9 +15,11 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultCurrency: "جنيه",
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
-    versionTag: "v20261207-01",
+    versionTag: "v20261203-01",
     defaultDeepLinkTimeoutMs: 1400,
     maxMessageLength: 3800,
+    emailjsPublicKey: EMAILJS_PUBLIC_KEY,
+    emailjsServiceId: EMAILJS_SERVICE_ID,
     emailjsTemplateId: EMAILJS_TEMPLATE_ID,
     autoOpenWhatsAppOnCheckout: false
 });
@@ -214,20 +218,36 @@ function resolveDefaultWhatsAppNumber() {
 }
 
 function resolveEmailJsConfig() {
+    let publicKey = CARAMEL_BRAND_CONFIG.emailjsPublicKey || EMAILJS_PUBLIC_KEY;
+    let serviceId = CARAMEL_BRAND_CONFIG.emailjsServiceId || EMAILJS_SERVICE_ID;
     let templateId = CARAMEL_BRAND_CONFIG.emailjsTemplateId || EMAILJS_TEMPLATE_ID;
+
     if (typeof window !== "undefined") {
+        if (typeof window.EMAILJS_PUBLIC_KEY === "string" && window.EMAILJS_PUBLIC_KEY.trim()) {
+            publicKey = window.EMAILJS_PUBLIC_KEY.trim();
+        }
+        if (typeof window.EMAILJS_SERVICE_ID === "string" && window.EMAILJS_SERVICE_ID.trim()) {
+            serviceId = window.EMAILJS_SERVICE_ID.trim();
+        }
         if (typeof window.EMAILJS_TEMPLATE_ID === "string" && window.EMAILJS_TEMPLATE_ID.trim()) {
             templateId = window.EMAILJS_TEMPLATE_ID.trim();
         }
         if (window.CARAMEL_CONFIG && typeof window.CARAMEL_CONFIG === "object") {
+            if (typeof window.CARAMEL_CONFIG.emailjsPublicKey === "string" && window.CARAMEL_CONFIG.emailjsPublicKey.trim()) {
+                publicKey = window.CARAMEL_CONFIG.emailjsPublicKey.trim();
+            }
+            if (typeof window.CARAMEL_CONFIG.emailjsServiceId === "string" && window.CARAMEL_CONFIG.emailjsServiceId.trim()) {
+                serviceId = window.CARAMEL_CONFIG.emailjsServiceId.trim();
+            }
             if (typeof window.CARAMEL_CONFIG.emailjsTemplateId === "string" && window.CARAMEL_CONFIG.emailjsTemplateId.trim()) {
                 templateId = window.CARAMEL_CONFIG.emailjsTemplateId.trim();
             }
         }
     }
+
     return {
-        publicKey: "",
-        serviceId: "",
+        publicKey: String(publicKey || "").trim(),
+        serviceId: String(serviceId || "").trim(),
         templateId: String(templateId || "").trim()
     };
 }
@@ -473,6 +493,8 @@ function launchWhatsAppTarget(urlOrConfig, options = {}) {
 
 if (typeof window !== "undefined") {
     window.DEFAULT_WHATSAPP_FALLBACK_NUMBER = DEFAULT_WHATSAPP_FALLBACK_NUMBER;
+    window.EMAILJS_PUBLIC_KEY = EMAILJS_PUBLIC_KEY;
+    window.EMAILJS_SERVICE_ID = EMAILJS_SERVICE_ID;
     window.EMAILJS_TEMPLATE_ID = EMAILJS_TEMPLATE_ID;
     window.CARAMEL_BRAND_CONFIG = CARAMEL_BRAND_CONFIG;
     window.CARAMEL_LIGHT_TOKENS = CARAMEL_LIGHT_TOKENS;
