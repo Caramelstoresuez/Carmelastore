@@ -3,6 +3,7 @@
 
   const LOCAL_CACHE_KEY = "caramel_real_ratings_summary_v1";
   const LOCAL_SUBMITTED_KEY = "caramel_submitted_order_ratings_v1";
+  const RECEIVED_ORDERS_KEY = "caramel_received_orders_v1";
 
   let ratingsState = {
     merchants: {},
@@ -53,9 +54,20 @@
 
   function markOrderSubmitted(orderId, data) {
     try {
+      const key = String(orderId);
       const map = getSubmittedOrdersMap();
-      map[String(orderId)] = { ...data, savedAt: Date.now() };
+      map[key] = { ...data, savedAt: Date.now() };
       localStorage.setItem(LOCAL_SUBMITTED_KEY, JSON.stringify(map));
+
+      const orders = getReceivedOrdersList();
+      const updatedOrders = orders.map((ord) => {
+        const oid = String(ord.orderId || ord.id || "");
+        return oid === key ? { ...ord, isRated: true } : ord;
+      });
+      localStorage.setItem(RECEIVED_ORDERS_KEY, JSON.stringify(updatedOrders));
+      if (Array.isArray(window.receivedOrders)) {
+        window.receivedOrders = updatedOrders;
+      }
     } catch (e) {}
   }
 
@@ -247,7 +259,10 @@
 
   function getReceivedOrdersList() {
     try {
-      const raw = localStorage.getItem("caramel_received_orders_v1");
+      if (Array.isArray(window.receivedOrders) && window.receivedOrders.length) {
+        return window.receivedOrders;
+      }
+      const raw = localStorage.getItem(RECEIVED_ORDERS_KEY);
       const list = JSON.parse(raw || "[]");
       return Array.isArray(list) ? list : [];
     } catch (e) {
@@ -256,24 +271,38 @@
   }
 
   function injectOrderRatingButtons() {
-    const container = document.getElementById("receivedOrdersContainer");
+    const container =
+      document.getElementById("receivedOrdersContainer") ||
+      document.getElementById("receivedOrdersList");
     if (!container) return;
     const orders = getReceivedOrdersList();
     if (!orders.length) return;
 
+    const byId = new Map();
+    orders.forEach((ord, idx) => {
+      const oid = String(ord?.orderId || ord?.id || "");
+      if (oid) byId.set(oid, { order: ord, idx });
+    });
+
     const submittedMap = getSubmittedOrdersMap();
-    const cards = Array.from(container.children);
+    const cards = Array.from(container.querySelectorAll(".order-card"));
 
     cards.forEach((cardEl, idx) => {
-      if (cardEl.querySelector(".caramel-rate-order-btn")) return;
-      const order = orders[idx];
-      if (!order) return;
+      const attrOrderId = String(cardEl.getAttribute("data-order-id") || "").trim();
+      const matched = (attrOrderId && byId.get(attrOrderId)) || (orders[idx] ? { order: orders[idx], idx } : null);
+      if (!matched || !matched.order) return;
 
-      const orderId = String(order.id || order.orderId || `ORD-${idx}`);
+      const order = matched.order;
+      const orderId = String(order.orderId || order.id || attrOrderId || `ORD-${matched.idx}`);
       const isRated = Boolean(submittedMap[orderId] || order.isRated);
 
-      const btn = document.createElement("button");
-      btn.type = "button";
+      let btn = cardEl.querySelector(".caramel-rate-order-btn");
+      if (!btn) {
+        btn = document.createElement("button");
+        btn.type = "button";
+        cardEl.appendChild(btn);
+      }
+
       btn.className = "caramel-rate-order-btn" + (isRated ? " is-rated" : "");
       btn.textContent = isRated
         ? "✓ تم تقييم هذا الطلب بنجاح"
@@ -283,9 +312,20 @@
         btn.onclick = function () {
           openOrderRatingModal(order, orderId);
         };
+      } else {
+        btn.onclick = null;
       }
-      cardEl.appendChild(btn);
     });
+  }
+
+  function openOrderRatingById(orderId) {
+    const targetId = String(orderId || "").trim();
+    if (!targetId) return;
+    const order = getReceivedOrdersList().find(
+      (o) => String(o?.orderId || o?.id || "") === targetId
+    );
+    if (!order) return;
+    openOrderRatingModal(order, targetId);
   }
 
   function openOrderRatingModal(order, orderId) {
@@ -490,8 +530,11 @@
     startObserver();
   });
 
+  window.openOrderRatingById = openOrderRatingById;
   window.CaramelRealRatings = {
     refresh: fetchRealRatings,
+    injectOrderButtons: injectOrderRatingButtons,
+    openByOrderId: openOrderRatingById,
     getState: function () {
       return ratingsState;
     }
