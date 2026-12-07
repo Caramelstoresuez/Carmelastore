@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-12-02)
+// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-12-07)
 // ============================================================================
 
 const MERCHANT_LOGOS_MAP = new Map();
