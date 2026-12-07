@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP (UPDATED: 2026-12-02)
+// MODULE 4: MODALS, DRAWERS, MERCHANT HUB & BOOTSTRAP (CLEANED & UNIFIED)
 // ============================================================================
 
 const HUB_ICONS = {
@@ -40,8 +40,7 @@ function injectMerchantHubStyles() {
             height: 15px;
             flex-shrink: 0;
         }
-        .merchant-wa-inquiry-btn svg,
-        .side-cat-icon svg {
+        .merchant-wa-inquiry-btn svg {
             width: 100%;
             height: 100%;
             fill: none;
@@ -50,46 +49,20 @@ function injectMerchantHubStyles() {
             stroke-linecap: round;
             stroke-linejoin: round;
         }
-        .side-cat-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            width: 100%;
-            border-radius: 12px;
-            transition: background-color 0.16s ease, transform 0.16s ease;
-        }
-        .side-cat-icon {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 20px;
-            height: 20px;
-            flex-shrink: 0;
-            color: var(--merchant-accent, #f59e0b);
-        }
-        .side-cat-label {
-            flex: 1;
-            text-align: right;
-            font-weight: 600;
+        #headerInstallBtn.is-app-installed {
+            display: none !important;
         }
     `;
     document.head.appendChild(style);
 }
 
-function escapeHtmlText(value) {
+function escapeHubText(value) {
     return String(value ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
-}
-
-function escapeHtmlAttributeValue(value) {
-    if (typeof escapeHtmlAttr === "function") {
-        return escapeHtmlAttr(value);
-    }
-    return escapeHtmlText(value);
 }
 
 function readGlobalStateSafe(name, fallback) {
@@ -120,7 +93,7 @@ function resolveWhatsAppNumberSafe() {
         const digits = directNum.replace(/\D/g, "");
         if (digits.length >= 8) return digits;
     }
-    return "";
+    return "201055436305";
 }
 
 function callSafe(fnName, ...args) {
@@ -141,28 +114,188 @@ function launchWhatsAppSafe(url) {
     }
 }
 
+const CARAMEL_APP_INSTALLED_KEY = "caramel_app_installed_v1";
+let __caramelDeferredInstallPrompt = null;
+
+function isCaramelIosSafari() {
+    if (typeof navigator === "undefined" || typeof window === "undefined") return false;
+    const ua = navigator.userAgent || "";
+    const isAppleMobile = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const isWebKit = /WebKit/i.test(ua);
+    const isOtherIosBrowser = /CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
+    return isAppleMobile && isWebKit && !isOtherIosBrowser;
+}
+
+function isCaramelStandaloneApp() {
+    if (typeof window === "undefined") return false;
+    const byDisplayMode = Boolean(
+        window.matchMedia &&
+        (window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: minimal-ui)").matches)
+    );
+    const byIos = Boolean(window.navigator && window.navigator.standalone === true);
+    const byAndroid = Boolean(typeof document !== "undefined" && document.referrer && document.referrer.startsWith("android-app://"));
+    return byDisplayMode || byIos || byAndroid;
+}
+
+function hasCaramelInstallFlag() {
+    try {
+        return typeof localStorage !== "undefined" && localStorage.getItem(CARAMEL_APP_INSTALLED_KEY) === "1";
+    } catch (_) {
+        return false;
+    }
+}
+
+function setCaramelInstallFlag(installed = true) {
+    try {
+        if (typeof localStorage !== "undefined") {
+            if (installed) {
+                localStorage.setItem(CARAMEL_APP_INSTALLED_KEY, "1");
+            } else {
+                localStorage.removeItem(CARAMEL_APP_INSTALLED_KEY);
+            }
+        }
+    } catch (_) {}
+}
+
+function notifyCaramelInstallMessage(msg) {
+    if (typeof window !== "undefined" && typeof window.showToast === "function") {
+        window.showToast(msg);
+        return;
+    }
+    const toast = typeof document !== "undefined" ? document.getElementById("caramelToast") : null;
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(window.__caramelInstallToastTimer);
+    window.__caramelInstallToastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+    }, 3200);
+}
+
+function syncHeaderInstallOrUpdateButton() {
+    if (typeof document === "undefined") return;
+    const btn = document.getElementById("headerInstallBtn");
+    if (!btn) return;
+
+    if (isCaramelStandaloneApp()) {
+        setCaramelInstallFlag(true);
+        __caramelDeferredInstallPrompt = null;
+        btn.classList.add("is-app-installed");
+        btn.setAttribute("hidden", "");
+        btn.setAttribute("aria-hidden", "true");
+        return;
+    }
+
+    if (hasCaramelInstallFlag()) {
+        btn.classList.add("is-app-installed");
+        btn.setAttribute("hidden", "");
+        btn.setAttribute("aria-hidden", "true");
+        return;
+    }
+
+    btn.classList.remove("is-app-installed");
+    btn.removeAttribute("hidden");
+    btn.removeAttribute("aria-hidden");
+}
+
+async function handleInstallOrUpdateAction() {
+    const btn = typeof document !== "undefined" ? document.getElementById("headerInstallBtn") : null;
+
+    if (isCaramelStandaloneApp() || hasCaramelInstallFlag()) {
+        syncHeaderInstallOrUpdateButton();
+        return;
+    }
+
+    if (__caramelDeferredInstallPrompt) {
+        try {
+            if (btn) btn.disabled = true;
+            __caramelDeferredInstallPrompt.prompt();
+            const choice = await __caramelDeferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === "accepted") {
+                setCaramelInstallFlag(true);
+                __caramelDeferredInstallPrompt = null;
+                notifyCaramelInstallMessage("تم تثبيت متجر كارامل بنجاح");
+            } else {
+                __caramelDeferredInstallPrompt = null;
+            }
+        } catch (_) {
+            __caramelDeferredInstallPrompt = null;
+        } finally {
+            if (btn) btn.disabled = false;
+            syncHeaderInstallOrUpdateButton();
+        }
+        return;
+    }
+
+    if (isCaramelIosSafari()) {
+        notifyCaramelInstallMessage("اضغط على زر المشاركة (Share) في Safari ثم اختر «إضافة إلى الشاشة الرئيسية»");
+        return;
+    }
+
+    notifyCaramelInstallMessage("يمكنك التثبيت من قائمة المتصفح (⋮) ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية»");
+}
+
+if (typeof window !== "undefined") {
+    window.syncHeaderInstallOrUpdateButton = syncHeaderInstallOrUpdateButton;
+    window.handleInstallOrUpdateAction = handleInstallOrUpdateAction;
+
+    window.addEventListener("beforeinstallprompt", (event) => {
+        if (isCaramelStandaloneApp() || hasCaramelInstallFlag()) {
+            syncHeaderInstallOrUpdateButton();
+            return;
+        }
+        event.preventDefault();
+        __caramelDeferredInstallPrompt = event;
+        syncHeaderInstallOrUpdateButton();
+    });
+
+    window.addEventListener("appinstalled", () => {
+        setCaramelInstallFlag(true);
+        __caramelDeferredInstallPrompt = null;
+        syncHeaderInstallOrUpdateButton();
+        notifyCaramelInstallMessage("تم تثبيت متجر كارامل بنجاح على جهازك");
+    });
+
+    if (window.matchMedia) {
+        const displayModeQuery = window.matchMedia("(display-mode: standalone)");
+        if (typeof displayModeQuery.addEventListener === "function") {
+            displayModeQuery.addEventListener("change", syncHeaderInstallOrUpdateButton);
+        } else if (typeof displayModeQuery.addListener === "function") {
+            displayModeQuery.addListener(syncHeaderInstallOrUpdateButton);
+        }
+    }
+}
+
 function initCaramelSplashScreen() {
     const splash = document.getElementById("caramelSplashScreen");
-    const subRect = document.getElementById("caramelSplashSubRect");
-    const typedTextEl = document.getElementById("caramelSplashTypedText");
     if (!splash) return;
 
+    const SPLASH_SHOWN_KEY = "caramel_splash_shown_session_v1";
+    try {
+        if (window.sessionStorage && sessionStorage.getItem(SPLASH_SHOWN_KEY) === "1") {
+            if (splash.parentNode) splash.parentNode.removeChild(splash);
+            return;
+        }
+        if (window.sessionStorage) {
+            sessionStorage.setItem(SPLASH_SHOWN_KEY, "1");
+        }
+    } catch (_) {}
+
+    const SPLASH_VIDEO_URL = "https://github.com/Caramelstoresuez/Carmelastore/raw/refs/heads/main/shotcut.mp4";
     const prefersReducedMotion = typeof window !== "undefined" &&
         window.matchMedia &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let dismissTimer = null;
-    let descendTimer = null;
     let ceilingTimer = null;
     let removeTimer = null;
     let dismissed = false;
 
     const cleanupTimers = () => {
         if (dismissTimer) clearTimeout(dismissTimer);
-        if (descendTimer) clearTimeout(descendTimer);
         if (ceilingTimer) clearTimeout(ceilingTimer);
         if (removeTimer) clearTimeout(removeTimer);
-        dismissTimer = descendTimer = ceilingTimer = removeTimer = null;
+        dismissTimer = ceilingTimer = removeTimer = null;
     };
 
     const finishSplash = () => {
@@ -170,234 +303,77 @@ function initCaramelSplashScreen() {
         dismissed = true;
         cleanupTimers();
         splash.classList.add("hide");
-        const delay = prefersReducedMotion ? 80 : 480;
+        const delay = prefersReducedMotion ? 100 : 750;
         removeTimer = setTimeout(() => {
             if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
         }, delay);
     };
 
-    if (typedTextEl) typedTextEl.textContent = "كل قطعة وليها دور";
-
     if (prefersReducedMotion) {
-        if (subRect) subRect.classList.add("descend-in");
-        dismissTimer = setTimeout(finishSplash, 400);
+        dismissTimer = setTimeout(finishSplash, 600);
+        splash.addEventListener("click", finishSplash, { once: true });
         return;
     }
 
-    descendTimer = setTimeout(() => {
-        if (dismissed) return;
-        if (subRect) subRect.classList.add("descend-in");
-        dismissTimer = setTimeout(finishSplash, 1450);
-    }, 340);
+    let videoEl = splash.querySelector("video.caramel-splash-video");
+    if (!videoEl) {
+        videoEl = document.createElement("video");
+        videoEl.className = "caramel-splash-video";
+        videoEl.src = SPLASH_VIDEO_URL;
+        videoEl.autoplay = true;
+        videoEl.muted = true;
+        videoEl.defaultMuted = true;
+        videoEl.playsInline = true;
+        videoEl.setAttribute("playsinline", "");
+        videoEl.setAttribute("webkit-playsinline", "");
+        videoEl.preload = "auto";
+        splash.appendChild(videoEl);
+    }
 
-    ceilingTimer = setTimeout(finishSplash, 2400);
+    videoEl.style.cssText = [
+        "position:relative",
+        "width:auto",
+        "height:auto",
+        "max-width:min(320px, 82vw)",
+        "max-height:62vh",
+        "object-fit:contain",
+        "z-index:2",
+        "display:block",
+        "border-radius:22px",
+        "background:#000000"
+    ].join(";");
+
+    videoEl.addEventListener("ended", () => {
+        dismissTimer = setTimeout(finishSplash, 900);
+    }, { once: true });
+
+    videoEl.addEventListener("error", () => {
+        dismissTimer = setTimeout(finishSplash, 1200);
+    }, { once: true });
+
+    const playPromise = videoEl.play?.();
+    if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+            dismissTimer = setTimeout(finishSplash, 1200);
+        });
+    }
+
+    ceilingTimer = setTimeout(finishSplash, 8500);
+    window.addEventListener("pageshow", (event) => {
+        if (event && event.persisted) {
+            dismissed = true;
+            cleanupTimers();
+            if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
+        }
+    }, { once: true });
     splash.addEventListener("click", finishSplash, { once: true });
 }
 
-const MERCHANT_POLICY_DATA = {
-    appliances: {
-        title: "1. الأجهزة المنزلية والكهربائية والإلكترونيات",
-        items: [
-            { label: "الموبايلات والتابلت واللاب توب:", detail: "عمولة من 5% إلى 8% من سعر البيع." },
-            { label: "الأجهزة المنزلية الكبيرة (ثلاجات، غسالات، بوتاجازات):", detail: "عمولة من 6% إلى 8% من سعر البيع." },
-            { label: "التكييفات:", detail: "عمولة من 5% إلى 7% من سعر البيع." },
-            { label: "الأجهزة المنزلية الصغيرة والمطبخ (خلاطات، قلايات هوائية، مايكرويف، مكواة، كاتيل، مصفف شعر):", detail: "عمولة من 10% إلى 15% من سعر البيع." }
-        ],
-        defaultRate: 10,
-        note: "تُحتسب العمولة كنسبة من سعر البيع الفعلي للمنتج."
-    },
-    home_tools: {
-        title: "2. الأدوات المنزلية وأدوات المطبخ",
-        items: [
-            { label: "نسبة العمولة:", detail: "من 12% إلى 15% من سعر البيع." }
-        ],
-        defaultRate: 13.5,
-        note: "تُطبق النسبة على جميع الأدوات المنزلية وأطقم المطبخ حسب الفئة الفرعية."
-    },
-    beauty: {
-        title: "3. الجمال، المكياج، والعناية الشخصية",
-        items: [
-            { label: "المكياج ومستحضرات التجميل (روج، كريم أساس، ماسكارا):", detail: "عمولة حوالي 15% من سعر البيع." },
-            { label: "أدوات وأجهزة التجميل الصغيرة (فرش مكياج، إسفنج، مبرد أظافر):", detail: "عمولة من 12% إلى 15% من سعر البيع." },
-            { label: "أجهزة التجميل الكهربائية (السشوار، بيبي ليس):", detail: "عمولة من 10% إلى 12% من سعر البيع." }
-        ],
-        defaultRate: 15,
-        note: "يُشترط الالتزام بصلاحية المنتجات وسلامة العبوات الأصلية."
-    },
-    fashion: {
-        title: "4. الملابس، الأزياء، والإكسسوارات",
-        items: [
-            { label: "الملابس الجاهزة (رجالي، حريمي، أطفال):", detail: "عمولة 20% في معظم التصنيفات." },
-            { label: "الأحذية والحقائب:", detail: "عمولة من 18% إلى 20% من سعر البيع." },
-            { label: "النظارات والساعات وإكسسوارات الأزياء:", detail: "عمولة تصل إلى 20% من سعر البيع." },
-            { label: "المرتجعات:", detail: "لا تُخصم عمولة البيع الأساسية (20%) عند الإرجاع." }
-        ],
-        defaultRate: 20,
-        note: "تُحتسب العمولة فقط على الطلبات المكتملة والمُسلَّمة للعميل."
-    },
-    stationery: {
-        title: "5. اللوازم المكتبية والقرطاسية",
-        items: [
-            { label: "القرطاسية والأدوات المكتبية (أقلام، دفاتر، منظمات مكتب، مقصات):", detail: "عمولة حوالي 11% من سعر البيع." }
-        ],
-        defaultRate: 11,
-        note: "تُحتسب العمولة كنسبة ثابتة من إجمالي قيمة الطلب أو الحزمة المباعة."
-    },
-    gifts_mobile: {
-        title: "6. الهدايا، الهاند ميد، وإكسسوارات الموبايل",
-        items: [
-            { label: "الهدايا والهاند ميد (ديكورات، تماثيل، لوحات):", detail: "عمولة أساسية من 12% إلى 15% من سعر البيع." },
-            { label: "الإكسسوارات اليدوية (سلاسل، حظاظات، خواتم):", detail: "عمولة من 15% إلى 18% من سعر البيع." },
-            { label: "صناديق الهدايا الجاهزة:", detail: "عمولة 12% من سعر البيع." },
-            { label: "إكسسوارات الموبايل (كفرات، كابلات شحن):", detail: "عمولة من 12% إلى 15% من سعر البيع." }
-        ],
-        defaultRate: 15,
-        note: "تُحتسب العمولة كنسبة مباشرة من سعر البيع دون أي رسوم تغليف إضافية."
-    },
-    food: {
-        title: "7. الأطعمة والمنتجات الغذائية",
-        items: [
-            { label: "الأطعمة والمنتجات الغذائية:", detail: "عمولة من 12% إلى 15% من سعر البيع." }
-        ],
-        defaultRate: 13.5,
-        note: "تُحتسب العمولة كنسبة من سعر البيع مع الالتزام بجودة التحضير والصلاحية وسلامة التقديم."
-    }
-};
-
-function formatCurrencyEg(amount) {
-    const num = Number(amount) || 0;
-    const rounded = Number(num.toFixed(2));
-    if (typeof formatPriceNumber === "function") {
-        return `${formatPriceNumber(rounded)} جنيه`;
-    }
-    return `${rounded.toLocaleString("ar-EG")} جنيه`;
-}
-
-function renderMerchantPolicyContent(catKey = "appliances") {
-    const box = document.getElementById("merchantPolicyContent");
-    if (!box) return;
-    const safeKey = Object.prototype.hasOwnProperty.call(MERCHANT_POLICY_DATA, catKey) ? catKey : "appliances";
-    const data = MERCHANT_POLICY_DATA[safeKey];
-
-    box.innerHTML = "";
-    const headingEl = document.createElement("div");
-    headingEl.className = "merchant-policy-heading";
-    headingEl.textContent = data.title;
-
-    const listEl = document.createElement("ul");
-    listEl.className = "merchant-policy-list";
-    data.items.forEach(it => {
-        const li = document.createElement("li");
-        const strong = document.createElement("strong");
-        strong.textContent = it.label;
-        li.appendChild(strong);
-        li.appendChild(document.createTextNode(` ${it.detail}`));
-        listEl.appendChild(li);
-    });
-
-    const noteEl = document.createElement("div");
-    noteEl.className = "merchant-policy-note";
-    noteEl.textContent = data.note;
-
-    box.appendChild(headingEl);
-    box.appendChild(listEl);
-    box.appendChild(noteEl);
-}
-
-function selectMerchantPolicyCategory(catKey, btnEl = null) {
-    const safeKey = Object.prototype.hasOwnProperty.call(MERCHANT_POLICY_DATA, catKey) ? catKey : "appliances";
-    const pills = document.querySelectorAll("#merchantCategoryPills .merchant-cat-pill");
-    pills.forEach(b => b.classList.remove("active"));
-
-    const matchedBtn = btnEl || Array.from(pills).find(b => {
-        const attrVal = b.getAttribute("data-mcat") || b.getAttribute("data-m-cat") || b.dataset.cat || "";
-        if (attrVal === safeKey) return true;
-        const onClickStr = b.getAttribute("onclick") || "";
-        return onClickStr.includes(`'${safeKey}'`) || onClickStr.includes(`"${safeKey}"`);
-    });
-
-    if (matchedBtn) matchedBtn.classList.add("active");
-    renderMerchantPolicyContent(safeKey);
-
-    const rateEl = document.getElementById("calcCommissionRate");
-    const policy = MERCHANT_POLICY_DATA[safeKey];
-    if (rateEl && policy && typeof policy.defaultRate === "number") {
-        rateEl.value = String(policy.defaultRate);
-        recalculateMerchantProfit();
-    }
-}
-
-function switchMerchantHubTab(tabKey, btnEl = null) {
-    const validTabs = ["policies", "calculator", "join"];
-    const activeTab = validTabs.includes(tabKey) ? tabKey : "policies";
-    document.querySelectorAll(".merchant-hub-tab").forEach(b => {
-        const isMatch = btnEl ? b === btnEl : b.getAttribute("data-m-tab") === activeTab;
-        b.classList.toggle("active", isMatch);
-    });
-    const panels = {
-        policies: document.getElementById("merchantTabPolicies"),
-        calculator: document.getElementById("merchantTabCalculator"),
-        join: document.getElementById("merchantTabJoin")
-    };
-    Object.entries(panels).forEach(([k, el]) => {
-        if (el) el.classList.toggle("is-hidden", k !== activeTab);
-    });
-    if (activeTab === "calculator") recalculateMerchantProfit();
-}
-
-function recalculateMerchantProfit() {
-    const salePrice = Math.max(0, Number(document.getElementById("calcSalePrice")?.value) || 0);
-    const costPrice = Math.max(0, Number(document.getElementById("calcCostPrice")?.value) || 0);
-    const commRate = Math.max(0, Math.min(100, Number(document.getElementById("calcCommissionRate")?.value) || 0));
-    const handlingFee = Math.max(0, Number(document.getElementById("calcHandlingFee")?.value) || 0);
-
-    const commissionAmount = (salePrice * commRate) / 100;
-    const totalDeductions = costPrice + commissionAmount + handlingFee;
-    const netProfit = salePrice - totalDeductions;
-    const marginPct = salePrice > 0 ? ((netProfit / salePrice) * 100) : 0;
-
-    const commEl = document.getElementById("calcCommissionVal");
-    const dedEl = document.getElementById("calcTotalDeductionsVal");
-    const netEl = document.getElementById("calcNetProfitVal");
-    const marginEl = document.getElementById("calcProfitMarginVal");
-
-    if (commEl) commEl.textContent = formatCurrencyEg(commissionAmount);
-    if (dedEl) dedEl.textContent = formatCurrencyEg(totalDeductions);
-    if (netEl) {
-        netEl.textContent = formatCurrencyEg(netProfit);
-        netEl.classList.toggle("is-negative", netProfit < 0);
-        netEl.classList.toggle("is-positive", netProfit > 0);
-    }
-    if (marginEl) {
-        marginEl.textContent = `${marginPct.toFixed(1)}%`;
-        marginEl.classList.toggle("is-negative", netProfit < 0);
-        marginEl.classList.toggle("is-positive", netProfit > 0);
-    }
-}
-
-function applySampleProfitExample() {
-    const saleEl = document.getElementById("calcSalePrice");
-    const costEl = document.getElementById("calcCostPrice");
-    const rateEl = document.getElementById("calcCommissionRate");
-    const feeEl = document.getElementById("calcHandlingFee");
-    if (saleEl) saleEl.value = "500";
-    if (costEl) costEl.value = "260";
-    if (rateEl) rateEl.value = "15";
-    if (feeEl) feeEl.value = "20";
-    recalculateMerchantProfit();
-}
-
-function openBecomeMerchantModal(initialTab = "policies") {
-    injectMerchantHubStyles();
-    const modal = document.getElementById("becomeMerchantModal");
-    if (!modal) return;
-    renderMerchantPolicyContent("appliances");
-    recalculateMerchantProfit();
-    const targetTabBtn = document.querySelector(`.merchant-hub-tab[data-m-tab="${initialTab}"]`);
-    switchMerchantHubTab(initialTab, targetTabBtn);
-    modal.classList.add("open");
-    callSafe("syncBodyScrollLock");
-    callSafe("pushOverlayState", "becomeMerchant");
+function openBecomeMerchantModal() {
+    const waPhone = resolveWhatsAppNumberSafe();
+    const msg = "مرحباً متجر كارامل، أرغب في الانضمام كتاجر وعرض منتجاتي لديكم.";
+    const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+    launchWhatsAppSafe(waUrl);
 }
 
 function closeBecomeMerchantModal(fromPopState = false) {
@@ -409,45 +385,7 @@ function closeBecomeMerchantModal(fromPopState = false) {
 
 function submitBecomeMerchantForm(event) {
     if (event) event.preventDefault();
-    const nameInput = document.getElementById("merchantRegName");
-    const activityInput = document.getElementById("merchantRegActivity");
-    const phoneInput = document.getElementById("merchantRegPhone");
-    const detailsInput = document.getElementById("merchantRegDetails");
-
-    const merchantName = (nameInput?.value || "").trim();
-    const activityName = (activityInput?.value || "").trim();
-    const contactPhone = (phoneInput?.value || "").trim();
-    const extraDetails = (detailsInput?.value || "").trim();
-
-    if (!merchantName || !activityName || !contactPhone) {
-        callSafe("showCaramelToast", "برجاء إدخال اسم المكان/البراند والنشاط ورقم التواصل");
-        return;
-    }
-
-    const waPhone = resolveWhatsAppNumberSafe();
-    if (!waPhone) {
-        callSafe("showCaramelToast", "رقم واتساب المتجر غير مضبوط حالياً");
-        return;
-    }
-
-    const lines = [
-        "طلب انضمام تاجر جديد — *متجر كارامل*",
-        "",
-        `*اسم المكان / البراند:* ${merchantName}`,
-        `*النشاط والمنتجات:* ${activityName}`,
-        `*رقم التواصل:* ${contactPhone}`
-    ];
-    if (extraDetails) lines.push(`*تفاصيل إضافية:* ${extraDetails}`);
-
-    closeBecomeMerchantModal(false);
-    if (nameInput) nameInput.value = "";
-    if (activityInput) activityInput.value = "";
-    if (phoneInput) phoneInput.value = "";
-    if (detailsInput) detailsInput.value = "";
-
-    callSafe("showCaramelToast", "جاري تحويلك إلى واتساب لإرسال طلب الانضمام...");
-    const waUrl = `https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join("\n"))}`;
-    launchWhatsAppSafe(waUrl);
+    openBecomeMerchantModal();
 }
 
 function isProductImageSoldOut(product, imgSrc) {
@@ -710,7 +648,7 @@ function renderMerchantAvatarContent(avatarEl, merchantName) {
     const logoUrl = typeof getMerchantLogoUrl === "function" ? getMerchantLogoUrl(merchantName) : "";
 
     const renderFallback = () => {
-        avatarEl.innerHTML = `<span class="merchant-logo-fallback-char">${escapeHtmlText(firstChar)}</span>`;
+        avatarEl.innerHTML = `<span class="merchant-logo-fallback-char">${escapeHubText(firstChar)}</span>`;
     };
 
     if (!logoUrl) {
@@ -798,13 +736,13 @@ function updateActiveMerchantBanner() {
                 : "أسعار متنوعة";
 
             const chips = [
-                `<span class="merchant-stat-chip"><strong>${escapeHtmlText(stats.totalCount)}</strong> منتج</span>`,
-                `<span class="merchant-stat-chip"><strong>${escapeHtmlText(Math.max(1, stats.categoriesCount))}</strong> ${stats.categoriesCount === 1 ? "قسم" : "أقسام"}</span>`,
-                `<span class="merchant-stat-chip">الأسعار: <strong>${escapeHtmlText(priceText)}</strong></span>`
+                `<span class="merchant-stat-chip"><strong>${escapeHubText(stats.totalCount)}</strong> منتج</span>`,
+                `<span class="merchant-stat-chip"><strong>${escapeHubText(Math.max(1, stats.categoriesCount))}</strong> ${stats.categoriesCount === 1 ? "قسم" : "أقسام"}</span>`,
+                `<span class="merchant-stat-chip">الأسعار: <strong>${escapeHubText(priceText)}</strong></span>`
             ];
 
             if (stats.multiImgCount > 0) {
-                chips.push(`<span class="merchant-stat-chip"><strong>${escapeHtmlText(stats.multiImgCount)}</strong> منتج بصور متعددة</span>`);
+                chips.push(`<span class="merchant-stat-chip"><strong>${escapeHubText(stats.multiImgCount)}</strong> منتج بصور متعددة</span>`);
             }
 
             extras.statsRow.innerHTML = chips.join("");
@@ -917,12 +855,9 @@ function renderMerchantInnerCategories(merchantName) {
     });
 }
 
-const _origExtractRawItemsFromJsonPayload = typeof extractRawItemsFromJsonPayload === "function"
-    ? extractRawItemsFromJsonPayload
-    : null;
-
-if (_origExtractRawItemsFromJsonPayload) {
-    extractRawItemsFromJsonPayload = function(payload, fileMerchantName = "") {
+if (typeof extractRawItemsFromJsonPayload === "function" && !extractRawItemsFromJsonPayload.__caramelProfileWrapped) {
+    const _origExtractRawItemsFromJsonPayload = extractRawItemsFromJsonPayload;
+    const wrappedExtractRawItems = function(payload, fileMerchantName = "") {
         const res = _origExtractRawItemsFromJsonPayload(payload, fileMerchantName);
         const effectiveMerchant = (res && res.fileMerchant) || fileMerchantName || "";
         if (effectiveMerchant && payload && typeof payload === "object" && !Array.isArray(payload)) {
@@ -930,6 +865,8 @@ if (_origExtractRawItemsFromJsonPayload) {
         }
         return res;
     };
+    wrappedExtractRawItems.__caramelProfileWrapped = true;
+    extractRawItemsFromJsonPayload = wrappedExtractRawItems;
 }
 
 if (typeof window !== "undefined" && typeof window.syncSupportWhatsAppLinks !== "function") {
@@ -944,86 +881,9 @@ if (typeof window !== "undefined" && typeof window.syncSupportWhatsAppLinks !== 
     };
 }
 
-function renderSideCategoriesList() {
-    injectMerchantHubStyles();
-    const container = document.getElementById("sideCategoriesList");
-    if (!container) return;
-
-    const catNames = readGlobalStateSafe("CATEGORY_NAMES", {
-        all: "الكل",
-        trends: "ترندات",
-        home: "المنزل",
-        appliances: "الأدوات الكهربائية",
-        phones: "الهواتف والإكسسوارات",
-        jewelry: "مجوهرات وإكسسوارات",
-        perfume: "الجمال والصحة",
-        school: "اللوازم المكتبية والمدرسة",
-        gifts: "الهدايا",
-        tafse: "هاند ميد",
-        women: "النساء",
-        men: "الرجال",
-        kids: "الأطفال"
-    });
-
-    const activeCat = readGlobalStateSafe("currentCategory", "all");
-
-    container.innerHTML = Object.entries(catNames).map(([catKey, label]) => {
-        const isActive = activeCat === catKey;
-        const svgIcon = typeof buildCategoryGraphicSvg === "function"
-            ? buildCategoryGraphicSvg(catKey)
-            : HUB_ICONS.categoryFallback;
-
-        return `
-            <button type="button" class="side-cat-item ${isActive ? "active" : ""}" onclick="selectCategoryFromDrawer('${escapeHtmlAttributeValue(catKey)}')">
-                <span class="side-cat-icon" aria-hidden="true">${svgIcon || HUB_ICONS.categoryFallback}</span>
-                <span class="side-cat-label">${escapeHtmlText(label)}</span>
-            </button>
-        `;
-    }).join("");
-}
-
-function selectCategoryFromDrawer(catKey) {
-    closeCategoriesDrawer(false);
-    if (typeof filterByCategory === "function") {
-        const tabEl = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${catKey}"]`);
-        filterByCategory(catKey, tabEl || null, false);
-    } else if (typeof selectTopQuickTab === "function") {
-        const tabEl = document.querySelector(`.quick-top-tabs .quick-tab-item[data-quick="${catKey}"]`);
-        selectTopQuickTab(catKey, tabEl || null);
-    } else {
-        writeGlobalStateSafe("currentCategory", catKey || "all");
-        callSafe("renderProducts", catKey || "all");
-    }
-    callSafe("scrollToProductsTop");
-}
-
-function openCategoriesDrawer() {
-    injectMerchantHubStyles();
-    callSafe("closeCart", true);
-    const drawer = document.getElementById("catsDrawer");
-    const backdrop = document.getElementById("catsBackdrop") || document.getElementById("cartBackdrop");
-    if (!drawer) return;
-    renderSideCategoriesList();
-    drawer.classList.add("open");
-    if (backdrop) backdrop.classList.add("open");
-    callSafe("syncBodyScrollLock");
-    callSafe("pushOverlayState", "cats");
-}
-
-function closeCategoriesDrawer(fromPopState = false) {
-    const drawer = document.getElementById("catsDrawer");
-    const backdrop = document.getElementById("catsBackdrop");
-    if (drawer) drawer.classList.remove("open");
-    if (backdrop && !document.getElementById("cartDrawer")?.classList.contains("open")) {
-        backdrop.classList.remove("open");
-    }
-    callSafe("syncBodyScrollLock");
-    if (!fromPopState) callSafe("removeOverlayState", "cats");
-}
-
 function refreshUiAfterCatalogLoad() {
     const activeCat = readGlobalStateSafe("currentCategory", "all");
-    renderSideCategoriesList();
+    callSafe("renderSideCategoriesList");
     callSafe("hydrateQuickTopTabsIcons");
     callSafe("renderSmartSearchSuggestions");
     callSafe("renderMerchantsQuickStrip");
@@ -1040,8 +900,9 @@ async function initApp() {
     __caramelAppInitialized = true;
 
     injectMerchantHubStyles();
+    syncHeaderInstallOrUpdateButton();
     callSafe("initThemeMode");
-    renderSideCategoriesList();
+    callSafe("renderSideCategoriesList");
     callSafe("syncBrandLogos");
     initCaramelSplashScreen();
     callSafe("hydrateQuickTopTabsIcons");
