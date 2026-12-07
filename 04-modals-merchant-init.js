@@ -158,10 +158,6 @@ function setCaramelInstallFlag(installed = true) {
 }
 
 function notifyCaramelInstallMessage(msg) {
-    if (typeof window !== "undefined" && typeof window.showCaramelToast === "function") {
-        window.showCaramelToast(msg);
-        return;
-    }
     if (typeof window !== "undefined" && typeof window.showToast === "function") {
         window.showToast(msg);
         return;
