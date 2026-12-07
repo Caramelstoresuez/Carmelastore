@@ -536,16 +536,41 @@ function getMerchantProfile(merchantName) {
 
 function getMerchantRatingInfo(merchantName) {
     const profile = getMerchantProfile(merchantName);
-    if (!profile || !profile.rating || profile.rating <= 0) {
+    let baseRating = (profile && profile.rating > 0) ? Number(profile.rating) : 0;
+    let baseCount = (profile && profile.ratingCount > 0) ? parseInt(profile.ratingCount, 10) : 0;
+
+    let userScores = [];
+    try {
+        const rawMap = typeof localStorage !== "undefined" ? localStorage.getItem("caramel_merchant_user_ratings_v1") : null;
+        if (rawMap) {
+            const parsedMap = JSON.parse(rawMap);
+            const cleanName = String(merchantName || "").trim();
+            const normName = normalizeMerchantProfileKey(cleanName);
+            const entry = parsedMap[normName] || parsedMap[cleanName] || null;
+            if (entry && Array.isArray(entry.scores)) {
+                userScores = entry.scores.map(Number).filter(n => Number.isFinite(n) && n >= 1 && n <= 5);
+            }
+        }
+    } catch (_) {}
+
+    const userCount = userScores.length;
+    const totalCount = baseCount + userCount;
+    if (totalCount <= 0) {
         return { hasRating: false, rating: 0, ratingCount: 0, formatted: "" };
     }
-    const formatted = Number.isInteger(profile.rating)
-        ? profile.rating.toFixed(1)
-        : String(profile.rating);
+
+    const userSum = userScores.reduce((acc, n) => acc + n, 0);
+    const weightedSum = (baseRating > 0 && baseCount > 0)
+        ? (baseRating * baseCount) + userSum
+        : (baseRating > 0 ? baseRating + userSum : userSum);
+
+    const avg = Math.min(5, Math.max(1, Number((weightedSum / totalCount).toFixed(1))));
+    const formatted = Number.isInteger(avg) ? avg.toFixed(1) : String(avg);
+
     return {
         hasRating: true,
-        rating: profile.rating,
-        ratingCount: profile.ratingCount || 0,
+        rating: avg,
+        ratingCount: totalCount,
         formatted
     };
 }
