@@ -27,13 +27,13 @@
 <meta name="twitter:description" content="متجر كارامل - تسوق منتجات متنوعة وعروض مميزة بسهولة عبر واتساب">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/Caramelstoresuez/Carmelastore/main/compressed_1795766509611.jpeg">
 
-<link rel="icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261207-02">
-<link rel="shortcut icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261207-02">
-<link rel="apple-touch-icon" href="./compressed_1795766509611.jpeg?v=v20261207-02">
-<link rel="manifest" href="./manifest.json?v=v20261207-02">
+<link rel="icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261205-02">
+<link rel="shortcut icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261205-02">
+<link rel="apple-touch-icon" href="./compressed_1795766509611.jpeg?v=v20261205-02">
+<link rel="manifest" href="./manifest.json?v=v20261205-02">
 <script>
 (function() {
-    var v = "v20261207-02";
+    var v = "v20261205-02";
     document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach(function(el) {
         var base = el.getAttribute("href").split("?")[0];
         el.setAttribute("href", base + "?v=" + v);
@@ -96,7 +96,7 @@
     display: block;
 }
 </style>
-<link rel="stylesheet" href="./style.css?v=v20261207-02">
+<link rel="stylesheet" href="./style.css?v=v20261205-02">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -159,70 +159,39 @@
         class="caramel-splash-video"
         id="caramelSplashVideo"
         src="https://github.com/Caramelstoresuez/Carmelastore/raw/refs/heads/main/shotcut.mp4"
-        poster="./compressed_1795766509611.jpeg?v=v20261207-02"
         autoplay
         muted
         playsinline
         webkit-playsinline
-        preload="metadata"
+        preload="auto"
     ></video>
 </div>
 <script>
 (function() {
     var splash = document.getElementById("caramelSplashScreen");
     var video = document.getElementById("caramelSplashVideo");
-    var hiddenDone = false;
+    if (!splash) return;
 
     function hideSplash() {
-        if (hiddenDone) return;
-        hiddenDone = true;
-        if (!splash) return;
         splash.classList.add("hide");
         setTimeout(function() {
-            if (splash && splash.parentNode) {
-                splash.style.display = "none";
-            }
-        }, 650);
+            if (splash && splash.parentNode) splash.style.display = "none";
+        }, 700);
     }
-
-    window.__hideCaramelSplash = hideSplash;
 
     if (video) {
         video.muted = true;
         var tryPlay = function() {
-            try {
-                var p = video.play();
-                if (p && typeof p.catch === "function") {
-                    p.catch(function() {
-                        setTimeout(hideSplash, 1400);
-                    });
-                }
-            } catch (e) {
-                setTimeout(hideSplash, 1400);
-            }
+            var p = video.play();
+            if (p && typeof p.catch === "function") p.catch(function() {});
         };
         tryPlay();
         video.addEventListener("canplay", tryPlay, { once: true });
         video.addEventListener("ended", hideSplash, { once: true });
         video.addEventListener("error", hideSplash, { once: true });
-        video.addEventListener("stalled", function() { setTimeout(hideSplash, 1800); }, { once: true });
-        video.addEventListener("abort", hideSplash, { once: true });
     }
 
-    if (document.readyState === "complete" || document.readyState === "interactive") {
-        setTimeout(hideSplash, 2600);
-    } else {
-        document.addEventListener("DOMContentLoaded", function() {
-            setTimeout(hideSplash, 2600);
-        }, { once: true });
-    }
-
-    window.addEventListener("load", function() {
-        setTimeout(hideSplash, 2200);
-    }, { once: true });
-
-    // Hard fail-safe: never allow splash screen to block the UI past 4 seconds
-    setTimeout(hideSplash, 4000);
+    setTimeout(hideSplash, 8000);
 })();
 </script>
 
@@ -240,7 +209,7 @@
         </div>
 
         <button type="button" class="logo-pill" onclick="resetHomeFresh()" aria-label="متجر كارامل - الرئيسية">
-            <img src="./compressed_1795766509611.jpeg?v=v20261207-02" data-brand-logo="1" alt="لوجو متجر كارامل" class="header-brand-img caramel-logo-mark" width="36" height="36" decoding="async">
+            <img src="./compressed_1795766509611.jpeg?v=v20261205-02" data-brand-logo="1" alt="لوجو متجر كارامل" class="header-brand-img caramel-logo-mark" width="36" height="36" decoding="async">
             <div class="logo-text-group">
                 <div class="logo">CARAMEL STORE</div>
                 <div class="logo-sub">كل قطعة وليها دور</div>
@@ -817,19 +786,15 @@ function syncSupportWhatsAppLinks() {
 }
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js" defer></script>
-<script src="./01-config-theme-whatsapp.js?v=v20261207-02" defer></script>
-<script src="./02-catalog-search-ranking.js?v=v20261207-02" defer></script>
-<script src="./03a-feed-search-catalog.js?v=v20261207-02" defer></script>
-<script src="./03b-pricing-cart-orders.js?v=v20261207-02" defer></script>
-<script src="./03c-modals-navigation-push-sync.js?v=v20261207-02" defer></script>
-<script src="./04-modals-merchant-init.js?v=v20261207-02" defer></script>
-<script src="./05-smart-rotation-recommendations.js?v=v20261207-02" defer></script>
-<script src="./store-enhancements.js?v=v20261207-02" defer></script>
-<script src="./caramel-analytics.js?v=v20261207-02" defer></script>
-<script>
-  window.RATINGS_API_URL = "https://script.google.com/macros/s/AKfycbxRm4-seuL2mB6hmEqjSGkziiqisjbWprgCLwBRkuS5j79BwJsU_TAtECLNU9msz6cGhw/exec";
-</script>
-<script src="./06-real-ratings.js?v=v20261207-02" defer></script>
+<script src="./01-config-theme-whatsapp.js?v=v20261205-02" defer></script>
+<script src="./02-catalog-search-ranking.js?v=v20261205-02" defer></script>
+<script src="./03a-feed-search-catalog.js?v=v20261205-02" defer></script>
+<script src="./03b-pricing-cart-orders.js?v=v20261205-02" defer></script>
+<script src="./03c-modals-navigation-push-sync.js?v=v20261205-02" defer></script>
+<script src="./04-modals-merchant-init.js?v=v20261205-02" defer></script>
+<script src="./05-smart-rotation-recommendations.js?v=v20261205-02" defer></script>
+<script src="./store-enhancements.js?v=v20261205-02" defer></script>
+<script src="./caramel-analytics.js?v=v20261205-02" defer></script>
 
 </body>
 </html>
