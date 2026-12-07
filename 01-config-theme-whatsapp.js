@@ -3,8 +3,6 @@
 // ============================================================================
 
 const DEFAULT_WHATSAPP_FALLBACK_NUMBER = "201055436305";
-const EMAILJS_PUBLIC_KEY = "";
-const EMAILJS_SERVICE_ID = "";
 const EMAILJS_TEMPLATE_ID = "template_fv6rhjk";
 
 const CARAMEL_BRAND_CONFIG = Object.freeze({
@@ -15,11 +13,9 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultCurrency: "جنيه",
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
-    versionTag: "v20261203-01",
+    versionTag: "v20261207-01",
     defaultDeepLinkTimeoutMs: 1400,
     maxMessageLength: 3800,
-    emailjsPublicKey: EMAILJS_PUBLIC_KEY,
-    emailjsServiceId: EMAILJS_SERVICE_ID,
     emailjsTemplateId: EMAILJS_TEMPLATE_ID,
     autoOpenWhatsAppOnCheckout: false
 });
@@ -73,45 +69,6 @@ const CARAMEL_MODERN_ICONS = Object.freeze({
     store: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>`,
     spark: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>`
 });
-
-const CARAMEL_CATEGORY_ICONS = Object.freeze({
-    all: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/></svg>`,
-    trends: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
-    home: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>`,
-    appliances: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>`,
-    school: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>`,
-    kids: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 12h.01"/><path d="M15 12h.01"/><path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M19 6.3a9 9 0 0 1 1.8 3.9 2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/></svg>`,
-    women: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`,
-    men: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg>`,
-    phones: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>`,
-    jewelry: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12l4 6-10 12L2 9Z"/><path d="M11 3 8 9l4 12 4-12-3-6"/><path d="M2 9h20"/></svg>`,
-    gifts: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>`,
-    perfume: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>`
-});
-
-function getCaramelCategoryIcon(keyOrLabel = "") {
-    const k = String(keyOrLabel || "").toLowerCase().trim();
-    if (CARAMEL_CATEGORY_ICONS[k]) return CARAMEL_CATEGORY_ICONS[k];
-    if (/ترند|trend|رائج|الأكثر/.test(k)) return CARAMEL_CATEGORY_ICONS.trends;
-    if (/منزل|home|بيت|مطبخ|ديكور/.test(k)) return CARAMEL_CATEGORY_ICONS.home;
-    if (/كهرب|appliance|أجهزة|إلكترون/.test(k)) return CARAMEL_CATEGORY_ICONS.appliances;
-    if (/مدرس|school|مكتبي|دراسة/.test(k)) return CARAMEL_CATEGORY_ICONS.school;
-    if (/أطفال|kids|بيبي|طفل/.test(k)) return CARAMEL_CATEGORY_ICONS.kids;
-    if (/حريم|نسائ|women|بنات|عبايات/.test(k)) return CARAMEL_CATEGORY_ICONS.women;
-    if (/رجال|men|شباب/.test(k)) return CARAMEL_CATEGORY_ICONS.men;
-    if (/موبايل|phone|هواتف|اكسسوارات/.test(k)) return CARAMEL_CATEGORY_ICONS.phones;
-    if (/مجوهرات|jewelry|اكسسوار|دهب|فضة/.test(k)) return CARAMEL_CATEGORY_ICONS.jewelry;
-    if (/هدايا|gift|بوكس/.test(k)) return CARAMEL_CATEGORY_ICONS.gifts;
-    if (/عطور|perfume|عطر|جمال|تجميل/.test(k)) return CARAMEL_CATEGORY_ICONS.perfume;
-    return CARAMEL_CATEGORY_ICONS.all;
-}
-
-function createAddToCartButtonHtml(productId = "", disabled = false, label = "أضف للسلة") {
-    const safeId = String(productId || "").replace(/"/g, "&quot;");
-    const disAttr = disabled ? ' disabled aria-disabled="true"' : "";
-    const disClass = disabled ? " is-disabled" : "";
-    return `<button type="button" class="add-cart-btn${disClass}" data-product-id="${safeId}" data-add-to-cart="${safeId}"${disAttr}><span class="add-cart-icon">${CARAMEL_MODERN_ICONS.cart}</span><span>${label}</span></button>`;
-}
 
 function isValidThemeTokenKey(key) {
     return typeof key === "string" && /^--[a-zA-Z0-9_-]{1,80}$/.test(key);
@@ -257,36 +214,20 @@ function resolveDefaultWhatsAppNumber() {
 }
 
 function resolveEmailJsConfig() {
-    let publicKey = CARAMEL_BRAND_CONFIG.emailjsPublicKey || EMAILJS_PUBLIC_KEY;
-    let serviceId = CARAMEL_BRAND_CONFIG.emailjsServiceId || EMAILJS_SERVICE_ID;
     let templateId = CARAMEL_BRAND_CONFIG.emailjsTemplateId || EMAILJS_TEMPLATE_ID;
-
     if (typeof window !== "undefined") {
-        if (typeof window.EMAILJS_PUBLIC_KEY === "string" && window.EMAILJS_PUBLIC_KEY.trim()) {
-            publicKey = window.EMAILJS_PUBLIC_KEY.trim();
-        }
-        if (typeof window.EMAILJS_SERVICE_ID === "string" && window.EMAILJS_SERVICE_ID.trim()) {
-            serviceId = window.EMAILJS_SERVICE_ID.trim();
-        }
         if (typeof window.EMAILJS_TEMPLATE_ID === "string" && window.EMAILJS_TEMPLATE_ID.trim()) {
             templateId = window.EMAILJS_TEMPLATE_ID.trim();
         }
         if (window.CARAMEL_CONFIG && typeof window.CARAMEL_CONFIG === "object") {
-            if (typeof window.CARAMEL_CONFIG.emailjsPublicKey === "string" && window.CARAMEL_CONFIG.emailjsPublicKey.trim()) {
-                publicKey = window.CARAMEL_CONFIG.emailjsPublicKey.trim();
-            }
-            if (typeof window.CARAMEL_CONFIG.emailjsServiceId === "string" && window.CARAMEL_CONFIG.emailjsServiceId.trim()) {
-                serviceId = window.CARAMEL_CONFIG.emailjsServiceId.trim();
-            }
             if (typeof window.CARAMEL_CONFIG.emailjsTemplateId === "string" && window.CARAMEL_CONFIG.emailjsTemplateId.trim()) {
                 templateId = window.CARAMEL_CONFIG.emailjsTemplateId.trim();
             }
         }
     }
-
     return {
-        publicKey: String(publicKey || "").trim(),
-        serviceId: String(serviceId || "").trim(),
+        publicKey: "",
+        serviceId: "",
         templateId: String(templateId || "").trim()
     };
 }
@@ -532,17 +473,12 @@ function launchWhatsAppTarget(urlOrConfig, options = {}) {
 
 if (typeof window !== "undefined") {
     window.DEFAULT_WHATSAPP_FALLBACK_NUMBER = DEFAULT_WHATSAPP_FALLBACK_NUMBER;
-    window.EMAILJS_PUBLIC_KEY = EMAILJS_PUBLIC_KEY;
-    window.EMAILJS_SERVICE_ID = EMAILJS_SERVICE_ID;
     window.EMAILJS_TEMPLATE_ID = EMAILJS_TEMPLATE_ID;
     window.CARAMEL_BRAND_CONFIG = CARAMEL_BRAND_CONFIG;
     window.CARAMEL_LIGHT_TOKENS = CARAMEL_LIGHT_TOKENS;
     window.CARAMEL_DARK_TOKENS = CARAMEL_DARK_TOKENS;
     window.CARAMEL_THEME_TOKENS = CARAMEL_THEME_TOKENS;
     window.CARAMEL_MODERN_ICONS = CARAMEL_MODERN_ICONS;
-    window.CARAMEL_CATEGORY_ICONS = CARAMEL_CATEGORY_ICONS;
-    window.getCaramelCategoryIcon = getCaramelCategoryIcon;
-    window.createAddToCartButtonHtml = createAddToCartButtonHtml;
     window.applyCaramelThemeTokens = applyCaramelThemeTokens;
     window.getCaramelBrandInfo = getCaramelBrandInfo;
     window.resolveDefaultWhatsAppNumber = resolveDefaultWhatsAppNumber;
