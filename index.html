@@ -35,7 +35,9 @@
 (function() {
     var v = "v20261207-01";
     document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach(function(el) {
-        var base = el.getAttribute("href").split("?")[0];
+        var href = el.getAttribute("href");
+        if (!href) return;
+        var base = href.split("?")[0];
         el.setAttribute("href", base + "?v=" + v);
     });
 })();
@@ -100,6 +102,7 @@
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.__oneSignalInitializedOnce = Boolean(window.__oneSignalInitializedOnce);
   window.__caramelInitOneSignalOnce = async function(appIdFromCfg) {
     try {
       var candidate = (typeof appIdFromCfg === "string" && appIdFromCfg.trim())
@@ -118,6 +121,7 @@
         window.OneSignalDeferred.push(async function(OneSignal) {
           try {
             if (window.__oneSignalInitializedOnce || OneSignal.__caramelInitialized) {
+              window.__oneSignalInitializedOnce = true;
               resolve(true);
               return;
             }
@@ -180,6 +184,9 @@
     } catch (e) {}
 
     function hideSplash() {
+        try {
+            if (window.sessionStorage) sessionStorage.setItem("caramel_splash_shown_session_v1", "1");
+        } catch (e) {}
         if (!splash || !splash.parentNode) return;
         splash.classList.add("hide");
         setTimeout(function() {
