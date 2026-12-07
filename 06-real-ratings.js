@@ -12,6 +12,8 @@
     loaded: false
   };
 
+  let __pausedPreviewModal = false;
+
   function getApiUrl() {
     const fromCfg =
       window.STORE_CONFIG &&
@@ -91,8 +93,18 @@
   function closeRatingModal() {
     const modal = document.getElementById("caramelRealRatingModal");
     if (!modal) return;
+    modal.classList.remove("open");
     modal.style.display = "none";
-    modal.classList.remove("active", "open", "show");
+
+    if (__pausedPreviewModal) {
+      __pausedPreviewModal = false;
+      const previewModal = document.getElementById("imageModal");
+      if (previewModal) {
+        previewModal.classList.add("open");
+        previewModal.style.display = "flex";
+      }
+    }
+
     if (typeof syncBodyScrollLock === "function") {
       syncBodyScrollLock();
     }
@@ -138,9 +150,9 @@
         display: inline-flex;
         align-items: center;
         gap: 4px;
-        background: var(--accent-tint, rgba(184, 129, 74, 0.14));
+        background: var(--accent-tint, rgba(184, 129, 74, 0.12));
         color: var(--accent-deep, #875526);
-        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.35));
+        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.28));
         border-radius: 999px;
         padding: 2px 8px;
         font-family: 'Cairo', sans-serif;
@@ -163,7 +175,7 @@
         gap: 4px;
         padding: 8px 10px;
         border-radius: 13px;
-        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.35));
+        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.28));
         background: var(--surface-soft, #f2ede5);
         color: var(--accent-deep, #875526);
         font-family: 'Cairo', sans-serif;
@@ -185,8 +197,8 @@
         width: 100%;
         margin-top: 8px;
         padding: 10px 12px;
-        border-radius: 14px;
-        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.35));
+        border-radius: var(--btn-radius-modern, 14px);
+        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.28));
         background: var(--surface-soft, #f2ede5);
         color: var(--caramel-text, #191512);
         font-family: 'Cairo', sans-serif;
@@ -205,20 +217,20 @@
         margin-top: 8px;
         padding: 9px 12px;
         border-radius: 12px;
-        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.42));
-        background: var(--accent-tint, rgba(184, 129, 74, 0.14));
+        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.35));
+        background: var(--accent-tint, rgba(184, 129, 74, 0.12));
         color: var(--accent-deep, #875526);
         font-family: 'Cairo', sans-serif;
         font-size: 0.76rem;
         font-weight: 800;
         cursor: pointer;
-        transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.18s ease;
+        transition: transform 0.15s ease, background-color 0.18s ease;
       }
       body.dark-theme .caramel-rate-order-btn {
         color: var(--caramel-light, #e8c39b);
       }
       .caramel-rate-order-btn:hover {
-        background: rgba(184, 129, 74, 0.22);
+        background: rgba(184, 129, 74, 0.2);
       }
       .caramel-rate-order-btn:active {
         transform: scale(0.98);
@@ -235,14 +247,14 @@
       .cr-modal-card {
         background: var(--surface-elevated, #ffffff);
         color: var(--caramel-text, #191512);
-        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.35));
-        border-radius: 22px;
+        border: 1px solid var(--border-gold, rgba(184, 129, 74, 0.28));
+        border-radius: 24px;
         width: min(440px, 94vw);
         max-height: 86vh;
         overflow-y: auto;
         padding: 18px;
         position: relative;
-        box-shadow: 0 24px 54px -14px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 24px 54px -14px rgba(0, 0, 0, 0.5);
         font-family: 'Cairo', sans-serif;
       }
       .cr-section-box {
@@ -259,7 +271,7 @@
       }
       .cr-star-btn {
         background: var(--surface-elevated, #ffffff);
-        border: 1px solid var(--caramel-border, rgba(25, 21, 18, 0.12));
+        border: 1px solid var(--caramel-border, rgba(25, 21, 18, 0.08));
         color: var(--text-muted, #5e554c);
         border-radius: 10px;
         padding: 6px 8px;
@@ -271,7 +283,7 @@
         transition: transform 0.14s ease, background-color 0.16s ease, border-color 0.16s ease;
       }
       .cr-star-btn.active {
-        background: linear-gradient(135deg, #e5be96, #b8814a);
+        background: var(--caramel-gold-grad, linear-gradient(135deg, #ecc99e 0%, #c89666 55%, #9f6d3f 100%));
         border-color: transparent;
         color: #16110d;
       }
@@ -310,9 +322,10 @@
       btn.onclick = function (e) {
         e.preventDefault();
         e.stopPropagation();
+        const tag = `PROD-${info.id || Date.now()}-${Date.now()}`;
         openOrderRatingModal(
           {
-            id: `PROD-${info.id || Date.now()}`,
+            orderId: tag,
             merchantName: info.merchantName,
             items: [
               {
@@ -322,7 +335,7 @@
               }
             ]
           },
-          `PROD-${info.id || Date.now()}-${Date.now()}`
+          tag
         );
       };
       btnsRow.appendChild(btn);
@@ -359,9 +372,10 @@
       : "متجر كارامل";
 
     rateBtn.onclick = function () {
+      const tag = `PREVIEW-${pid || Date.now()}-${Date.now()}`;
       openOrderRatingModal(
         {
-          id: `PREVIEW-${pid || Date.now()}`,
+          orderId: tag,
           merchantName: merchantName,
           items: [
             {
@@ -371,7 +385,7 @@
             }
           ]
         },
-        `PREVIEW-${pid || Date.now()}-${Date.now()}`
+        tag
       );
     };
   }
@@ -461,14 +475,16 @@
     if (!orders.length) return;
 
     const submittedMap = getSubmittedOrdersMap();
-    const cards = Array.from(container.querySelectorAll(".order-card.received, .order-card, .caramel-cart-card"));
+    const cards = Array.from(
+      container.querySelectorAll(".order-card.received, .order-card, .caramel-cart-card")
+    );
 
     cards.forEach((cardEl, idx) => {
       if (cardEl.querySelector(".caramel-rate-order-btn")) return;
       const order = orders[idx];
       if (!order) return;
 
-      const orderId = String(order.id || order.orderId || `ORD-${idx}`);
+      const orderId = String(order.orderId || order.id || `ORD-${idx}`);
       const isRated = Boolean(submittedMap[orderId] || order.isRated);
 
       const btn = document.createElement("button");
@@ -488,6 +504,15 @@
   }
 
   function openOrderRatingModal(order, orderId) {
+    const previewModal = document.getElementById("imageModal");
+    if (previewModal && previewModal.classList.contains("open")) {
+      __pausedPreviewModal = true;
+      previewModal.classList.remove("open");
+      previewModal.style.display = "none";
+    } else {
+      __pausedPreviewModal = false;
+    }
+
     let modal = document.getElementById("caramelRealRatingModal");
     if (!modal) {
       modal = document.createElement("div");
@@ -500,12 +525,11 @@
     }
 
     const items = Array.isArray(order.items) ? order.items : [];
-    const merchantName =
-      String(
-        order.merchantName ||
-          (items[0] && (items[0].merchant || items[0].merchantName)) ||
-          "متجر كارامل"
-      ).trim();
+    const merchantName = String(
+      order.merchantName ||
+        (items[0] && (items[0].merchant || items[0].merchantName)) ||
+        "متجر كارامل"
+    ).trim();
 
     const state = {
       merchantRating: 5,
@@ -566,7 +590,7 @@
     `;
 
     modal.style.display = "flex";
-    modal.classList.add("active", "open", "show");
+    modal.classList.add("open");
     if (typeof syncBodyScrollLock === "function") {
       syncBodyScrollLock();
     }
@@ -646,9 +670,13 @@
           await fetchRealRatings();
         }
 
-        if (String(orderId).indexOf("PROD-") !== 0 && String(orderId).indexOf("PREVIEW-") !== 0) {
+        if (
+          String(orderId).indexOf("PROD-") !== 0 &&
+          String(orderId).indexOf("PREVIEW-") !== 0
+        ) {
           markOrderSubmitted(orderId, state);
         }
+        __pausedPreviewModal = false;
         closeRatingModal();
         notifyRatingSuccess("شكراً لك! تم تسجيل تقييمك الفعلي بنجاح ★");
         renderAllRatingsBadges();
@@ -673,6 +701,15 @@
       renderAllRatingsBadges();
     });
     observer.observe(document.body, { childList: true, subtree: true });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        const modal = document.getElementById("caramelRealRatingModal");
+        if (modal && modal.classList.contains("open")) {
+          closeRatingModal();
+        }
+      }
+    });
   }
 
   document.addEventListener("DOMContentLoaded", function () {
@@ -688,6 +725,3 @@
     }
   };
 })();
-```[span_7](start_span)[span_7](end_span)[span_8](start_span)[span_8](end_span)[span_9](start_span)[span_9](end_span)
-
-دلوقتي زر `★ تقييم` هيظهر على كارت المنتج وفي مودال المعاينة وكمان جوه الطلبات المستلمة، وبنفس ألوان المتجر في الفاتح والداكن[span_10](start_span)[span_10](end_span)[span_11](start_span)[span_11](end_span)[span_12](start_span)[span_12](end_span). تحب نعدل مكان زر التقييم على كارت المنتج أو نغير صياغة شارة النجوم؟
