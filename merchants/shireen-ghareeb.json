@@ -15,37 +15,47 @@
         "home"
       ],
       "merchant": "شيرين غريب",
-      "img": "Shren/compressed_1795933555994.webp",
-      "images": [
-        "Shren/compressed_1795933555994.webp"
-      ],
-      "sizeLabel": "اختر الوزن / الباقة:",
-      "sizes": [
-        {
-          "label": "ربع (50 جنيه)",
-          "price": 50
-        },
-        {
-          "label": "نص (100 جنيه)",
-          "price": 100
-        },
-        {
-          "label": "كيلو (200 جنيه)",
-          "price": 200
-        },
-        {
-          "label": "جملة (10 قطع بـ 1700 جنيه — زيادة 170 جنيه)",
-          "price": 1700,
-          "basePrice": 1700,
-          "stepPrice": 170,
-          "stepUnit": 1,
-          "wholesale": true,
-          "unitPrice": 170,
-          "pricingMode": "base_plus_step",
-          "minQty": 10
-        }
-      ],
-      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    {
+  "id": "shireen-simsima-tahini-170",
+  "title": "طحينة بيور سمسمة Simsima 100% سمسم",
+  "desc": "طحينة بيور سمسمة Simsima 100% سمسم بطعم مميز وقوام كريمي مناسب مع العسل على الفطار ومع المشاوي. متوفرة بالربع (50 جنيه)، النص (100 جنيه)، الكيلو قطاعي (200 جنيه)، وجملة كيلو (170 جنيه وتزيد 170 جنيه لكل زيادة).",
+  "price": 50,
+  "category": "home",
+  "categories": [
+    "home"
+  ],
+  "merchant": "شيرين غريب",
+  "img": "Shren/compressed_1795933555994.webp",
+  "images": [
+    "Shren/compressed_1795933555994.webp"
+  ],
+  "sizeLabel": "اختر الوزن / النوع:",
+  "sizes": [
+    {
+      "label": "ربع (50 جنيه)",
+      "price": 50
+    },
+    {
+      "label": "نص (100 جنيه)",
+      "price": 100
+    },
+    {
+      "label": "كيلو قطاعي (200 جنيه)",
+      "price": 200
+    },
+    {
+      "label": "جملة كيلو (170 جنيه — زيادة 170 جنيه)",
+      "price": 170,
+      "basePrice": 170,
+      "stepPrice": 170,
+      "stepUnit": 1,
+      "wholesale": true,
+      "unitPrice": 170,
+      "pricingMode": "base_plus_step"
+    }
+  ],
+  "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    }    
     },
     {
       "id": "shireen-womens-black-leggings-130",
@@ -2185,6 +2195,395 @@
       "img": "Shren/compressed_1796321498348.webp",
       "images": [
         "Shren/compressed_1796321498348.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-trend-rope-keychain-13cm-85",
+      "title": "ميدالية / تعليقة حبل ترند 13 سم (أحمر وأصفر)",
+      "desc": "ميدالية / تعليقة حبل ترند طول 13 سم وزن 10 جرام بتصميم عملي وألوان أحمر وأصفر بسعر 85 جنيه.",
+      "price": 85,
+      "category": "trends",
+      "categories": [
+        "trends",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658183971.webp",
+      "images": [
+        "Shren/compressed_1796658183971.webp",
+        "Shren/113867.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-rope-keychains-assorted-colors-85",
+      "title": "ميداليات / تعليقات حبل ألوان متعددة",
+      "desc": "ميداليات / تعليقات حبل عملية بألوان متعددة (أحمر وأسود، بينك ولبني، وألوان متنوعة) بسعر 85 جنيه. يرجى تحديد اللون المطلوب عند الطلب.",
+      "price": 85,
+      "category": "gifts",
+      "categories": [
+        "gifts",
+        "trends"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658183243.webp",
+      "images": [
+        "Shren/compressed_1796658183243.webp",
+        "Shren/compressed_1796658183009.webp",
+        "Shren/compressed_1796658180828.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-smartwatch-w80-ultra3-450",
+      "title": "ساعة ذكية W80 ULTRA 3 شاشة 2.02 مع 7+1 أساور",
+      "desc": "ساعة ذكية W80 ULTRA 3 بشاشة كبيرة 2.02 إنش وتشكيلة 7+1 أساور بسعر 450 جنيه.",
+      "price": 450,
+      "category": "trends",
+      "categories": [
+        "trends",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658184097.webp",
+      "images": [
+        "Shren/compressed_1796658184097.webp",
+        "Shren/113868.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-smartwatch-w60-s7-a3-ultra3-450",
+      "title": "ساعة ذكية W60 S7 + A3 WATCH ULTRA 3 شاشة 2.02 مع 7+1 أساور",
+      "desc": "ساعة ذكية W60 S7 + A3 WATCH ULTRA 3 بشاشة 2.02 إنش مع 7+1 أساور بسعر 450 جنيه.",
+      "price": 450,
+      "category": "trends",
+      "categories": [
+        "trends",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658183795.webp",
+      "images": [
+        "Shren/compressed_1796658183795.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-smartwatch-ultra3-big-2015-7in1-450",
+      "title": "ساعة ذكية ULTRA 3 BIG 2.015 (7 in 1 Strap)",
+      "desc": "ساعة ذكية ULTRA 3 BIG 2.015 مزودة بـ 7 أساور في عبوة واحدة بسعر 450 جنيه.",
+      "price": 450,
+      "category": "trends",
+      "categories": [
+        "trends",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658181999.webp",
+      "images": [
+        "Shren/compressed_1796658181999.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-smartwatch-ak-ultra4-7plus1-450",
+      "title": "ساعة ذكية AK Ultra 4 Smart Watch (7+1)",
+      "desc": "ساعة ذكية AK Ultra 4 Smart Watch مع مجموعة أساور 7+1 وأوضاع رياضية ومكالمات بسعر 450 جنيه.",
+      "price": 450,
+      "category": "trends",
+      "categories": [
+        "trends",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658181511.webp",
+      "images": [
+        "Shren/compressed_1796658181511.webp",
+        "Shren/compressed_1796658180969.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-strong-fast-charger-25w-130",
+      "title": "شاحن سريع STRONG FAST CHARGER 25W",
+      "desc": "شاحن سريع STRONG FAST CHARGER قدرة 25W بسعر 130 جنيه.",
+      "price": 130,
+      "category": "trends",
+      "categories": [
+        "trends"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658184352.webp",
+      "images": [
+        "Shren/compressed_1796658184352.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-dadu-crystal-charger-pd35w-600",
+      "title": "شاحن سريع DADU CRYSTAL PD 35W بشاشة رقمية",
+      "desc": "شاحن سريع DADU CRYSTAL PD 35W SUPER FAST بشاشة رقمية كريستال بسعر 600 جنيه.",
+      "price": 600,
+      "category": "trends",
+      "categories": [
+        "trends"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658183142.webp",
+      "images": [
+        "Shren/compressed_1796658183142.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-dadu-metallic-earbuds-550",
+      "title": "سماعة لاسلكية DADU METALLIC SUPER BASS STEREO EARBUDS",
+      "desc": "سماعة لاسلكية DADU METALLIC SUPER BASS STEREO EARBUDS بتصميم معدني وصوت ستيريو بسعر 550 جنيه.",
+      "price": 550,
+      "category": "trends",
+      "categories": [
+        "trends",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658182819.webp",
+      "images": [
+        "Shren/compressed_1796658182819.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-gaming-finger-sleeves-15",
+      "title": "جرابات / قفازات إصبع للألعاب",
+      "desc": "جرابات / قفازات إصبع للألعاب لتحسين التحكم والانزلاق السلس على شاشة الهاتف بسعر 15 جنيه.",
+      "price": 15,
+      "category": "trends",
+      "categories": [
+        "trends"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658181665.webp",
+      "images": [
+        "Shren/compressed_1796658181665.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-camera-care-plus-protector-175",
+      "title": "واقي / إطار كاميرا CAMERA CARE+ ألوان متعددة",
+      "desc": "واقي / إطار حماية كاميرا هاتف CAMERA CARE+ بألوان متعددة بسعر 175 جنيه. يرجى تحديد اللون المطلوب عند الطلب.",
+      "price": 175,
+      "category": "trends",
+      "categories": [
+        "trends"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658183395.webp",
+      "images": [
+        "Shren/compressed_1796658183395.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-dear-moisturizing-cream-125",
+      "title": "كريم مرطب للبشرة الجافة Dear Moisturizing Cream",
+      "desc": "كريم مرطب للبشرة الجافة Dear Moisturizing Cream بتركيبة ترطيب عميقة مناسبة للشتاء بسعر 125 جنيه.",
+      "price": 125,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658184256.webp",
+      "images": [
+        "Shren/compressed_1796658184256.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-dear-body-milk-blue-vanilla-150",
+      "title": "حليب مرطب للبشرة الجافة Dear Body Milk Blue Vanilla",
+      "desc": "حليب مرطب للجسم Dear Body Milk Deep Hydration Blue Vanilla لترطيب البشرة الجافة بسعر 150 جنيه.",
+      "price": 150,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658181907.webp",
+      "images": [
+        "Shren/compressed_1796658181907.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-coco-white-paste-35",
+      "title": "العجينة البيضا من كوكو COCO WHITE PASTE",
+      "desc": "عجينة العناية بالبشرة من كوكو COCO WHITE PASTE (شبيهة بالماسك) بسعر 35 جنيه.",
+      "price": 35,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658183609.webp",
+      "images": [
+        "Shren/compressed_1796658183609.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-soap-and-glory-scrub-gloves-60",
+      "title": "جلفز اسكرب وصنفرة للجسم Soap and Glory Exfoli-Great Scrub Gloves",
+      "desc": "جلفز اسكرب وصنفرة وتقشير للجسم Soap and Glory Exfoli-Great Scrub Gloves لإزالة خلايا الجلد الميت ومنح نعومة للجسم (يُستخدم للجسم مع أو بدون سكرب، وليس للوجه) بسعر 60 جنيه.",
+      "price": 60,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658182255.webp",
+      "images": [
+        "Shren/compressed_1796658182255.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-myway-selection-edt-220",
+      "title": "عطر Selection Eau de Toilette من MY WAY",
+      "desc": "عطر Selection Eau de Toilette من MY WAY بسعر 220 جنيه.",
+      "price": 220,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658180629.webp",
+      "images": [
+        "Shren/compressed_1796658180629.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-z-myway-edp-100ml-260",
+      "title": "عطر Z MY WAY EAU DE PARFUM 100 ML",
+      "desc": "عطر Z MY WAY EAU DE PARFUM بحجم 100 مل بسعر 260 جنيه.",
+      "price": 260,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658182633.webp",
+      "images": [
+        "Shren/compressed_1796658182633.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-eldabbagh-6pcs-underwear-pack-65",
+      "title": "اندر الدباغ باكت 6 قطع ألوان سادة فوطة (XL / XXL / XXXL)",
+      "desc": "اندر الدباغ باكت يحتوي على 6 قطع ألوان سادة فوطة متوفر بمقاسات XL و XXL و XXXL بسعر 65 جنيه.",
+      "price": 65,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658184553.webp",
+      "images": [
+        "Shren/compressed_1796658184553.webp"
+      ],
+      "sizeLabel": "اختر المقاس:",
+      "sizes": [
+        {
+          "label": "XL",
+          "price": 65
+        },
+        {
+          "label": "XXL",
+          "price": 65
+        },
+        {
+          "label": "XXXL",
+          "price": 65
+        }
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-andalus-bath-set-18pcs-1250",
+      "title": "طقم حمام كامل 18 قطعة من الأندلس ولت",
+      "desc": "طقم حمام كامل 18 قطعة من الأندلس ولت بسعر 1250 جنيه.",
+      "price": 1250,
+      "category": "home",
+      "categories": [
+        "home"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658182140.webp",
+      "images": [
+        "Shren/compressed_1796658182140.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-pickle-storage-jars-set-145",
+      "title": "طقم علب تخزين ومخللات شفافة بأغطية",
+      "desc": "طقم علب تخزين وحفظ مخللات وأطعمة شفافة بأغطية بسعر 145 جنيه.",
+      "price": 145,
+      "category": "home",
+      "categories": [
+        "home"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658181260.webp",
+      "images": [
+        "Shren/compressed_1796658181260.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-shein-braided-handle-porcelain-mug-70",
+      "title": "مج بورسلين من شي إن بيد مضفرة ورسومات",
+      "desc": "مج بورسلين من شي إن بيد مضفرة حمراء ورسومات متنوعة بسعر 70 جنيه.",
+      "price": 70,
+      "category": "home",
+      "categories": [
+        "home",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658181126.webp",
+      "images": [
+        "Shren/compressed_1796658181126.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-trend-dolls-keychain-65",
+      "title": "ميدالية ترند / عرائس شنط وأطفال",
+      "desc": "ميدالية ترند وعرائس بتصاميم متنوعة للشنط والأطفال بسعر 65 جنيه.",
+      "price": 65,
+      "category": "trends",
+      "categories": [
+        "trends",
+        "kids",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1796658182415.webp",
+      "images": [
+        "Shren/compressed_1796658182415.webp",
+        "Shren/compressed_1796658181769.webp"
       ],
       "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
     }
