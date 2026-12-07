@@ -2,7 +2,7 @@
   "use strict";
 
   const DEFAULT_RATINGS_API_URL =
-    "https://script.google.com/macros/s/AKfycbxKON5Y2AAxaHhiwoEg2mv9GemZSIQjs1Q4acOusXk228TaNlTBSfY0aialvVA9NVUcTQ/exec";
+    "https://script.google.com/macros/s/AKfycbzu4AbUXYSqZIZ8WpmZd4n9Ao72Ble9ZQZhUriedsEpg6WsSTBHt6v2HyR4XBJDmq2JpA/exec";
   const LOCAL_CACHE_KEY = "caramel_real_ratings_summary_v1";
   const LOCAL_SUBMITTED_KEY = "caramel_submitted_order_ratings_v1";
 
@@ -214,6 +214,22 @@
     document.head.appendChild(style);
   }
 
+  function hasAnyOpenRatingOrStoreModal() {
+    const ratingOpen = Boolean(
+      document.getElementById("caramelRealRatingModal")?.classList.contains("open")
+    );
+    const storeOpen = typeof isAnyOverlayOpen === "function" ? isAnyOverlayOpen() : false;
+    return ratingOpen || storeOpen;
+  }
+
+  function refreshScrollLockAfterRating() {
+    if (hasAnyOpenRatingOrStoreModal()) {
+      document.body.classList.add("modal-open");
+    } else {
+      document.body.classList.remove("modal-open");
+    }
+  }
+
   function closeRatingModal() {
     const modal = document.getElementById("caramelRealRatingModal");
     if (modal) {
@@ -225,16 +241,20 @@
       __pausedPreviewModal = false;
       const previewModal = document.getElementById("imageModal");
       if (previewModal) {
-        previewModal.classList.add("open");
         previewModal.style.display = "";
+        previewModal.classList.add("open");
+        if (typeof pushOverlayState === "function") {
+          pushOverlayState("image");
+        }
+      }
+    } else {
+      const imgModal = document.getElementById("imageModal");
+      if (imgModal && !imgModal.classList.contains("open") && Array.isArray(window.overlayStack)) {
+        window.overlayStack = window.overlayStack.filter((n) => n !== "image");
       }
     }
 
-    if (typeof syncBodyScrollLock === "function") {
-      syncBodyScrollLock();
-    } else {
-      document.body.classList.remove("modal-open");
-    }
+    refreshScrollLockAfterRating();
   }
 
   async function fetchRealRatings() {
@@ -544,7 +564,9 @@
     if (previewModal && previewModal.classList.contains("open")) {
       __pausedPreviewModal = true;
       previewModal.classList.remove("open");
-      previewModal.style.display = "none";
+      if (typeof removeOverlayState === "function") {
+        removeOverlayState("image");
+      }
     } else {
       __pausedPreviewModal = false;
     }
@@ -627,9 +649,7 @@
 
     modal.style.display = "flex";
     modal.classList.add("open");
-    if (typeof syncBodyScrollLock === "function") {
-      syncBodyScrollLock();
-    }
+    refreshScrollLockAfterRating();
 
     document.getElementById("crCloseModalBtn").onclick = closeRatingModal;
 
