@@ -2,7 +2,7 @@
   "use strict";
 
   const DEFAULT_RATINGS_API_URL =
-    "https://script.google.com/macros/s/AKfycbzu4AbUXYSqZIZ8WpmZd4n9Ao72Ble9ZQZhUriedsEpg6WsSTBHt6v2HyR4XBJDmq2JpA/exec";
+    "https://script.google.com/macros/s/AKfycbxKON5Y2AAxaHhiwoEg2mv9GemZSIQjs1Q4acOusXk228TaNlTBSfY0aialvVA9NVUcTQ/exec";
   const LOCAL_CACHE_KEY = "caramel_real_ratings_summary_v1";
   const LOCAL_SUBMITTED_KEY = "caramel_submitted_order_ratings_v1";
 
