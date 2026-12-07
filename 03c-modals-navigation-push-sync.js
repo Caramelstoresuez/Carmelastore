@@ -478,12 +478,7 @@ function openImageModal(src, productId = "") {
         if (catChipEl) catChipEl.textContent = catNamesMap[product.category] || "متجر كارامل";
         if (merchantChipEl) {
             const mName = product.merchant || "متجر كارامل";
-            const ratingHtml = typeof buildMerchantRatingHtml === "function"
-                ? buildMerchantRatingHtml(mName, true)
-                : "";
-            merchantChipEl.innerHTML = ratingHtml
-                ? `<span>التاجر: ${escapeHtmlAttr(mName)}</span><span class="preview-merchant-rating">${ratingHtml}</span>`
-                : `التاجر: ${escapeHtmlAttr(mName)}`;
+            merchantChipEl.textContent = `التاجر: ${mName}`;
             merchantChipEl.classList.remove("is-hidden");
             merchantChipEl.onclick = () => {
                 closeImageModal();
@@ -535,7 +530,7 @@ function openImageModal(src, productId = "") {
         if (addBtn) addBtn.onclick = () => closeImageModal();
         if (waBtn) {
             const fallbackWa = `https://wa.me/${typeof getSafeWhatsAppNumber === "function" ? getSafeWhatsAppNumber() : "201055436305"}`;
-            waBtn.onclick = () => openWhatsAppFromModal(fallbackWa);
+            waBtn.onclick = () => openWhatsAppFromModal(waUrl);
         }
     }
 
