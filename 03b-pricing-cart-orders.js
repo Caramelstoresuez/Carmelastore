@@ -24,6 +24,7 @@ const ORDER_COOLDOWN_MS = 8000;
 const MAX_ITEM_QTY = 99;
 const MAX_NOTE_LENGTH = 200;
 const PRODUCT_RATINGS_STORAGE_KEY = "caramel_product_ratings_v1";
+const MERCHANT_RATINGS_STORAGE_KEY = "caramel_merchant_ratings_v1";
 
 let cart = [];
 let activeOrders = [];
@@ -908,7 +909,7 @@ function saveReceivedOrders() {
 }
 
 /* ============================================================================
-   POST-RECEIPT PRODUCT RATING FLOW
+   PRODUCT & MERCHANT RATING SYNC FLOW
    ============================================================================ */
 function readStoredProductRatings() {
     try {
@@ -920,12 +921,147 @@ function readStoredProductRatings() {
     }
 }
 
-function persistProductRatingScore(productId, stars) {
+function readStoredMerchantRatings() {
+    try {
+        const raw = localStorage.getItem(MERCHANT_RATINGS_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (_) {
+        return {};
+    }
+}
+
+function findProductMerchantName(productId, fallbackMerchant = "") {
+    const cleanFallback = sanitizePlainText(fallbackMerchant, 100);
+    if (cleanFallback) return cleanFallback;
+    const idKey = String(productId ?? "").trim();
+    const prods = readGlobalState("PRODUCTS", []);
+    if (Array.isArray(prods)) {
+        const found = prods.find(p => p && String(p.id) === idKey);
+        if (found && found.merchant) {
+            return sanitizePlainText(found.merchant, 100);
+        }
+    }
+    return "متجر كارامل";
+}
+
+function recomputeAndPersistMerchantRatings(productRatingsMap = null) {
+    const prodRatings = productRatingsMap || readStoredProductRatings();
+    const prods = readGlobalState("PRODUCTS", []);
+    const merchantBuckets = {};
+
+    const addSampleToMerchant = (merchantName, score, count = 1) => {
+        const mKey = sanitizePlainText(merchantName || "متجر كارامل", 100);
+        const sVal = Number(score);
+        const cVal = Math.max(1, Number(count) || 1);
+        if (!mKey || !Number.isFinite(sVal) || sVal <= 0) return;
+
+        if (!merchantBuckets[mKey]) {
+            merchantBuckets[mKey] = { sum: 0, count: 0 };
+        }
+        merchantBuckets[mKey].sum += sVal * cVal;
+        merchantBuckets[mKey].count += cVal;
+    };
+
+    if (Array.isArray(prods)) {
+        prods.forEach((p) => {
+            if (!p) return;
+            const pid = String(p.id ?? "");
+            const mName = sanitizePlainText(p.merchant || "متجر كارامل", 100);
+            const savedProd = prodRatings[pid];
+
+            if (savedProd && Number(savedProd.count) > 0 && Number(savedProd.avg) > 0) {
+                addSampleToMerchant(mName, Number(savedProd.avg), Number(savedProd.count));
+            } else if (Number(p.rating) > 0) {
+                const baseCount = Math.max(1, Number(p.ratingCount || p.reviewsCount) || 1);
+                addSampleToMerchant(mName, Number(p.rating), baseCount);
+            }
+        });
+    }
+
+    Object.entries(prodRatings).forEach(([pid, entry]) => {
+        if (!entry || Number(entry.count) <= 0 || Number(entry.avg) <= 0) return;
+        const existsInCatalog = Array.isArray(prods) && prods.some(p => p && String(p.id) === String(pid));
+        if (!existsInCatalog) {
+            const mName = findProductMerchantName(pid, entry.merchant || "");
+            addSampleToMerchant(mName, Number(entry.avg), Number(entry.count));
+        }
+    });
+
+    const merchantSummary = {};
+    Object.entries(merchantBuckets).forEach(([mName, bucket]) => {
+        const avg = bucket.count > 0 ? Number((bucket.sum / bucket.count).toFixed(2)) : 0;
+        merchantSummary[mName] = {
+            avg,
+            count: bucket.count,
+            sum: Number(bucket.sum.toFixed(2)),
+            updatedAt: Date.now()
+        };
+    });
+
+    try {
+        localStorage.setItem(MERCHANT_RATINGS_STORAGE_KEY, JSON.stringify(merchantSummary));
+    } catch (_) {}
+
+    writeGlobalState("MERCHANT_RATINGS", merchantSummary);
+    return merchantSummary;
+}
+
+function applyRatingsToCatalogAndUI(options = {}) {
+    const skipRender = Boolean(options?.skipRender);
+    const prodRatings = readStoredProductRatings();
+    const merchantSummary = recomputeAndPersistMerchantRatings(prodRatings);
+    const prods = readGlobalState("PRODUCTS", []);
+
+    if (Array.isArray(prods)) {
+        prods.forEach((p) => {
+            if (!p) return;
+            const pid = String(p.id ?? "");
+            const mName = sanitizePlainText(p.merchant || "متجر كارامل", 100);
+            const pRate = prodRatings[pid];
+            const mRate = merchantSummary[mName];
+
+            if (pRate && Number(pRate.count) > 0 && Number(pRate.avg) > 0) {
+                p.rating = Number(pRate.avg);
+                p.ratingAvg = Number(pRate.avg);
+                p.ratingCount = Number(pRate.count);
+                p.reviewsCount = Number(pRate.count);
+            }
+
+            if (mRate && Number(mRate.count) > 0 && Number(mRate.avg) > 0) {
+                p.merchantRating = Number(mRate.avg);
+                p.merchantRatingAvg = Number(mRate.avg);
+                p.merchantRatingCount = Number(mRate.count);
+            }
+        });
+    }
+
+    if (typeof document !== "undefined") {
+        document.querySelectorAll("[data-merchant-rating]").forEach((el) => {
+            const mKey = sanitizePlainText(el.getAttribute("data-merchant-rating") || "", 100);
+            const info = merchantSummary[mKey];
+            if (info && info.count > 0) {
+                el.textContent = `${info.avg.toFixed(1)} (${info.count})`;
+            }
+        });
+    }
+
+    if (!skipRender && typeof renderProducts === "function" && !isModalOrDrawerBlockingRender() && !isUserActivelyScrolling()) {
+        try {
+            renderProducts(readGlobalState("currentCategory", "all"), { preserveScroll: true });
+        } catch (_) {}
+    }
+
+    return { prodRatings, merchantSummary };
+}
+
+function persistProductRatingScore(productId, stars, merchantOverride = "") {
     const idKey = String(productId ?? "").trim();
     const score = Math.min(5, Math.max(1, Math.round(Number(stars) || 0)));
     if (!idKey || !score) return null;
 
     const allRatings = readStoredProductRatings();
+    const merchantName = findProductMerchantName(idKey, merchantOverride);
     const prev = allRatings[idKey] && typeof allRatings[idKey] === "object"
         ? allRatings[idKey]
         : { count: 0, sum: 0, avg: 0, lastScore: 0 };
@@ -939,6 +1075,7 @@ function persistProductRatingScore(productId, stars) {
         sum: nextSum,
         avg: nextAvg,
         lastScore: score,
+        merchant: merchantName,
         updatedAt: Date.now()
     };
     allRatings[idKey] = entry;
@@ -947,28 +1084,24 @@ function persistProductRatingScore(productId, stars) {
         localStorage.setItem(PRODUCT_RATINGS_STORAGE_KEY, JSON.stringify(allRatings));
     } catch (_) {}
 
-    const prods = readGlobalState("PRODUCTS", []);
-    if (Array.isArray(prods)) {
-        const prod = prods.find(p => p && String(p.id) === idKey);
-        if (prod) {
-            prod.rating = nextAvg;
-            prod.ratingAvg = nextAvg;
-            prod.ratingCount = nextCount;
-            prod.reviewsCount = nextCount;
-        }
-    }
+    const { merchantSummary } = applyRatingsToCatalogAndUI({ skipRender: false });
+    const merchantInfo = merchantSummary[merchantName] || null;
 
     try {
         window.dispatchEvent(new CustomEvent("caramel:productRated", {
-            detail: { productId: idKey, score, rating: nextAvg, ratingCount: nextCount, entry }
+            detail: {
+                productId: idKey,
+                score,
+                rating: nextAvg,
+                ratingCount: nextCount,
+                merchant: merchantName,
+                merchantRating: merchantInfo ? merchantInfo.avg : nextAvg,
+                merchantRatingCount: merchantInfo ? merchantInfo.count : nextCount,
+                entry,
+                merchantInfo
+            }
         }));
     } catch (_) {}
-
-    if (typeof renderProducts === "function" && !isModalOrDrawerBlockingRender() && !isUserActivelyScrolling()) {
-        try {
-            renderProducts(readGlobalState("currentCategory", "all"), { preserveScroll: true });
-        } catch (_) {}
-    }
 
     return entry;
 }
@@ -1041,7 +1174,7 @@ function openPostReceiptRatingModal(orderId) {
 
     const rawItems = Array.isArray(order.items) && order.items.length
         ? order.items
-        : [{ id: `order_${key}`, title: `منتجات الطلب #${key}`, img: "" }];
+        : [{ id: `order_${key}`, title: `منتجات الطلب #${key}`, img: "", merchant: "متجر كارامل" }];
 
     const uniqueProductsMap = new Map();
     rawItems.forEach((it, idx) => {
@@ -1050,6 +1183,7 @@ function openPostReceiptRatingModal(orderId) {
             uniqueProductsMap.set(prodId, {
                 id: prodId,
                 title: sanitizePlainText(it?.title || "منتج", 140),
+                merchant: findProductMerchantName(prodId, it?.merchant || ""),
                 img: sanitizeImageSrcSafe(
                     typeof normalizeProductImageUrl === "function"
                         ? normalizeProductImageUrl(it?.img || "")
@@ -1085,7 +1219,10 @@ function openPostReceiptRatingModal(orderId) {
             <div style="padding:10px 12px;border-radius:14px;border:1px solid #e2e8f0;background:#f8fafc;margin-bottom:10px;">
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
                     ${prod.img ? `<img src="${escapeAttrSafe(prod.img)}" alt="${escapeAttrSafe(prod.title)}" style="width:46px;height:46px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1px solid #e2e8f0;">` : ""}
-                    <div style="font-size:13px;font-weight:800;color:#0f172a;line-height:1.4;">${escapeHtmlText(prod.title)}</div>
+                    <div>
+                        <div style="font-size:13px;font-weight:800;color:#0f172a;line-height:1.4;">${escapeHtmlText(prod.title)}</div>
+                        <div style="font-size:11px;font-weight:700;color:#64748b;margin-top:2px;">التاجر: ${escapeHtmlText(prod.merchant)}</div>
+                    </div>
                 </div>
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                     <div class="caramel-post-receive-stars" data-stars-group="${escapeAttrSafe(prod.id)}">${starsHtml}</div>
@@ -1098,10 +1235,10 @@ function openPostReceiptRatingModal(orderId) {
     backdrop.innerHTML = `
         <div style="width:100%;max-width:410px;max-height:86vh;overflow-y:auto;background:#ffffff;color:#0f172a;border-radius:20px;padding:18px;box-shadow:0 24px 54px rgba(0,0,0,.28);direction:rtl;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">
-                <div style="font-size:15.5px;font-weight:900;color:#0f172a;">تقييم المنتج بعد الاستلام</div>
+                <div style="font-size:15.5px;font-weight:900;color:#0f172a;">تقييم المنتج والتاجر بعد الاستلام</div>
                 <button type="button" id="caramelRateCloseBtn" style="width:30px;height:30px;border-radius:9px;border:1px solid #e2e8f0;background:#f8fafc;color:#334155;font-weight:800;cursor:pointer;">✕</button>
             </div>
-            <div style="font-size:12px;color:#64748b;margin-bottom:12px;">تم تأكيد استلام الطلب <strong>#${escapeHtmlText(key)}</strong> — قيّم تجربتك مع المنتج:</div>
+            <div style="font-size:12px;color:#64748b;margin-bottom:12px;">تم تأكيد استلام الطلب <strong>#${escapeHtmlText(key)}</strong> — سيتم إضافة التقييم على المنتج والتاجر:</div>
             <div>${itemsRowsHtml}</div>
             <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
                 <button type="button" id="caramelRateSkipBtn" style="padding:9px 14px;border-radius:11px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-weight:700;font-size:12.5px;cursor:pointer;">لاحقاً</button>
@@ -1149,12 +1286,24 @@ function openPostReceiptRatingModal(orderId) {
         const ratedIds = [];
         productsToRate.forEach((prod) => {
             const chosen = selectedScores[prod.id] || 5;
-            persistProductRatingScore(prod.id, chosen);
+            persistProductRatingScore(prod.id, chosen, prod.merchant);
             ratedIds.push(prod.id);
         });
         markOrderAsRatedInStorage(key, ratedIds);
         closeModal();
-        showSafeToast("شكراً لك! تم حفظ تقييمك بنجاح ★");
+        showSafeToast("شكراً لك! تم حفظ تقييم المنتج والتاجر بنجاح ★");
+    });
+}
+
+if (typeof window !== "undefined" && !window.__caramelRatingListenersBound) {
+    window.__caramelRatingListenersBound = true;
+    window.addEventListener("caramel:productRated", () => {
+        applyRatingsToCatalogAndUI({ skipRender: false });
+    });
+    window.addEventListener("storage", (e) => {
+        if (e && (e.key === PRODUCT_RATINGS_STORAGE_KEY || e.key === MERCHANT_RATINGS_STORAGE_KEY)) {
+            applyRatingsToCatalogAndUI({ skipRender: false });
+        }
     });
 }
 
@@ -2587,6 +2736,7 @@ async function runLiveCatalogSync(forceNow = false) {
         const prevSig = hasBaselineCatalogSig ? lastKnownCatalogSig : getCatalogChangeSignature(beforeProds);
 
         await loadMerchantProductsFromJson(false);
+        applyRatingsToCatalogAndUI({ skipRender: true });
 
         if (typeof rebuildSearchIndex === "function") {
             rebuildSearchIndex();
@@ -2641,6 +2791,7 @@ async function runLiveCatalogSync(forceNow = false) {
 function initLiveCatalogSync() {
     const initialProds = readGlobalState("PRODUCTS", []);
     if (Array.isArray(initialProds) && initialProds.length > 0) {
+        applyRatingsToCatalogAndUI({ skipRender: true });
         lastKnownCatalogSig = getCatalogChangeSignature(initialProds);
         hasBaselineCatalogSig = true;
     }
@@ -2785,6 +2936,7 @@ if (typeof window !== "undefined") {
         }, 800);
         setTimeout(() => {
             try { syncPushButtonState(); } catch (_) {}
+            try { applyRatingsToCatalogAndUI({ skipRender: false }); } catch (_) {}
         }, 400);
     });
     window.addEventListener("online", () => {
@@ -2793,6 +2945,7 @@ if (typeof window !== "undefined") {
 
     const ensureModernCartRendered = () => {
         try { injectModernCartStyles(); } catch (_) {}
+        try { applyRatingsToCatalogAndUI({ skipRender: true }); } catch (_) {}
         try { updateCartUI(); } catch (_) {}
         try { syncPushButtonState(); } catch (_) {}
     };
