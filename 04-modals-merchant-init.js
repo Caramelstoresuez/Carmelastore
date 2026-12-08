@@ -52,6 +52,11 @@ function injectMerchantHubStyles() {
         #headerInstallBtn.is-app-installed {
             display: none !important;
         }
+        #headerInstallBtn.caramel-install-ready {
+            display: inline-flex !important;
+            visibility: visible !important;
+            opacity: 1 !important;
+        }
     `;
     document.head.appendChild(style);
 }
@@ -117,6 +122,10 @@ function launchWhatsAppSafe(url) {
 }
 
 const CARAMEL_APP_INSTALLED_KEY = "caramel_app_installed_v1";
+const CARAMEL_ACTIVE_BUILD_VER = (typeof CARAMEL_BRAND_CONFIG !== "undefined" && CARAMEL_BRAND_CONFIG.versionTag)
+    ? CARAMEL_BRAND_CONFIG.versionTag
+    : "v20261208-01";
+const CARAMEL_APPLIED_VER_KEY = "caramel_applied_build_version_v1";
 let __caramelDeferredInstallPrompt = null;
 
 function isCaramelIosSafari() {
@@ -159,7 +168,23 @@ function setCaramelInstallFlag(installed = true) {
     } catch (_) {}
 }
 
+function hasPendingAppUpdate() {
+    if (typeof pendingUpdateAvailable !== "undefined" && pendingUpdateAvailable) return true;
+    if (typeof window !== "undefined" && window.pendingUpdateAvailable) return true;
+    try {
+        const savedVer = localStorage.getItem(CARAMEL_APPLIED_VER_KEY) || "";
+        if (isCaramelStandaloneApp() && savedVer && savedVer !== CARAMEL_ACTIVE_BUILD_VER) {
+            return true;
+        }
+    } catch (_) {}
+    return false;
+}
+
 function notifyCaramelInstallMessage(msg) {
+    if (typeof window !== "undefined" && typeof window.showCaramelToast === "function") {
+        window.showCaramelToast(msg);
+        return;
+    }
     if (typeof window !== "undefined" && typeof window.showToast === "function") {
         window.showToast(msg);
         return;
@@ -176,45 +201,103 @@ function notifyCaramelInstallMessage(msg) {
 
 function syncHeaderInstallOrUpdateButton() {
     if (typeof document === "undefined") return;
+    injectMerchantHubStyles();
     const btn = document.getElementById("headerInstallBtn");
     if (!btn) return;
 
-    if (isCaramelStandaloneApp() || hasCaramelInstallFlag()) {
-        if (isCaramelStandaloneApp()) setCaramelInstallFlag(true);
+    const standalone = isCaramelStandaloneApp();
+    const needsUpdate = hasPendingAppUpdate();
+
+    if (needsUpdate) {
+        btn.textContent = "تحديث";
+        btn.classList.remove("is-app-installed");
+        btn.classList.add("visible", "caramel-install-ready");
+        btn.style.display = "inline-flex";
+        btn.removeAttribute("hidden");
+        btn.removeAttribute("aria-hidden");
+        btn.setAttribute("aria-label", "تحديث التطبيق");
+        return;
+    }
+
+    if (standalone) {
+        setCaramelInstallFlag(true);
+        try {
+            if (!localStorage.getItem(CARAMEL_APPLIED_VER_KEY)) {
+                localStorage.setItem(CARAMEL_APPLIED_VER_KEY, CARAMEL_ACTIVE_BUILD_VER);
+            }
+        } catch (_) {}
         __caramelDeferredInstallPrompt = null;
+        if (typeof window !== "undefined") window.deferredInstallPrompt = null;
         btn.classList.add("is-app-installed");
+        btn.classList.remove("visible", "caramel-install-ready");
+        btn.style.display = "none";
         btn.setAttribute("hidden", "");
         btn.setAttribute("aria-hidden", "true");
         return;
     }
 
+    btn.textContent = "تثبيت";
     btn.classList.remove("is-app-installed");
+    btn.classList.add("visible", "caramel-install-ready");
+    btn.style.display = "inline-flex";
     btn.removeAttribute("hidden");
     btn.removeAttribute("aria-hidden");
+    btn.setAttribute("aria-label", "تثبيت التطبيق");
 }
 
 async function handleInstallOrUpdateAction() {
     const btn = typeof document !== "undefined" ? document.getElementById("headerInstallBtn") : null;
 
-    if (isCaramelStandaloneApp() || hasCaramelInstallFlag()) {
+    if (hasPendingAppUpdate()) {
+        if (typeof applyStoreUpdateAndHideButton === "function") {
+            applyStoreUpdateAndHideButton();
+            return;
+        }
+        try {
+            if ("serviceWorker" in navigator) {
+                const regs = await navigator.serviceWorker.getRegistrations();
+                for (const reg of regs) {
+                    await reg.update().catch(() => {});
+                    if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+                }
+            }
+            if ("caches" in window) {
+                const keys = await caches.keys();
+                await Promise.all(keys.map(k => caches.delete(k)));
+            }
+            localStorage.setItem(CARAMEL_APPLIED_VER_KEY, CARAMEL_ACTIVE_BUILD_VER);
+        } catch (_) {}
+        window.location.reload();
+        return;
+    }
+
+    if (isCaramelStandaloneApp()) {
         syncHeaderInstallOrUpdateButton();
         return;
     }
 
-    if (__caramelDeferredInstallPrompt) {
+    const promptEvent = __caramelDeferredInstallPrompt
+        || (typeof window !== "undefined" && window.deferredInstallPrompt)
+        || (typeof deferredInstallPrompt !== "undefined" && deferredInstallPrompt);
+
+    if (promptEvent) {
         try {
             if (btn) btn.disabled = true;
-            __caramelDeferredInstallPrompt.prompt();
-            const choice = await __caramelDeferredInstallPrompt.userChoice;
+            promptEvent.prompt();
+            const choice = await promptEvent.userChoice;
             if (choice && choice.outcome === "accepted") {
                 setCaramelInstallFlag(true);
+                try { localStorage.setItem(CARAMEL_APPLIED_VER_KEY, CARAMEL_ACTIVE_BUILD_VER); } catch (_) {}
                 __caramelDeferredInstallPrompt = null;
+                if (typeof window !== "undefined") window.deferredInstallPrompt = null;
                 notifyCaramelInstallMessage("تم تثبيت متجر كارامل بنجاح");
             } else {
                 __caramelDeferredInstallPrompt = null;
+                if (typeof window !== "undefined") window.deferredInstallPrompt = null;
             }
         } catch (_) {
             __caramelDeferredInstallPrompt = null;
+            if (typeof window !== "undefined") window.deferredInstallPrompt = null;
         } finally {
             if (btn) btn.disabled = false;
             syncHeaderInstallOrUpdateButton();
@@ -235,18 +318,21 @@ if (typeof window !== "undefined") {
     window.handleInstallOrUpdateAction = handleInstallOrUpdateAction;
 
     window.addEventListener("beforeinstallprompt", (event) => {
-        if (isCaramelStandaloneApp() || hasCaramelInstallFlag()) {
+        if (isCaramelStandaloneApp()) {
             syncHeaderInstallOrUpdateButton();
             return;
         }
         event.preventDefault();
         __caramelDeferredInstallPrompt = event;
+        window.deferredInstallPrompt = event;
         syncHeaderInstallOrUpdateButton();
     });
 
     window.addEventListener("appinstalled", () => {
         setCaramelInstallFlag(true);
+        try { localStorage.setItem(CARAMEL_APPLIED_VER_KEY, CARAMEL_ACTIVE_BUILD_VER); } catch (_) {}
         __caramelDeferredInstallPrompt = null;
+        window.deferredInstallPrompt = null;
         syncHeaderInstallOrUpdateButton();
         notifyCaramelInstallMessage("تم تثبيت متجر كارامل بنجاح على جهازك");
     });
@@ -276,7 +362,6 @@ function initCaramelSplashScreen() {
         }
     } catch (_) {}
 
-    // تثبيت التوسيط الدقيق في منتصف الشاشة
     splash.style.display = "flex";
     splash.style.alignItems = "center";
     splash.style.justifyContent = "center";
