@@ -405,13 +405,19 @@ body.modal-open {
 }
 .install-app-btn.visible,
 #headerInstallBtn.caramel-install-ready {
-    display: inline-flex !important;
-    visibility: visible !important;
-    opacity: 1 !important;
+    display: inline-flex;
+    visibility: visible;
+    opacity: 1;
 }
-#headerInstallBtn.is-app-installed {
+#headerInstallBtn.is-app-installed,
+#headerInstallBtn.is-app-installed.visible,
+#headerInstallBtn.is-app-installed.caramel-install-ready {
     display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
 }
+
 
 /* Collapsible Search */
 .collapsible-search-wrap {
