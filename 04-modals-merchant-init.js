@@ -206,7 +206,6 @@ function syncHeaderInstallOrUpdateButton() {
     if (!btn) return;
 
     const standalone = isCaramelStandaloneApp();
-    const installedFlag = hasCaramelInstallFlag();
     const needsUpdate = hasPendingAppUpdate();
 
     if (needsUpdate) {
@@ -220,8 +219,8 @@ function syncHeaderInstallOrUpdateButton() {
         return;
     }
 
-    if (standalone || installedFlag) {
-        if (standalone) setCaramelInstallFlag(true);
+    if (standalone) {
+        setCaramelInstallFlag(true);
         try {
             if (!localStorage.getItem(CARAMEL_APPLIED_VER_KEY)) {
                 localStorage.setItem(CARAMEL_APPLIED_VER_KEY, CARAMEL_ACTIVE_BUILD_VER);
@@ -237,6 +236,7 @@ function syncHeaderInstallOrUpdateButton() {
         return;
     }
 
+    setCaramelInstallFlag(false);
     btn.textContent = "تثبيت";
     btn.classList.remove("is-app-installed");
     btn.classList.add("visible", "caramel-install-ready");
@@ -323,6 +323,7 @@ if (typeof window !== "undefined") {
             syncHeaderInstallOrUpdateButton();
             return;
         }
+        setCaramelInstallFlag(false);
         event.preventDefault();
         __caramelDeferredInstallPrompt = event;
         window.deferredInstallPrompt = event;
