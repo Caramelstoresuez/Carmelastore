@@ -1,5 +1,5 @@
 // ============================================================================
-// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-12-07)
+// MODULE 2: CATALOG, VARIANTS, SEARCH & SMART RANKING (UPDATED: 2026-12-08)
 // ============================================================================
 
 const MERCHANT_LOGOS_MAP = new Map();
@@ -129,7 +129,7 @@ const FALLBACK_MERCHANT_FILES = [
     "merchants/mohamed-ghareeb.json",
     "merchants/shireen-ghareeb.json",
     "merchants/umm-ammar.json",
-   "merchants/Memo.json",
+    "merchants/Memo.json",
     "merchants/umm-waleed.json",
     "products.json",
     "data/products.json"
@@ -946,7 +946,7 @@ function showCaramelToast(message) {
 
 const APP_BUILD_VERSION = typeof CARAMEL_BRAND_CONFIG !== "undefined" && CARAMEL_BRAND_CONFIG.versionTag
     ? CARAMEL_BRAND_CONFIG.versionTag
-    : "v20261202-06";
+    : "v20261208-01";
 const APPLIED_BUILD_KEY = "caramel_applied_build_version_v1";
 let pendingUpdateAvailable = false;
 
@@ -994,7 +994,7 @@ function syncHeaderInstallOrUpdateButton() {
         return;
     }
 
-    if (deferredInstallPrompt) {
+    if (deferredInstallPrompt || window.deferredInstallPrompt) {
         headerBtn.textContent = "تثبيت";
         headerBtn.classList.add("visible");
         headerBtn.style.display = "inline-flex";
@@ -1008,16 +1008,32 @@ function syncHeaderInstallOrUpdateButton() {
 
 window.addEventListener("beforeinstallprompt", e => {
     e.preventDefault();
+    window.deferredInstallPrompt = e;
     deferredInstallPrompt = e;
     syncHeaderInstallOrUpdateButton();
 });
 
 async function triggerInstallApp() {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    try { await deferredInstallPrompt.userChoice; } catch (e) {}
-    deferredInstallPrompt = null;
-    syncHeaderInstallOrUpdateButton();
+    const promptEvent = deferredInstallPrompt || window.deferredInstallPrompt;
+    if (promptEvent) {
+        promptEvent.prompt();
+        try {
+            const choice = await promptEvent.userChoice;
+            if (choice && choice.outcome === "accepted") {
+                deferredInstallPrompt = null;
+                window.deferredInstallPrompt = null;
+            }
+        } catch (e) {}
+        syncHeaderInstallOrUpdateButton();
+        return;
+    }
+
+    const isIos = /iphone|ipad|ipod/i.test(window.navigator.userAgent || "");
+    if (isIos && !isAppRunningStandalone()) {
+        showCaramelToast("على الآيفون: اضغط على زر المشاركة ثم اختر Add to Home Screen");
+    } else if (!isAppRunningStandalone()) {
+        showCaramelToast("التثبيت غير متاح حالياً؛ افتح قائمة المتصفح واختر تثبيت التطبيق");
+    }
 }
 
 async function applyStoreUpdateAndHideButton() {
@@ -1065,6 +1081,7 @@ function handleInstallOrUpdateAction() {
 
 window.addEventListener("appinstalled", () => {
     deferredInstallPrompt = null;
+    window.deferredInstallPrompt = null;
     setSavedAppliedBuildVersion(APP_BUILD_VERSION);
     pendingUpdateAvailable = false;
     syncHeaderInstallOrUpdateButton();
@@ -1085,7 +1102,7 @@ async function shareStoreApp() {
     }
     try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(shareUrl);
+            await navigator.clipboard.writeText(storeUrl);
         }
         showCaramelToast("تم نسخ رابط متجر كارامل بنجاح!");
     } catch (e) {
