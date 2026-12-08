@@ -206,6 +206,7 @@ function syncHeaderInstallOrUpdateButton() {
     if (!btn) return;
 
     const standalone = isCaramelStandaloneApp();
+    const installedFlag = hasCaramelInstallFlag();
     const needsUpdate = hasPendingAppUpdate();
 
     if (needsUpdate) {
@@ -219,8 +220,8 @@ function syncHeaderInstallOrUpdateButton() {
         return;
     }
 
-    if (standalone) {
-        setCaramelInstallFlag(true);
+    if (standalone || installedFlag) {
+        if (standalone) setCaramelInstallFlag(true);
         try {
             if (!localStorage.getItem(CARAMEL_APPLIED_VER_KEY)) {
                 localStorage.setItem(CARAMEL_APPLIED_VER_KEY, CARAMEL_ACTIVE_BUILD_VER);
@@ -1103,6 +1104,7 @@ async function initApp() {
         }
 
         refreshUiAfterCatalogLoad();
+        syncHeaderInstallOrUpdateButton();
 
         const loadedProds = readGlobalStateSafe("PRODUCTS", []);
         if (Array.isArray(loadedProds) && loadedProds.length > 0 && typeof getCatalogChangeSignature === "function") {
