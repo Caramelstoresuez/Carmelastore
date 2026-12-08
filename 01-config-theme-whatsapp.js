@@ -13,7 +13,7 @@ const CARAMEL_BRAND_CONFIG = Object.freeze({
     defaultCurrency: "جنيه",
     defaultLocale: "ar-EG",
     storagePrefix: "caramel_",
-    versionTag: "v20261207-02",
+    versionTag: "v20261208-01",
     defaultDeepLinkTimeoutMs: 1400,
     maxMessageLength: 3800,
     orderWebhookUrl: GOOGLE_SHEETS_ORDER_WEBHOOK_URL,
