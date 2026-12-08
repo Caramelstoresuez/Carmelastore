@@ -403,7 +403,15 @@ body.modal-open {
     font-weight: 900;
     cursor: pointer;
 }
-.install-app-btn.visible { display: inline-flex; }
+.install-app-btn.visible,
+#headerInstallBtn.caramel-install-ready {
+    display: inline-flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+#headerInstallBtn.is-app-installed {
+    display: none !important;
+}
 
 /* Collapsible Search */
 .collapsible-search-wrap {
