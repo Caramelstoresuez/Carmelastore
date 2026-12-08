@@ -1,1 +1,98 @@
+{
+  "merchant": "Memo",
+  "bio": "تشكيلة مميزة من منتجات العناية بالجسم والترطيب واللوشن بروائح متنوعة.",
+  "badge": "عناية وترطيب",
+  "accentColor": "#d9779b",
+  "logo": "",
+  "products": [
+    {
+      "id": "memo-urichi-body-lotion-226ml-185",
+      "title": "لوشن الجسم U-RICHI BODY LOTION (226 مل)",
+      "desc": "لوشن مرطب ومفتح للجسم U-RICHI BODY LOTION بحجم 226 مل يوفر ترطيباً عميقاً يدوم حتى 48 ساعة ويحمي ويغذي البشرة لجميع أنواع البشرة، متوفر بـ 6 روائح مميزة بسعر 185 جنيه.",
+      "price": 185,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796692768843.webp",
+      "images": [
+        "Memo/compressed_1796692768843.webp",
+        "Memo/compressed_1796692768100.webp",
+        "Memo/compressed_1796692768592.webp",
+        "Memo/compressed_1796692768343.webp",
+        "Memo/compressed_1796692767956.webp",
+        "Memo/compressed_1796692767345.webp",
+        "Memo/compressed_1796692766840.webp",
+        "Memo/compressed_1796692767092.webp"
+      ],
+      "sizeLabel": "اختر الرائحة:",
+      "sizes": [
+        {
+          "label": "White Musk (مسك أبيض)",
+          "price": 185
+        },
+        {
+          "label": "Sugar Candy (شوجر كاندي)",
+          "price": 185
+        },
+        {
+          "label": "Bubble Gum (بابل جم)",
+          "price": 185
+        },
+        {
+          "label": "Gold Kiss (جولد كيس)",
+          "price": 185
+        },
+        {
+          "label": "Butterfly (باترفلاي)",
+          "price": 185
+        },
+        {
+          "label": "Shiny Stars (شايني ستارز)",
+          "price": 185
+        }
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "memo-care-more-body-lotion-85",
+      "title": "لوشن الجسم مرطب ومكثف CARE & MORE",
+      "desc": "لوشن مرطب للجسم CARE & MORE بتركيبة ترطيب مكثف وسريع الامتصاص يمنح البشرة نعومة فائقة، متوفر بعدة روائح (تروبيكال، فراولة، توت مشكل، وجوز الهند) بسعر 85 جنيه.",
+      "price": 85,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796692767608.webp",
+      "images": [
+        "Memo/compressed_1796692767608.webp"
+      ],
+      "sizeLabel": "اختر الرائحة:",
+      "sizes": [
+        {
+          "label": "Tropical (استوائي - أصفر)",
+          "price": 85
+        },
+        {
+          "label": "Strawberry (فراولة - بينك)",
+          "price": 85
+        },
+        {
+          "label": "Mixed Berries (توت مشكل - موف)",
+          "price": 85
+        },
+        {
+          "label": "Coconut (جوز الهند - بيج)",
+          "price": 85
+        }
+      ],
+      "merchantLogo": ""
+    }
+  ],
+  "watermarkLogo": ""
+}
 
