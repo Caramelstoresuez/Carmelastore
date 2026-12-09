@@ -1,6 +1,6 @@
 {
   "merchant": "Memo",
-  "bio": "تشكيلة مميزة من منتجات العناية بالجسم والترطيب واللوشن بروائح متنوعة.",
+  "bio": "تشكيلة مميزة من منتجات العناية بالجسم والشعر والترطيب واللوشن بروائح متنوعة.",
   "badge": "عناية وترطيب",
   "accentColor": "#d9779b",
   "logo": "",
@@ -91,8 +91,289 @@
         }
       ],
       "merchantLogo": ""
+    },
+    {
+      "id": "memo-clary-hair-fall-control-offer-610",
+      "title": "عرض التوفير من كلاري (شامبو + ماسك الشعر بالبروكابيل)",
+      "desc": "ودّعي تساقط وجفاف الشعر مع أقوى عرض متكامل من CLARY! يضم شامبو وماسك الشعر (300 مل لكل عبوة) بتركيبة البروكابيل الفعالة لإعادة بناء الشعر التالف وتقوية البصيلات ومنح شعرك حيوية ولمعاناً لا يقاوم.",
+      "price": 610,
+      "category": "women",
+      "categories": [
+        "women",
+        "perfume"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796851853052.webp",
+      "images": [
+        "Memo/compressed_1796851853052.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "memo-youlicious-anti-hair-loss-set-600",
+      "title": "مجموعة يوليشوس المكثفة لعلاج تساقط الشعر (YOULICIOUS Root Revivel)",
+      "desc": "الحل الجذري لتقوية الشعر الضعيف والمتساقط! مجموعة متكاملة تضم شامبو (400 مل) ولوشن مقوي للبصيلات (125 مل) بتركيبة مغذية تعيد إنبات الشعر وتمنحه كثافة وصحة من الجذور حتى الأطراف.",
+      "price": 600,
+      "category": "women",
+      "categories": [
+        "women",
+        "perfume"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796850998896.webp",
+      "images": [
+        "Memo/compressed_1796850998896.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "memo-penduline-curly-hair-set-530",
+      "title": "مجموعة بندولين للعناية بالشعر الكيرلي (PENDULINE Curly Hair Set)",
+      "desc": "احصلي على أجمل تموجات شعر كيرلي محددة ومرطبة بدون هيشان! مجموعة بندولين الغنية بزبدة الشيا وزيت الأرجان تمنح شعرك ترطيباً فائقاً ونعومة طبيعية مع ثبات مثالي طوال اليوم.",
+      "price": 530,
+      "category": "women",
+      "categories": [
+        "women",
+        "perfume"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796851852851.webp",
+      "images": [
+        "Memo/compressed_1796851852851.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "memo-bbw-winterberry-wonder-mist-450",
+      "title": "معطر الجسم الفاخر Bath & Body Works - Winterberry Wonder (236 مل)",
+      "desc": "تألقي بجاذبية لا تُنسى مع معطر الجسم الأصلي من باث آند بودي وركس! مزيج ساحر ومنعش من التوت الشتوي والفانيليا الدافئة يمنحك ثباتاً عالياً وانتعاشاً يدوم لساعات طويلة.",
+      "price": 450,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796850995309.webp",
+      "images": [
+        "Memo/compressed_1796850995309.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "memo-youlicious-bright-glow-set-350",
+      "title": "مجموعة يوليشوس للتفتيح والنضارة الفورية (YOULICIOUS Bright & Glow)",
+      "desc": "بشرة صافية ومشرقة كالزجاج! عرض خاص يجمع بين غسول البشرة المنقي وماسك النضارة 6×1 لتنظيف المسام بعمق، توحيد لون البشرة، ومنح وجهك إشراقة صحية من أول استخدام.",
+      "price": 350,
+      "category": "women",
+      "categories": [
+        "women",
+        "perfume"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796851852673.webp",
+      "images": [
+        "Memo/compressed_1796851852673.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "memo-tola-shampoo-duo-offer-350",
+      "title": "عرض التوفير عبوتين شامبو تولا ضد القشرة والتساقط (To La Shampoo 2×250ml)",
+      "desc": "عناية مضاعفة وسعر لا يُفوّت! عبوتان من شامبو تولا الغني بالكافيين وزيت الأرجان، خالٍ تماماً من السلفات والبارابين ليحمي شعرك من التساقط ويقضي على القشرة بلطف وأمان.",
+      "price": 350,
+      "category": "women",
+      "categories": [
+        "women",
+        "perfume"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796850997997.webp",
+      "images": [
+        "Memo/compressed_1796850997997.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "memo-bodylicious-fragrance-mist-195",
+      "title": "معطر الجسم الفاخر بوديليشوس (Bodylicious Fine Fragrance Mist)",
+      "desc": "دلّلي حواسك بلمسة من الفخامة والأنوثة الطاغية مع معطرات Bodylicious المركزة! زجاجة أنيقة وروائح ساحرة تأسر القلوب وتمنح جسمك انتعاشاً يدوم طويلاً، اختاري رائحتك المفضلة الآن.",
+      "price": 195,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796850997322.webp",
+      "images": [
+        "Memo/compressed_1796850997322.webp",
+        "Memo/compressed_1796850999563.webp",
+        "Memo/compressed_1796850998653.webp"
+      ],
+      "sizeLabel": "اختر الرائحة:",
+      "sizes": [
+        {
+          "label": "Pink Vanilla Fusion (فانيليا بينك ناعمة)",
+          "price": 195
+        },
+        {
+          "label": "Floral Fantasy (باقة زهور منعشة)",
+          "price": 195
+        },
+        {
+          "label": "Oud Bouquet (عود بوكيه الشرقي الفاخر)",
+          "price": 195
+        }
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "memo-telofill-sugarrush-body-mist-185",
+      "title": "مجموعة معطرات الجسم الفاخرة (Telofill & Sugar Rush Body Mist)",
+      "desc": "اتركي أثراً عطرياً لا يُنسى في كل مكان! تشكيلة مميزة من معطرات الجسم عالية الثبات تجمع بين دفء العنبر والفانيليا وسحر الزهور الجذابة لتمنحك ثقة وانتعاشاً طوال اليوم.",
+      "price": 185,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796850995518.webp",
+      "images": [
+        "Memo/compressed_1796850995518.webp",
+        "Memo/compressed_1796850995961.webp",
+        "Memo/compressed_1796850994558.webp"
+      ],
+      "sizeLabel": "اختر النوع والرائحة:",
+      "sizes": [
+        {
+          "label": "Telofill - Midnight Passion (عنبر وزهور)",
+          "price": 185
+        },
+        {
+          "label": "Telofill - Golden Affair (عنبر وفانيليا)",
+          "price": 185
+        },
+        {
+          "label": "Sugar Rush Mood (انتعاش سكري جذاب)",
+          "price": 185
+        }
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "memo-bobana-black-garlic-offer-150",
+      "title": "عرض بوبانا بالثوم الأسود (كريم تصفيف ليف إن + شامبو هدية)",
+      "desc": "قوة الثوم الأسود لتغذية شعرك من الجذور! عرض اقتصادي رائع من BOBANA يجمع بين كريم التصفيف المغذي وشامبو تقوية الشعر لتقليل التساقط ومنح شعرك لمعاناً وانسيابية رائعة دون أي رائحة نفاذة.",
+      "price": 150,
+      "category": "women",
+      "categories": [
+        "women",
+        "perfume"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796851852401.webp",
+      "images": [
+        "Memo/compressed_1796851852401.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "memo-sweet-fruity-body-mist-110",
+      "title": "تشكيلة بادي سبلاش الروائح السكرية والمنعشة (V.V.LOVE & Fine Mist)",
+      "desc": "انتعاش الفواكه وحلاوة الكراميل والعسل في زجاجة واحدة! مجموعة ساحرة من معطرات الجسم اليومية الخفيفة والمنعشة المثالية بعد الشاور لتمنح بشرتك رائحة شهية وجذابة تدوم معك.",
+      "price": 110,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796850995057.webp",
+      "images": [
+        "Memo/compressed_1796850995057.webp",
+        "Memo/compressed_1796850994829.webp",
+        "Memo/compressed_1796850996173.webp",
+        "Memo/compressed_1796850997095.webp",
+        "Memo/compressed_1796850996409.webp"
+      ],
+      "sizeLabel": "اختر الرائحة المفضلة:",
+      "sizes": [
+        {
+          "label": "V.V.LOVE - Caramel Embrace (كراميل دافئ)",
+          "price": 110
+        },
+        {
+          "label": "V.V.LOVE - Hony Squeeze (عسل ناعم)",
+          "price": 110
+        },
+        {
+          "label": "Sweet Cake Blueberry (كيك التوت الأزرق)",
+          "price": 110
+        },
+        {
+          "label": "Honeysuckle Peach Tea (شاي الخوخ المنعش)",
+          "price": 110
+        },
+        {
+          "label": "Candied Violet Sorbet (سوربيه البنفسج)",
+          "price": 110
+        }
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "memo-so-sexy-body-splash-100",
+      "title": "معطر الجسم الجذاب SO SEXY Body Splash (250 مل)",
+      "desc": "جاذبية وأنوثة طاغية بسعر مفاجأة! بادي سبلاش SO SEXY بتركيبته العطرية الدافئة والمثيرة يغلف بشرتك بانتعاش فوري ورائحة ساحرة تناسب جميع أوقاتك.",
+      "price": 100,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796850996860.webp",
+      "images": [
+        "Memo/compressed_1796850996860.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "memo-avuva-pocket-body-splash-40",
+      "title": "ميني بادي سبلاش أفوفا للشنطة (AVUVA Body Splash)",
+      "desc": "رفيقك المثالي في الشنطة والخروجات! حجم عملي وأنيق من AVUVA بـ 3 روائح فاكهية وزهرية منعشة جداً وبسعر اقتصادي رائع لتجديد انتعاشك في أي وقت وأي مكان.",
+      "price": 40,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Memo",
+      "img": "Memo/compressed_1796850995734.webp",
+      "images": [
+        "Memo/compressed_1796850995734.webp",
+        "Memo/compressed_1796850996628.webp",
+        "Memo/compressed_1796850999105.webp"
+      ],
+      "sizeLabel": "اختر الرائحة:",
+      "sizes": [
+        {
+          "label": "Cherry Blossom (زهر الكرز)",
+          "price": 40
+        },
+        {
+          "label": "Vanilla Coconut (فانيليا وجوز الهند)",
+          "price": 40
+        },
+        {
+          "label": "Mango Peach (مانجو وخوخ)",
+          "price": 40
+        }
+      ],
+      "merchantLogo": ""
     }
   ],
   "watermarkLogo": ""
 }
-
