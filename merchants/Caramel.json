@@ -1,1 +1,720 @@
 
+{
+  "merchant": "Caramel",
+  "bio": "تشكيلة مميزة من منتجات العناية بالبشرة والشعر والمكياج والعطور الفاخرة الأصلية 100%.",
+  "badge": "أوريجينال 100%",
+  "accentColor": "#c59b4b",
+  "logo": "",
+  "products": [
+    {
+      "id": "caramel-la-roche-posay-effaclar-serum-set-1750",
+      "title": "مجموعة إيفاكلار للبشرة الدهنية (La Roche-Posay Effaclar Set - غسول + سيروم)",
+      "desc": "روتين متكامل من لاروش بوزيه لتنقية البشرة الدهنية والمختلطة! يجمع بين غسول إيفاكلار المنقي (400 مل) وسيروم إيفاكلار المركز لتنظيف المسام بعمق، تقشير لطيف وتقليل آثار الحبوب، وتنظيم إفراز الدهون دون جفاف. أوريجينال 100%.",
+      "price": 1750,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035319798.webp",
+      "images": [
+        "CARAMEL/compressed_1797035319798.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-la-roche-posay-effaclar-oily-set-1600",
+      "title": "مجموعة للبشرة الدهنية من لاروش بوزيه (La Roche-Posay Effaclar Oily Skin Set)",
+      "desc": "تنظيف عميق وتحكم مثالي في لمعان البشرة! تضم المجموعة غسول إيفاكلار المنقي (400 مل) مع مرطب Effaclar Mat+ لتقليل الحبوب وتصغير المسام الواسعة وتنظيم إفراز الدهون وحماية حاجز البشرة. أوريجينال 100%.",
+      "price": 1600,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035319798.webp",
+      "images": [
+        "CARAMEL/compressed_1797035319798.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-luxury-perfume-collection-offer-1550",
+      "title": "عرض العطور الفاخرة (Luxury Perfume Collection Offer)",
+      "desc": "أقوى عرض لعشاق الفخامة والثبات! 4 عطور أوريجينال ميرور بالأختام (Jean Paul Gaultier La Belle، KAY ALI، Scandal، Lancome La Vie Est Belle) بروائح فواحة وثبات يدوم طويلاً على الملابس والجسم. احصلي على المجموعة كاملة بـ 1550 جنيه أو اختاري زجاجتك المفضلة بـ 450 جنيه.",
+      "price": 1550,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035322198.webp",
+      "images": [
+        "CARAMEL/compressed_1797035322198.webp"
+      ],
+      "sizeLabel": "اختر العرض أو العطر:",
+      "sizes": [
+        {
+          "label": "عرض المجموعة كاملة (4 عطور)",
+          "price": 1550
+        },
+        {
+          "label": "Jean Paul Gaultier - La Belle (قطعة واحدة)",
+          "price": 450
+        },
+        {
+          "label": "KAY ALI - Deja Vu White Flower (قطعة واحدة)",
+          "price": 450
+        },
+        {
+          "label": "Jean Paul Gaultier - Scandal (قطعة واحدة)",
+          "price": 450
+        },
+        {
+          "label": "Lancome - La Vie Est Belle (قطعة واحدة)",
+          "price": 450
+        }
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-luxury-red-perfumes-set-1550",
+      "title": "عرض مجموعة العطور الفاخرة الحمراء (Luxury Red Perfumes Set)",
+      "desc": "تشكيلة عطور حمراء ساحرة ومغرية تناسب جميع الأذواق والمناسبات! تضم 4 زجاجات فاخرة عالية الثبات (سكنة من لطافة، Si Passione، So Scandal، Good Girl). المجموعة كاملة بـ 1550 جنيه أو الواحدة بـ 450 جنيه.",
+      "price": 1550,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035318053.webp",
+      "images": [
+        "CARAMEL/compressed_1797035318053.webp"
+      ],
+      "sizeLabel": "اختر العرض أو العطر:",
+      "sizes": [
+        {
+          "label": "عرض المجموعة كاملة (4 عطور)",
+          "price": 1550
+        },
+        {
+          "label": "Sakha - سكنة من لطافة (قطعة واحدة)",
+          "price": 450
+        },
+        {
+          "label": "Giorgio Armani - Si Passione (قطعة واحدة)",
+          "price": 450
+        },
+        {
+          "label": "Jean Paul Gaultier - So Scandal (قطعة واحدة)",
+          "price": 450
+        },
+        {
+          "label": "Carolina Herrera - Good Girl (قطعة واحدة)",
+          "price": 450
+        }
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-dr-althea-345-travel-set-1420",
+      "title": "طقم السفر من دكتور ألثيا (Dr. Althea 345 Travel Set)",
+      "desc": "روتين كوري متكامل من 3 خطوات للترطيب والتهدئة وترميم حاجز البشرة بحجم عملي مثالي للسفر والتنقل اليومي! مناسب لجميع أنواع البشرة بما فيها البشرة الحساسة. أوريجينال 100%.",
+      "price": 1420,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035318370.webp",
+      "images": [
+        "CARAMEL/compressed_1797035318370.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-medicube-pdrn-pink-collagen-balm-1380",
+      "title": "ميديكيوب بلسم الكولاجين الوردي (Medicube PDRN Pink Collagen Volume Multi Balm)",
+      "desc": "إشراقة فورية وتوهج طبيعي للبشرة في أي وقت! بلسم الكولاجين الوردي وPDRN من ميديكيوب لشد وتنعيم مظهر البشرة وترطيبها بعمق دون لزوجة، سهل الاستخدام ومناسب لجميع أنواع البشرة. أوريجينال 100%.",
+      "price": 1380,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035319151.webp",
+      "images": [
+        "CARAMEL/compressed_1797035319151.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-anua-pdrn-hyaluron-capsule-set-1220",
+      "title": "طقم أنوا بالكبسولات (Anua PDRN + Hyaluron Capsule Set)",
+      "desc": "كبسولات مرطبة غنية بحمض الهيالورونيك وPDRN لتعزيز إشراقة البشرة ومرونتها بعمق! تركيبة كورية خفيفة وسريعة الامتصاص مثالية لترطيب البشرة الجافة والمجهدة. أوريجينال 100%.",
+      "price": 1220,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035317884.webp",
+      "images": [
+        "CARAMEL/compressed_1797035317884.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-luxury-mini-perfume-set-1200",
+      "title": "مجموعة عطور ميني فاخرة (Luxury Mini Perfume Set - 6 قطع)",
+      "desc": "بوكس فاخر يضم 6 روائح عطرية متنوعة تناسب كل الأوقات والمناسبات! حجم عملي مثالي للشنطة والسفر والإهداء مع ثبات رائع ولمسة فخامة أنيقة.",
+      "price": 1200,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035321391.webp",
+      "images": [
+        "CARAMEL/compressed_1797035321391.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-numbuzin-9-glow-boosting-toner-1080",
+      "title": "تونر نمبوزين 9 المعزز للإشراقة (numbuzin 9+ NAD+ PDRN Glow Boosting Toner)",
+      "desc": "يعزز إشراقة ونضارة البشرة بتركيبته الغنية بـ NAD+ وPDRN و50 نوعاً من الببتيد! يرطب البشرة بعمق ويحسن مرونتها بقوام خفيف وسريع الامتصاص للاستخدام اليومي. أوريجينال 100%.",
+      "price": 1080,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035318696.webp",
+      "images": [
+        "CARAMEL/compressed_1797035318696.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-anua-pdrn-100-hyaluronic-cream-set-1080",
+      "title": "طقم كريم أنوا بي دي آر إن 100+ (Anua PDRN 100 Hyaluronic Acid Cream Set)",
+      "desc": "ترطيب مكثف وطويل الأمد للبشرة بفضل تركيبة PDRN وحمض الهيالورونيك! يعزز مرونة البشرة ونضارتها اليومية ويهدئها ويمنحها ملمساً ناعماً كالحرير. أوريجينال 100%.",
+      "price": 1080,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035316928.webp",
+      "images": [
+        "CARAMEL/compressed_1797035316928.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-medicube-capsule-cream-1050",
+      "title": "كريم كبسولات ميديكيوب (Medicube Capsule Cream)",
+      "desc": "تركيبة الكبسولات الكورية المركزة لنتائج سريعة وإشراقة فورية! متوفر بـ 4 أنواع لتوحيد لون البشرة وتقليل التصبغات والترطيب العميق وشد المسام. أوريجينال 100%.",
+      "price": 1050,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035319627.webp",
+      "images": [
+        "CARAMEL/compressed_1797035319627.webp"
+      ],
+      "sizeLabel": "اختر النوع:",
+      "sizes": [
+        {
+          "label": "Vitamin C (فيتامين سي - للتفتيح والنضارة)",
+          "price": 1050
+        },
+        {
+          "label": "Pink Collagen (كولاجين وردي - للشد والمرونة)",
+          "price": 1050
+        },
+        {
+          "label": "Niacinamide 5% (نياسيناميد - لتقليل التصبغات)",
+          "price": 1050
+        },
+        {
+          "label": "Hyaluronic Acid (هيالورونيك - للترطيب العميق)",
+          "price": 1050
+        }
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-arencia-vitamin-c-booster-shot-970",
+      "title": "أرينسيا فيتامين سي بوستر شوت (Arencia Vitamin C Booster Shot)",
+      "desc": "دفعة مركزة من الإشراقة والنضارة! يعزز توحيد لون البشرة ويرطبها بعمق ويدعم حاجز البشرة بفضل فيتامين C والنياسيناميد ليمنحك مظهراً مشرقاً وصحياً. أوريجينال 100%.",
+      "price": 970,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035317253.webp",
+      "images": [
+        "CARAMEL/compressed_1797035317253.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-anua-heartleaf-sun-cream-spf50-920",
+      "title": "واقي شمس أنوا الكوري (Anua Heartleaf Silky Moisture Sun Cream SPF 50+)",
+      "desc": "حماية واسعة النطاق من أشعة الشمس SPF 50+ بخلاصة الهارت ليف لتهدئة وترطيب البشرة الحساسة! تركيبة حريرية خفيفة غير لزجة لا تترك أثراً أبيض وتثبت المكياج. أوريجينال 100%.",
+      "price": 920,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035318848.webp",
+      "images": [
+        "CARAMEL/compressed_1797035318848.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-medicube-pink-vita-pdrn-mask-920",
+      "title": "ماسك التغذية والتوهج ميدي كيوب (medicube Pink Vita PDRN)",
+      "desc": "بشرة زجاجية مشرقة ومرنة! غني بـ PDRN والكولاجين وفيتامين B12 لترطيب عميق وتعزيز نضارة البشرة بتركيبة خفيفة مناسبة للاستخدام اليومي. أوريجينال 100%.",
+      "price": 920,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035320598.webp",
+      "images": [
+        "CARAMEL/compressed_1797035320598.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-acm-novophane-reactional-lotion-900",
+      "title": "نوفوفان لعلاج تساقط الشعر (ACM Novophane Reactional Lotion - 100ml)",
+      "desc": "الحل الفرنسي الفعال لإيقاف تساقط الشعر وتحفيز نموه من جديد! يزيد كثافة الشعر ويقوي البصيلات بتركيبة خفيفة سريعة الامتصاص بدون أثر دهني، مناسب للرجال والنساء. أوريجينال 100%.",
+      "price": 900,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035320275.webp",
+      "images": [
+        "CARAMEL/compressed_1797035320275.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-numbuzin-9-eye-patch-870",
+      "title": "لصقات العين نمبوزين 9+ (numbuzin 9+ NMN Collagen + 50 Peptides Patch)",
+      "desc": "ترطيب عميق وشد فوري لمنطقة حول العين! غنية بالكولاجين و50 نوعاً من الببتيد وNMN لتقليل الإرهاق ومنح العين إشراقة ونعومة واضحة، مثالية للعناية الليلية. أوريجينال 100%.",
+      "price": 870,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035316721.webp",
+      "images": [
+        "CARAMEL/compressed_1797035316721.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-numbuzin-9-retinol-eye-cream-870",
+      "title": "كريم العين نمبوزين 9+ (numbuzin 9+ NAD+ Retinol Eye Cream)",
+      "desc": "يشد وينعم منطقة حول العين ويقلل مظهر الخطوط الدقيقة وعلامات الإرهاق! غني بـ NAD+ والريتينول و50 ببتيد مع أداة تطبيق دقيقة وسهلة الاستخدام. أوريجينال 100%.",
+      "price": 870,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035319304.webp",
+      "images": [
+        "CARAMEL/compressed_1797035319304.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-mary-may-glutathione-eye-cream-set-870",
+      "title": "كريم العين ماري آند ماي (Mary & May Glutathione Eye Cream Set)",
+      "desc": "يفتح منطقة حول العين ويقلل مظهر الهالات السوداء بفضل الجلوتاثيون وحمض الترانيكساميك! يرطب بعمق وينعم الخطوط الدقيقة بتركيبة لطيفة وسريعة الامتصاص. أوريجينال 100%.",
+      "price": 870,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035317565.webp",
+      "images": [
+        "CARAMEL/compressed_1797035317565.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-the-ordinary-aha-bha-peeling-solution-850",
+      "title": "ذا أورديناري - محلول التقشير الكيميائي (The Ordinary AHA 30% + BHA 2% Peeling Solution)",
+      "desc": "يقشر خلايا الجلد الميت بفعالية لنعومة فائقة، ينظف المسام ويقلل الرؤوس السوداء ويوحد لون البشرة ويمنحها إشراقة وتوهجاً طبيعياً (يُستخدم 10 دقائق مساءً 2-3 مرات أسبوعياً). أوريجينال 100%.",
+      "price": 850,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035318995.webp",
+      "images": [
+        "CARAMEL/compressed_1797035318995.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-vaseline-cocoa-bare-vanilla-set-620",
+      "title": "مجموعة العناية والترطيب بالفانيليا والكاكاو (Vaseline Cocoa Radiant & Bare Vanilla Set)",
+      "desc": "ترطيب عميق ونعومة فائقة بزبدة الكاكاو مع رائحة فانيليا دافئة وجذابة تدوم طويلاً! تضم لوشن وزيت الجسم Vaseline Cocoa Radiant مع معطر الجسم Victoria's Secret Bare Vanilla لإشراقة صحية ولمعان ناعم للبشرة.",
+      "price": 620,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035322361.webp",
+      "images": [
+        "CARAMEL/compressed_1797035322361.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-dove-exfoliating-body-polish-570",
+      "title": "مقشر وملمع الجسم من دوف (Dove Exfoliating Body Polish)",
+      "desc": "غني بربع كريم مرطب لنعومة فائقة! يقشر الجلد الميت بلطف وبدون جفاف بروائح فواحة وثابتة تدوم طويلاً، ويترك الجسم ناعماً ولامعاً كالحرير. أوريجينال 100%.",
+      "price": 570,
+      "category": "women",
+      "categories": [
+        "women",
+        "perfume"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035319468.webp",
+      "images": [
+        "CARAMEL/compressed_1797035319468.webp"
+      ],
+      "sizeLabel": "اختر الرائحة:",
+      "sizes": [
+        {
+          "label": "Pomegranate & Shea Butter (رمان وزبدة الشيا)",
+          "price": 570
+        },
+        {
+          "label": "Macadamia & Rice Milk (مكاديميا وحليب الأرز)",
+          "price": 570
+        },
+        {
+          "label": "Crushed Almond & Mango (لوز ومانجو)",
+          "price": 570
+        }
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-mauve-nude-lip-cheek-trio-550",
+      "title": "مجموعة المكياج النود الفاخرة (Mauve Nude Lip & Cheek Trio)",
+      "desc": "إطلالة نود وردي ناعمة تناسب كل البشرات! مجموعة متكاملة تضم بلاشر سائل رير بيوتي، بلسم الشفاه بالببتيد من رود، وملمع شفاه نود لترطيب الشفاه ولمسة توريد طبيعية للخدود تدوم طوال اليوم.",
+      "price": 550,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035318546.webp",
+      "images": [
+        "CARAMEL/compressed_1797035318546.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-kiko-milano-caramel-lip-trio-430",
+      "title": "مجموعة شفاه كيكو ميلانو كراميل (KIKO MILANO Caramel Lip Trio)",
+      "desc": "تحديد دقيق ولمسة كراميل دافئة ساحرة! طقم شفاه متكامل من KIKO MILANO يضم أحمر شفاه، ملمع شفاه، وقلم تحديد بقوام ناعم ومريح وثبات يدوم لإطلالة أنثوية راقية لكل الأوقات.",
+      "price": 430,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035319951.webp",
+      "images": [
+        "CARAMEL/compressed_1797035319951.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-everyday-lip-combo-380",
+      "title": "مجموعة مكياج الشفاة اليومية (Everyday Lip Combo)",
+      "desc": "تحديد مثالي للشفاه بلون موف بني ناعم ولمعة جذابة! تضم محدد شفاه Maybelline Lifter Liner وملمع Lifter Gloss مع أحمر شفاه Super Stay Vinyl Ink لترطيب مريح وثبات طويل طوال اليوم.",
+      "price": 380,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035317401.webp",
+      "images": [
+        "CARAMEL/compressed_1797035317401.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-so-sexy-body-care-mist-set-375",
+      "title": "مجموعة العناية والتعطير سو سيكسي (So Sexy Body Care & Mist Set)",
+      "desc": "تنظيف وانتعاش يدوم طويلاً وترطيب ونعومة فائقة للجسم والقدمين! مجموعة متكاملة تضم شاور جل 1000 مل، لوشن مرطب، بادي سبلاش، وجل كعب القدمين برائحة عطرية أنثوية جذابة.",
+      "price": 375,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035320428.webp",
+      "images": [
+        "CARAMEL/compressed_1797035320428.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-strawberry-cheesecake-body-set-375",
+      "title": "مجموعة العناية والتعطير بتشيز كيك الفراولة (Strawberry Cheesecake Body Care & Mist Set)",
+      "desc": "تنظيف وترطيب ناعم برائحة تشيز كيك الفراولة الشهية! عناية متكاملة للجسم والمنطقة الحساسة تضم شاور جل 1000 مل، لوشن، بادي سبلاش، وكريم ترطيب لانتعاش حلو وثبات لطيف يدوم طويلاً.",
+      "price": 375,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035321547.webp",
+      "images": [
+        "CARAMEL/compressed_1797035321547.webp",
+        "CARAMEL/compressed_1797035320113.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-kiko-milano-lip-trio-set-370",
+      "title": "مجموعة شفاه كيكو ميلانو (KIKO MILANO Lip Trio Set)",
+      "desc": "تحديد مثالي ولمعة جذابة للشفاه بدرجات وردية أنثوية تناسب كل الأوقات! طقم ثلاثي متكامل من KIKO MILANO بترطيب ناعم وقوام مريح يدوم.",
+      "price": 370,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035322511.webp",
+      "images": [
+        "CARAMEL/compressed_1797035322511.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-elf-lip-liner-squeeze-balm-310",
+      "title": "مجموعة محدد شفاه وبلسم إيلف (e.l.f. Lip Liner & Squeeze Me Lip Balm)",
+      "desc": "تحديد دقيق للشفاه وترطيب ولمعان ناعم في طقم واحد! درجات جذابة ومناسبة للإطلالات اليومية بقوام مريح سهل الدمج والثبات.",
+      "price": 310,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035321878.webp",
+      "images": [
+        "CARAMEL/compressed_1797035321878.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-maybelline-beauty-trio-270",
+      "title": "مجموعة مكياج متكاملة (Maybelline Beauty Trio)",
+      "desc": "إطلالة متكاملة في 3 منتجات أساسية من ميبيلين! تضم كونسيلر Instant Anti-Age Eraser لتغطية وإشراقة طبيعية، ملمع Lifter Gloss لترطيب الشفاه، وماسكارا Sky High لإطالة وكثافة واضحة للرموش.",
+      "price": 270,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035318213.webp",
+      "images": [
+        "CARAMEL/compressed_1797035318213.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-strawberry-body-care-mist-set-265",
+      "title": "مجموعة العناية والتعطير بالفراولة (Strawberry Body Care & Mist Set)",
+      "desc": "ترطيب ناعم ورائحة فراولة منعشة تأسر الحواس! عناية متكاملة للجسم والقدمين تضم لوشن Strawberry Pound Cake، معطر الجسم Strawberry Mist 250 مل، وجل كعب القدمين لثبات لطيف ولمسة أنثوية جذابة.",
+      "price": 265,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035321082.webp",
+      "images": [
+        "CARAMEL/compressed_1797035321082.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-yara-fragrance-body-care-set-265",
+      "title": "مجموعة يارا للعناية والتعطير (Yara Fragrance & Body Care Set)",
+      "desc": "مجموعة متكاملة للتعطير والنعومة برائحة يارا الأنثوية الساحرة! تضم معطر الجسم الفواح 250 مل، لوشن مرطب ومغذي لنعومة فائقة، وجل متعدد الاستخدامات لترطيب غني.",
+      "price": 265,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035320760.webp",
+      "images": [
+        "CARAMEL/compressed_1797035320760.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-cream-stick-blush-250",
+      "title": "بلاشر ستيك كريمي (Cream Stick Blush)",
+      "desc": "ألوان وردية ناعمة ودمج سهل بلمسة واحدة! بلاشر ستيك بملمس كريمي غني وترطيب للخدود يمنحك ثباتاً يومياً ولمسة طبيعية مشرقة.",
+      "price": 250,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035321723.webp",
+      "images": [
+        "CARAMEL/compressed_1797035321723.webp"
+      ],
+      "sizeLabel": "اختر الدرجة:",
+      "sizes": [
+        {
+          "label": "وردي دافئ (Rose Pink)",
+          "price": 250
+        },
+        {
+          "label": "وردي فاتح ناعم (Soft Baby Pink)",
+          "price": 250
+        }
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-sheglam-peel-talk-lip-tint-samesies-250",
+      "title": "تينت شفايف شيجلام بيل توك - Samesies (SHEGLAM Peel Talk Lip Tint • Samesies)",
+      "desc": "لون وردي جذاب وثبات يدوم لساعات! تينت شفايف SHEGLAM بتركيبة خفيفة سهلة التطبيق تمنح شفتيك ترطيباً ولمعاناً ناعماً وطبيعياً.",
+      "price": 250,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035317721.webp",
+      "images": [
+        "CARAMEL/compressed_1797035317721.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-rare-beauty-tinted-lip-oil-245",
+      "title": "زيت شفايف رير بيوتي (Rare Beauty Tinted Lip Oil)",
+      "desc": "ترطيب عميق بتركيبة خفيفة غير لاصقة ولمعان طبيعي وتلوين ناعم يدوم! غني بالمغذيات للعناية بالشفاه ومتوفر بدرجات جذابة تناسب الجميع.",
+      "price": 245,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035320917.webp",
+      "images": [
+        "CARAMEL/compressed_1797035320917.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-maybelline-super-stay-vinyl-ink-245",
+      "title": "أحمر شفاه ميبيلين فينيل إنك (Maybelline Super Stay Vinyl Ink)",
+      "desc": "لمعان فينيل جذاب وثبات يدوم دون تلطخ! ألوان غنية ودرجات متنوعة للشفاه بقوام مريح وسهل التطبيق لإطلالة جريئة ومشرقة.",
+      "price": 245,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035322041.webp",
+      "images": [
+        "CARAMEL/compressed_1797035322041.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-oil-applicator-hair-comb-240",
+      "title": "مشط توزيع زيت الشعر (Oil Applicator Hair Comb)",
+      "desc": "توزيع متساوٍ للزيوت والسيروم على الجذور وفروة الرأس بدون هدر! أسنان ناعمة لطيفة لتقليل التقصف والتشابك وخزان شفاف سهل التعبئة والتنظيف، مثالي لروتين العناية اليومية بالشعر.",
+      "price": 240,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035317101.webp",
+      "images": [
+        "CARAMEL/compressed_1797035317101.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-sheglam-feather-liquid-eyebrow-pen-190",
+      "title": "قلم حواجب شيجلام سنون (SHEGLAM Feather Liquid Eyebrow Pen)",
+      "desc": "تحديد دقيق وشعيرات طبيعية بانسيابية مثالية! ثبات يدوم طويلاً ومقاوم للتلطخ بلون توب أنثوي (Taupe) يناسب الإطلالة اليومية.",
+      "price": 190,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035321247.webp",
+      "images": [
+        "CARAMEL/compressed_1797035321247.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-sheglam-shimmer-lip-gloss-60",
+      "title": "ملمع شفايف شيجلام اللامع (SHEGLAM Shimmer Lip Gloss)",
+      "desc": "لمعة جذابة وترطيب ناعم للشفاه بسعر مفاجأة! قوام خفيف غير لزج وثبات رائع بألوان وردية دافئة تناسب كل الإطلالات.",
+      "price": 60,
+      "category": "women",
+      "categories": [
+        "women"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797035322666.webp",
+      "images": [
+        "CARAMEL/compressed_1797035322666.webp"
+      ],
+      "merchantLogo": ""
+    }
+  ],
+  "watermarkLogo": ""
+}
