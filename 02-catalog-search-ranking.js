@@ -130,7 +130,7 @@ const FALLBACK_MERCHANT_FILES = [
     "merchants/shireen-ghareeb.json",
     "merchants/umm-ammar.json",
     "merchants/Memo.json",
-   "merchants/Caramel.json", 
+    "merchants/Caramel.json",
     "merchants/umm-waleed.json",
     "products.json",
     "data/products.json"
