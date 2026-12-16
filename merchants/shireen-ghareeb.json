@@ -2575,6 +2575,317 @@
         "Shren/compressed_1796658181769.webp"
       ],
       "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-girl-of-now-shine-perfume-130",
+      "title": "برفان جيرل أوف ناو شاين Girl of Now Shine حريمي",
+      "desc": "عطر نسائي فاخر جيرل أوف ناو شاين Girl of Now Shine برائحة جذابة ومميزة، متوفر بحجم 30 مل بسعر 130 جنيه وحجم 100 مل بسعر 210 جنيه.",
+      "price": 130,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420811021.webp",
+      "images": [
+        "Shren/compressed_1797420811021.webp"
+      ],
+      "sizeLabel": "اختر الحجم:",
+      "sizes": [
+        {
+          "label": "30 مل (130 جنيه)",
+          "price": 130
+        },
+        {
+          "label": "100 مل (210 جنيه)",
+          "price": 210
+        }
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-212-vip-rose-perfume-30ml-130",
+      "title": "برفان 212 VIP روز حريمي 30 مل",
+      "desc": "عطر نسائي أنيق 212 VIP Rosé حجم 30 مل بثبات وفوحان يدوم طويلاً بسعر 130 جنيه.",
+      "price": 130,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420810053.webp",
+      "images": [
+        "Shren/compressed_1797420810053.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-spray-hair-brush-2in1-185",
+      "title": "فرشاة شعر 2×1 ببخاخة للماء أو الزيت",
+      "desc": "فرشاة شعر 2×1 مزودة بخزان وبخاخة للماء أو الزيت أثناء التسريح لتسهيل التصفيف وتغذية الشعر بألوان مميزة بسعر 185 جنيه.",
+      "price": 185,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women",
+        "trends"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420810525.webp",
+      "images": [
+        "Shren/compressed_1797420810525.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-si-armani-perfume-30ml-130",
+      "title": "برفان سي أرماني Sì Armani حريمي 30 مل",
+      "desc": "عطر نسائي سي أرماني Sì Giorgio Armani حجم 30 مل برائحة جذابة وثابتة بسعر 130 جنيه.",
+      "price": 130,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420809576.webp",
+      "images": [
+        "Shren/compressed_1797420809576.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-jbl-bluetooth-speaker-900",
+      "title": "سماعة بلوتوث JBL محمولة بصوت قوي",
+      "desc": "سماعة لاسلكية JBL بأداء صوتي مرتفع وواضح وتصميم عملي سهل الحمل بسعر 900 جنيه.",
+      "price": 900,
+      "category": "trends",
+      "categories": [
+        "trends",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420808577.webp",
+      "images": [
+        "Shren/compressed_1797420808577.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-dog-bluetooth-speaker-decor-850",
+      "title": "سماعة بلوتوث ديكور على شكل كلب بنظارة",
+      "desc": "سماعة لاسلكية مبتكرة بتصميم كلب بنظارة شمسية تجمع بين تجربة استماع عملية وممتعة وقطعة ديكور مميزة للمنزل والمكتب بسعر 850 جنيه.",
+      "price": 850,
+      "category": "trends",
+      "categories": [
+        "trends",
+        "home",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420809101.webp",
+      "images": [
+        "Shren/compressed_1797420809101.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-iphone-lightning-cable-2-4a-100",
+      "title": "كابل شحن آيفون 2.4A سريع One Depot S01L",
+      "desc": "كابل شحن ونقل بيانات للآيفون (Lightning) بقدرة 2.4A مع حماية شحن متكاملة وخامة متينة للاستخدام اليومي بسعر 100 جنيه.",
+      "price": 100,
+      "category": "trends",
+      "categories": [
+        "trends"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420807596.webp",
+      "images": [
+        "Shren/compressed_1797420807596.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-black-opium-perfume-30ml-130",
+      "title": "برفان بلاك أوبيوم Black Opium حريمي 30 مل",
+      "desc": "عطر نسائي بلاك أوبيوم Black Opium حجم 30 مل بلمسة دافئة ومميزة من القهوة والفانيليا بسعر 130 جنيه.",
+      "price": 130,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420807092.webp",
+      "images": [
+        "Shren/compressed_1797420807092.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-magsafe-protective-cases-190",
+      "title": "جرابات حماية مغناطيسية MagSafe ألوان متعددة",
+      "desc": "جرابات حماية مغناطيسية بتثبيت مريح وثابت وتصميم عصري بألوان متعددة (كحلي، برتقالي، زيتي) بسعر 190 جنيه. يرجى تحديد اللون والموديل المطلوب عند الطلب.",
+      "price": 190,
+      "category": "trends",
+      "categories": [
+        "trends"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420808084.webp",
+      "images": [
+        "Shren/compressed_1797420808084.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-micro-data-cable-2-4a-s02v-60",
+      "title": "كابل شحن وبيانات 2.4A ميكرو One Depot S02V",
+      "desc": "كابل شحن ونقل بيانات Micro USB بقدرة 2.4A مع حماية شحن وخامة متينة للاستخدام اليومي السريع بسعر 60 جنيه.",
+      "price": 60,
+      "category": "trends",
+      "categories": [
+        "trends"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420806607.webp",
+      "images": [
+        "Shren/compressed_1797420806607.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-strawberry-care-products-125",
+      "title": "باكدج عناية بالفراولة (شاور جل MIKJ / غسول كيول)",
+      "desc": "منتجات العناية والانتعاش بخلاصة الفراولة: شاور جل الاستحمام MIKJ 300 مل أو غسول كيول COOL Intimate Wash 300 مل، أي منتج منهم بسعر 125 جنيه.",
+      "price": 125,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420805595.webp",
+      "images": [
+        "Shren/compressed_1797420805595.webp"
+      ],
+      "sizeLabel": "اختر المنتج:",
+      "sizes": [
+        {
+          "label": "شاور جل بالفراولة MIKJ (125 جنيه)",
+          "price": 125
+        },
+        {
+          "label": "غسول كيول بالفراولة COOL (125 جنيه)",
+          "price": 125
+        }
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-narciso-poudree-perfume-30ml-130",
+      "title": "برفان نارسيسو بودري Narciso Poudrée حريمي 30 مل",
+      "desc": "عطر نسائي نارسيسو بودري Narciso Rodriguez Poudrée حجم 30 مل برائحة ناعمة وأنيقة للاستخدام اليومي بسعر 130 جنيه.",
+      "price": 130,
+      "category": "perfume",
+      "categories": [
+        "perfume",
+        "women",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420806111.webp",
+      "images": [
+        "Shren/compressed_1797420806111.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-fast-charge-cable-6a-s01v-50",
+      "title": "كابل شحن سريع 6A تايب سي S01V",
+      "desc": "كابل شحن سريع ونقل بيانات بقدرة شحن عالية 6A وتوصيل عملي وموثوق بسعر 50 جنيه.",
+      "price": 50,
+      "category": "trends",
+      "categories": [
+        "trends"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420805137.webp",
+      "images": [
+        "Shren/compressed_1797420805137.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-wireless-karaoke-mic-speaker-ws858-270",
+      "title": "ميكروفون وسبيكر لاسلكي كاريوكي WS-858",
+      "desc": "ميكروفون ومكبر صوت لاسلكي محمول WS-858 بصوت نقي وتحكم كامل بالصوت مثالي للحفلات والغناء اليومي بسعر 270 جنيه.",
+      "price": 270,
+      "category": "trends",
+      "categories": [
+        "trends",
+        "gifts"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420804122.webp",
+      "images": [
+        "Shren/compressed_1797420804122.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-dadu-crystals-18w-data-cable-190",
+      "title": "كابل شحن وبيانات سريع DADU Crystals 18W بطول متر",
+      "desc": "كابل شحن سريع ومزامنة مستقرة DADU Crystals بقدرة 18W (USB to Micro) بتصميم مضفر متين بطول 1 متر بسعر 190 جنيه.",
+      "price": 190,
+      "category": "trends",
+      "categories": [
+        "trends"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420804620.webp",
+      "images": [
+        "Shren/compressed_1797420804620.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-black-bear-micro-cable-2-4a-100",
+      "title": "كابل شحن وبيانات 2.4A ميكرو Black Bear BB-10",
+      "desc": "كابل شحن سريع وأمان ذكي Black Bear BB-10 (USB-A to Micro) بقدرة 2.4A وخامة بيضاء متينة بطول 1 متر بسعر 100 جنيه.",
+      "price": 100,
+      "category": "trends",
+      "categories": [
+        "trends"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420803634.webp",
+      "images": [
+        "Shren/compressed_1797420803634.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
+    },
+    {
+      "id": "shireen-dadu-gan-45w-pd-charger-730",
+      "title": "شاحن سريع DADU GaN 45W PD مع كابل USB-C إلى Lightning",
+      "desc": "شاحن سريع DADU GaN 45W PD بتقنية GaN لشحن فائق وأمان متعدد مرفق معه كابل USB-C إلى Lightning بسعر 730 جنيه.",
+      "price": 730,
+      "category": "trends",
+      "categories": [
+        "trends"
+      ],
+      "merchant": "شيرين غريب",
+      "img": "Shren/compressed_1797420803119.webp",
+      "images": [
+        "Shren/compressed_1797420803119.webp"
+      ],
+      "merchantLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
     }
   ],
   "watermarkLogo": "Shren/file_0000000094c48243bb2c4e765230365b.png"
