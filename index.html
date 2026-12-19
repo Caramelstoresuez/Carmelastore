@@ -98,7 +98,7 @@
     display: block;
 }
 </style>
-<link rel="stylesheet" href="./style.css?v=v20261212-01">
+<link rel="stylesheet" href="./style.css?v=v20261219-xmas">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -149,7 +149,7 @@
   window.__caramelInitOneSignalOnce();
 </script>
 </head>
-<body>
+<body class="christmas-theme">
 
 <a href="#productsGrid" class="skip-to-content">تخطي إلى المنتجات</a>
 
@@ -173,6 +173,21 @@
 
 <!-- Header -->
 <header class="top-app-bar">
+    <!-- حبل نور الكريسماس -->
+    <div class="xmas-lights" aria-hidden="true">
+        <span class="xmas-bulb red"></span>
+        <span class="xmas-bulb gold"></span>
+        <span class="xmas-bulb green"></span>
+        <span class="xmas-bulb red"></span>
+        <span class="xmas-bulb gold"></span>
+        <span class="xmas-bulb green"></span>
+        <span class="xmas-bulb red"></span>
+        <span class="xmas-bulb gold"></span>
+        <span class="xmas-bulb green"></span>
+        <span class="xmas-bulb red"></span>
+        <span class="xmas-bulb gold"></span>
+        <span class="xmas-bulb green"></span>
+    </div>
     <div class="top-brand-row">
         <div class="header-left-slot">
             <button type="button" class="icon-circle-btn" id="headerSearchToggleBtn" onclick="toggleHeaderSearchBar()" aria-label="بحث في المتجر" aria-expanded="false" aria-controls="collapsibleSearchWrap">
@@ -185,10 +200,19 @@
         </div>
 
         <button type="button" class="logo-pill" onclick="resetHomeFresh()" aria-label="متجر كارامل - الرئيسية">
-            <img src="./compressed_1795766509611.jpeg?v=v20261212-01" data-brand-logo="1" alt="لوجو متجر كارامل" class="header-brand-img caramel-logo-mark" width="36" height="36" decoding="async">
+            <div class="xmas-logo-wrap">
+                <!-- طاقية سانتا SVG خفيفة -->
+                <svg class="xmas-santa-hat" viewBox="0 0 64 64" aria-hidden="true">
+                    <path d="M12 42 C14 18, 38 6, 54 20 C44 18, 34 26, 36 42 Z" fill="#dc2626"/>
+                    <rect x="8" y="38" width="32" height="10" rx="5" fill="#f8fafc"/>
+                    <circle cx="54" cy="22" r="6" fill="#f8fafc"/>
+                </svg>
+                <img src="./compressed_1795766509611.jpeg?v=v20261212-01" data-brand-logo="1" alt="لوجو متجر كارامل" class="header-brand-img caramel-logo-mark" width="36" height="36" decoding="async">
+            </div>
             <div class="logo-text-group">
                 <div class="logo">CARAMEL STORE</div>
                 <div class="logo-sub">كل قطعة وليها دور</div>
+                <div class="xmas-header-badge">🎄 عروض الكريسماس ✨</div>
             </div>
         </button>
 
@@ -765,5 +789,26 @@ async function loadStoreConfigFromJson(forceRefresh = false) {
   window.RATINGS_API_URL = "https://script.google.com/macros/s/AKfycbzVdIl_RyoVGs_SdbXREGrx3mqY4GJdp1IjSHj6OkGrWSH8GQOv2kr07vvtaw7-d55m/exec";
 </script>
 <script src="./06-real-ratings.js?v=v20261212-01" defer></script>
+
+<!-- تساقط التلج الخفيف (يعمل فقط عند وجود كلاس christmas-theme) -->
+<div class="xmas-snow-container" aria-hidden="true" id="xmasSnowLayer"></div>
+<script>
+(function() {
+    if (!document.body.classList.contains('christmas-theme')) return;
+    var layer = document.getElementById('xmasSnowLayer');
+    if (!layer) return;
+    for (var i = 0; i < 18; i++) {
+        var flake = document.createElement('span');
+        flake.className = 'xmas-snowflake';
+        flake.textContent = (i % 3 === 0) ? '❄' : '•';
+        flake.style.left = (Math.random() * 100) + 'vw';
+        flake.style.fontSize = (8 + Math.random() * 10) + 'px';
+        flake.style.animationDuration = (7 + Math.random() * 9) + 's';
+        flake.style.animationDelay = (Math.random() * 6) + 's';
+        flake.style.opacity = (0.35 + Math.random() * 0.5).toFixed(2);
+        layer.appendChild(flake);
+    }
+})();
+</script>
 </body>
 </html>
