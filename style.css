@@ -418,7 +418,6 @@ body.modal-open {
     pointer-events: none !important;
 }
 
-
 /* Collapsible Search */
 .collapsible-search-wrap {
     max-height: 0;
@@ -3413,12 +3412,10 @@ button:active:not(:disabled),
     transform: scale(0.96);
 }
 
-
 /* ============================================================================
    CARAMEL STORE - CHRISTMAS THEME (Toggle via body.christmas-theme)
    ============================================================================ */
 
-/* إخفاء عناصر الكريسماس تماماً لو الكلاس متشال */
 .xmas-lights,
 .xmas-santa-hat,
 .xmas-header-badge,
@@ -3473,7 +3470,6 @@ body.christmas-theme .xmas-bulb.green {
     to { opacity: 1; transform: scale(1.08); }
 }
 
-/* طاقية سانتا فوق اللوجو */
 body.christmas-theme .xmas-logo-wrap {
     position: relative;
     display: inline-flex;
@@ -3483,17 +3479,16 @@ body.christmas-theme .xmas-logo-wrap {
 body.christmas-theme .xmas-santa-hat {
     display: block;
     position: absolute;
-    top: -12px;
-    right: -7px;
-    width: 26px;
-    height: 26px;
+    top: -14px;
+    right: -8px;
+    width: 28px;
+    height: 28px;
     transform: rotate(18deg);
     pointer-events: none;
     z-index: 5;
     filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
 }
 
-/* شريط عروض الكريسماس تحت اسم المتجر */
 body.christmas-theme .xmas-header-badge {
     display: inline-block;
     margin-top: 2px;
@@ -3505,46 +3500,134 @@ body.christmas-theme .xmas-header-badge {
     font-size: 0.6rem;
     font-weight: 800;
     letter-spacing: 0.2px;
+    box-shadow: 0 4px 14px rgba(185, 28, 28, 0.45);
 }
 
-/* لمسة تلج خفيفة فوق زرار الكل والـ Spotlight */
+body.christmas-theme .top-app-bar {
+    background:
+        radial-gradient(circle at 18% 35%, rgba(251, 191, 36, 0.22), transparent 36%),
+        radial-gradient(circle at 82% 28%, rgba(239, 68, 68, 0.22), transparent 38%),
+        rgba(18, 15, 13, 0.92);
+    border-bottom-color: rgba(251, 191, 36, 0.32);
+}
+
 body.christmas-theme .quick-tab-item.active,
 body.christmas-theme .price-chip-btn.active {
     position: relative;
     box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.88), 0 6px 16px -6px rgba(184, 129, 74, 0.55);
 }
 
-/* تزيين بوكسات ترندات وأسعار اقتصادية وشريط عرض الكريسماس */
 body.christmas-theme .spotlight-box {
     position: relative;
     overflow: hidden;
     border-color: rgba(220, 38, 38, 0.45);
     box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.72), 0 12px 26px -14px rgba(0, 0, 0, 0.6);
 }
+body.christmas-theme .spotlight-box::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 10px;
+    right: 10px;
+    height: 8px;
+    border-radius: 0 0 12px 12px;
+    background: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.72) 100%);
+    box-shadow: 0 2px 8px rgba(255, 255, 255, 0.35);
+    z-index: 5;
+    pointer-events: none;
+}
 body.christmas-theme .spotlight-box::after {
     content: "عرض الكريسماس";
     position: absolute;
-    top: 38px;
-    left: -2px;
+    top: 42px;
+    left: 8px;
     z-index: 6;
     background: linear-gradient(135deg, #991b1b, #dc2626);
     color: #ffffff;
     font-size: 0.62rem;
     font-weight: 900;
     padding: 2px 10px;
-    border-top-right-radius: 999px;
-    border-bottom-right-radius: 999px;
+    border-radius: 999px;
     border: 1px solid rgba(251, 191, 36, 0.55);
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
     pointer-events: none;
 }
 
-/* لمسة تلج على الشريط السفلي */
+.xmas-gifts-banner {
+    display: none;
+}
+body.christmas-theme .xmas-gifts-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 18px;
+    background:
+        radial-gradient(circle at 12% 50%, rgba(251, 191, 36, 0.22), transparent 45%),
+        linear-gradient(135deg, #2b1215 0%, #1a1312 55%, #12241b 100%);
+    border: 1px solid rgba(251, 191, 36, 0.42);
+    box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.35),
+        0 12px 26px -14px rgba(0, 0, 0, 0.65);
+    color: #fff8ee;
+}
+.xmas-banner-main {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.xmas-banner-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    border: 1px solid rgba(251, 191, 36, 0.6);
+    font-size: 1.15rem;
+    flex-shrink: 0;
+}
+.xmas-banner-title {
+    font-size: 0.84rem;
+    font-weight: 900;
+    line-height: 1.25;
+}
+.xmas-banner-sub {
+    font-size: 0.7rem;
+    color: #f3dec2;
+}
+.xmas-banner-btn {
+    flex-shrink: 0;
+    padding: 7px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    background: var(--caramel-gold-grad);
+    color: #16110d;
+    font-family: 'Cairo', sans-serif;
+    font-size: 0.73rem;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform 0.16s var(--ease-smooth);
+}
+.xmas-banner-btn:hover {
+    transform: translateY(-1px);
+}
+
+body.christmas-theme .product-card {
+    border-color: rgba(251, 191, 36, 0.28);
+}
+body.christmas-theme .product-card:hover {
+    border-color: rgba(251, 191, 36, 0.62);
+}
+
 body.christmas-theme .bottom-nav-bar {
     border-top: 2px solid rgba(255, 255, 255, 0.75);
 }
 
-/* تساقط التلج */
 body.christmas-theme .xmas-snow-container {
     display: block;
     position: fixed;
@@ -3569,135 +3652,114 @@ body.christmas-theme .xmas-snowflake {
     }
 }
 
-/* ============================================================================
-   CARAMEL STORE - CHRISTMAS ENHANCEMENTS (MATCHING IN-APP PREVIEW)
-   ============================================================================ */
-
-body.christmas-theme .top-app-bar {
-    background:
-        radial-gradient(circle at 18% 35%, rgba(251, 191, 36, 0.22), transparent 36%),
-        radial-gradient(circle at 82% 28%, rgba(239, 68, 68, 0.22), transparent 38%),
-        rgba(18, 15, 13, 0.92);
-    border-bottom-color: rgba(251, 191, 36, 0.32);
-}
-
-body.christmas-theme .xmas-santa-hat {
-    top: -14px;
-    right: -8px;
-    width: 28px;
-    height: 28px;
-}
-
-body.christmas-theme .xmas-header-badge {
-    box-shadow: 0 4px 14px rgba(185, 28, 28, 0.45);
-}
-
-/* بانر هدايا الكريسماس في أعلى المحتوى */
-.xmas-gifts-banner {
-    display: none;
-}
-
-body.christmas-theme .xmas-gifts-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 12px;
-    padding: 10px 14px;
-    border-radius: 18px;
-    background:
-        radial-gradient(circle at 12% 50%, rgba(251, 191, 36, 0.22), transparent 45%),
-        linear-gradient(135deg, #2b1215 0%, #1a1312 55%, #12241b 100%);
-    border: 1px solid rgba(251, 191, 36, 0.42);
-    box-shadow:
-        inset 0 2px 0 rgba(255, 255, 255, 0.35),
-        0 12px 26px -14px rgba(0, 0, 0, 0.65);
-    color: #fff8ee;
-}
-
-.xmas-banner-main {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    min-width: 0;
-}
-
-.xmas-banner-icon {
-    width: 38px;
-    height: 38px;
-    border-radius: 13px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: linear-gradient(135deg, #dc2626, #991b1b);
-    border: 1px solid rgba(251, 191, 36, 0.6);
-    font-size: 1.15rem;
-    flex-shrink: 0;
-}
-
-.xmas-banner-title {
-    font-size: 0.84rem;
-    font-weight: 900;
-    line-height: 1.25;
-}
-
-.xmas-banner-sub {
-    font-size: 0.7rem;
-    color: #f3dec2;
-}
-
-.xmas-banner-btn {
-    flex-shrink: 0;
-    padding: 7px 12px;
-    border-radius: 12px;
-    border: 1px solid rgba(251, 191, 36, 0.55);
-    background: var(--caramel-gold-grad);
-    color: #16110d;
-    font-family: 'Cairo', sans-serif;
-    font-size: 0.73rem;
-    font-weight: 900;
-    cursor: pointer;
-    transition: transform 0.16s var(--ease-smooth);
-}
-.xmas-banner-btn:hover {
-    transform: translateY(-1px);
-}
-
-/* غطاء ثلج علوي على بوكسات ترندات وأسعار اقتصادية */
-body.christmas-theme .spotlight-box::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 10px;
-    right: 10px;
-    height: 8px;
-    border-radius: 0 0 12px 12px;
-    background: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.72) 100%);
-    box-shadow: 0 2px 8px rgba(255, 255, 255, 0.35);
-    z-index: 5;
-    pointer-events: none;
-}
-
-body.christmas-theme .spotlight-box::after {
-    top: 42px;
-    left: 8px;
-    border-radius: 999px;
-}
-
-/* إطار ذهبي خفيف لكروت المنتجات في وضع الكريسماس */
-body.christmas-theme .product-card {
-    border-color: rgba(251, 191, 36, 0.28);
-}
-
-body.christmas-theme .product-card:hover {
-    border-color: rgba(251, 191, 36, 0.62);
-}
-
-/* زرار تبديل سريع داخل المودال/الهيدر لو حبيت تطفي الثيم */
 .xmas-toggle-chip {
     display: none;
 }
 body.christmas-theme .xmas-toggle-chip,
 .service-pills-group .xmas-toggle-chip {
     display: inline-flex;
+}
+
+/* ============================================================================
+   CARAMEL STORE - 3D BEDDING / LUXURY HOME COLLECTION & BADGES
+   ============================================================================ */
+.bedding-hero-badge,
+.product-badge-3d,
+.bedding-dims-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 999px;
+    font-family: 'Cairo', sans-serif;
+    font-weight: 800;
+}
+.product-badge-3d {
+    position: absolute;
+    bottom: 9px;
+    left: 9px;
+    z-index: 4;
+    padding: 2px 9px;
+    font-size: 0.62rem;
+    background: linear-gradient(135deg, rgba(200, 150, 102, 0.94), rgba(135, 85, 38, 0.94));
+    color: #fffaf3;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    backdrop-filter: blur(6px);
+    pointer-events: none;
+}
+.bedding-dims-pill {
+    padding: 3px 9px;
+    font-size: 0.66rem;
+    background: var(--accent-tint);
+    color: var(--accent-deep);
+    border: 1px solid var(--border-gold);
+}
+body.dark-theme .bedding-dims-pill { color: var(--caramel-light); }
+
+.bedding-dedicated-section {
+    margin-top: 22px;
+    padding: 16px 14px;
+    border-radius: var(--card-radius-lg);
+    background: linear-gradient(160deg, var(--surface-elevated) 0%, var(--surface-soft) 100%);
+    border: 1px solid var(--border-gold);
+    box-shadow: var(--caramel-shadow);
+}
+.bedding-dedicated-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+.bedding-dedicated-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 1rem;
+    font-weight: 900;
+    color: var(--caramel-text);
+}
+.bedding-dedicated-subtitle {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+.bedding-dedicated-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+@media (min-width: 680px) {
+    .bedding-dedicated-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+}
+@media (min-width: 980px) {
+    .bedding-dedicated-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+}
+
+/* ============================================================================
+   PRINT STYLES
+   ============================================================================ */
+@media print {
+    .top-app-bar,
+    .quick-top-tabs,
+    .sticky-price-bar,
+    .bottom-nav-bar,
+    .floating-notification-pill,
+    .back-to-top-fab,
+    .scroll-progress-track,
+    .caramel-splash-screen,
+    .xmas-snow-container,
+    .drawer-backdrop,
+    .image-modal {
+        display: none !important;
+    }
+    body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding-bottom: 0 !important;
+    }
+    .product-card {
+        break-inside: avoid;
+        box-shadow: none !important;
+        border: 1px solid #d4d4d8 !important;
+    }
 }
