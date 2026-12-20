@@ -44,8 +44,48 @@ function injectModalIconStyles() {
             stroke-linecap: round;
             stroke-linejoin: round;
         }
+    
+        /* Christmas styling for modals & image preview */
+        #imageModal.open .modal-content,
+        #productOptionModal.open .option-modal-card {
+            border-color: rgba(245, 158, 11, 0.55) !important;
+            box-shadow: 0 22px 60px rgba(185, 28, 28, 0.16), 0 0 0 1px rgba(220, 38, 38, 0.2) !important;
+        }
+        .caramel-xmas-modal-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            background: linear-gradient(135deg, rgba(185, 28, 28, 0.16), rgba(22, 101, 52, 0.16));
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            color: #b91c1c;
+            margin-bottom: 6px;
+        }
+        html.dark-mode .caramel-xmas-modal-badge,
+        body.dark-mode .caramel-xmas-modal-badge {
+            color: #fca5a5;
+        }
+        .preview-thumb-btn.active {
+            border-color: #f59e0b !important;
+            box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.25);
+        }
     `;
     document.head.appendChild(style);
+}
+
+
+function ensureModalChristmasBadge(containerId, badgeId) {
+    if (typeof document === "undefined") return;
+    const container = document.getElementById(containerId);
+    if (!container || document.getElementById(badgeId)) return;
+    const badge = document.createElement("div");
+    badge.id = badgeId;
+    badge.className = "caramel-xmas-modal-badge";
+    badge.innerHTML = `<span>🎄</span><span>عرض الكريسماس</span>`;
+    container.prepend(badge);
 }
 
 function hydrateModalStaticIcons() {
@@ -557,6 +597,7 @@ function openImageModal(src, productId = "") {
         }
     }
 
+    ensureModalChristmasBadge("previewProductTitle", "caramelPreviewXmasBadge");
     modal.style.display = "";
     modal.classList.add("open");
     if (typeof window.CaramelRealRatings?.renderBadges === "function") {
@@ -721,6 +762,7 @@ function handleAddOrSelectOptions(productId, clickedBtnId, sourceBtnEl = null, p
         colorPills.innerHTML = variantCfg.colors.map((col, idx) => `<button type="button" class="option-pill-btn ${idx === 0 ? "selected" : ""}" onclick="selectOptionPill('color', '${escapeHtmlAttr(col)}', this)">${escapeHtmlAttr(col)}</button>`).join("");
     } else colorGroup.classList.add("is-hidden");
 
+    ensureModalChristmasBadge("optionModalTitle", "caramelOptionXmasBadge");
     modal.classList.add("open");
     syncBodyScrollLock();
     pushOverlayState("option");
