@@ -1,4 +1,3 @@
-
 {
   "merchant": "Caramel",
   "bio": "تشكيلة مميزة من منتجات العناية بالبشرة والشعر والمكياج والعطور الفاخرة الأصلية 100%.",
@@ -712,6 +711,153 @@
       "img": "CARAMEL/compressed_1797035322666.webp",
       "images": [
         "CARAMEL/compressed_1797035322666.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-3d-bedding-set-1-800",
+      "title": "طقم سرير 3D راقي (تشكيلة 1)",
+      "desc": "أطقم السرير الراقية (3D) بألوان ورسومات خطيرة تليق بغرفة نومك أو بتجهيزات العرايس\nمميزات التشكيلة:\nرسومات عصرية وثلاثية الأبعاد (طاووس، ورود بارزة، تصميمات عرايس، وأشكال هادئة).\nألوان ثابتة وخامات مريحة\nالمساحة: 240×250 | المخدة: 160×45 | الخدادية: 50×70",
+      "price": 800,
+      "category": "home",
+      "categories": [
+        "home",
+        "trends"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797772636869.webp",
+      "images": [
+        "CARAMEL/compressed_1797772636869.webp",
+        "CARAMEL/compressed_1797772635788.webp",
+        "CARAMEL/compressed_1797772636327.webp",
+        "CARAMEL/compressed_1797772634678.webp",
+        "CARAMEL/compressed_1797772635234.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-3d-bedding-set-2-800",
+      "title": "طقم سرير 3D راقي (تشكيلة 2)",
+      "desc": "أطقم السرير الراقية (3D) بألوان ورسومات خطيرة تليق بغرفة نومك أو بتجهيزات العرايس\nمميزات التشكيلة:\nرسومات عصرية وثلاثية الأبعاد (طاووس، ورود بارزة، تصميمات عرايس، وأشكال هادئة).\nألوان ثابتة وخامات مريحة\nالمساحة: 240×250 | المخدة: 160×45 | الخدادية: 50×70",
+      "price": 800,
+      "category": "home",
+      "categories": [
+        "home",
+        "trends"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797772633526.webp",
+      "images": [
+        "CARAMEL/compressed_1797772633526.webp",
+        "CARAMEL/compressed_1797772634120.webp",
+        "CARAMEL/compressed_1797772632961.webp",
+        "CARAMEL/compressed_1797772631890.webp",
+        "CARAMEL/compressed_1797772632420.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-3d-bedding-set-3-800",
+      "title": "طقم سرير 3D راقي (تشكيلة 3)",
+      "desc": "أطقم السرير الراقية (3D) بألوان ورسومات خطيرة تليق بغرفة نومك أو بتجهيزات العرايس\nمميزات التشكيلة:\nرسومات عصرية وثلاثية الأبعاد (طاووس، ورود بارزة، تصميمات عرايس، وأشكال هادئة).\nألوان ثابتة وخامات مريحة\nالمساحة: 240×250 | المخدة: 160×45 | الخدادية: 50×70",
+      "price": 800,
+      "category": "home",
+      "categories": [
+        "home",
+        "trends"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797772630819.webp",
+      "images": [
+        "CARAMEL/compressed_1797772630819.webp",
+        "CARAMEL/compressed_1797772631346.webp",
+        "CARAMEL/compressed_1797772629739.webp",
+        "CARAMEL/compressed_1797772630280.webp",
+        "CARAMEL/compressed_1797772628638.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-3d-bedding-set-4-800",
+      "title": "طقم سرير 3D راقي (تشكيلة 4)",
+      "desc": "أطقم السرير الراقية (3D) بألوان ورسومات خطيرة تليق بغرفة نومك أو بتجهيزات العرايس\nمميزات التشكيلة:\nرسومات عصرية وثلاثية الأبعاد (طاووس، ورود بارزة، تصميمات عرايس، وأشكال هادئة).\nألوان ثابتة وخامات مريحة\nالمساحة: 240×250 | المخدة: 160×45 | الخدادية: 50×70",
+      "price": 800,
+      "category": "home",
+      "categories": [
+        "home",
+        "trends"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797772629202.webp",
+      "images": [
+        "CARAMEL/compressed_1797772629202.webp",
+        "CARAMEL/compressed_1797772628090.webp",
+        "CARAMEL/compressed_1797772627052.webp",
+        "CARAMEL/compressed_1797772627580.webp",
+        "CARAMEL/compressed_1797772626000.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-3d-bedding-set-5-800",
+      "title": "طقم سرير 3D راقي (تشكيلة 5)",
+      "desc": "أطقم السرير الراقية (3D) بألوان ورسومات خطيرة تليق بغرفة نومك أو بتجهيزات العرايس\nمميزات التشكيلة:\nرسومات عصرية وثلاثية الأبعاد (طاووس، ورود بارزة، تصميمات عرايس، وأشكال هادئة).\nألوان ثابتة وخامات مريحة\nالمساحة: 240×250 | المخدة: 160×45 | الخدادية: 50×70",
+      "price": 800,
+      "category": "home",
+      "categories": [
+        "home",
+        "trends"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797772626523.webp",
+      "images": [
+        "CARAMEL/compressed_1797772626523.webp",
+        "CARAMEL/compressed_1797772624926.webp",
+        "CARAMEL/compressed_1797772625467.webp",
+        "CARAMEL/compressed_1797772623883.webp",
+        "CARAMEL/compressed_1797772624413.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-3d-bedding-set-6-800",
+      "title": "طقم سرير 3D راقي (تشكيلة 6)",
+      "desc": "أطقم السرير الراقية (3D) بألوان ورسومات خطيرة تليق بغرفة نومك أو بتجهيزات العرايس\nمميزات التشكيلة:\nرسومات عصرية وثلاثية الأبعاد (طاووس، ورود بارزة، تصميمات عرايس، وأشكال هادئة).\nألوان ثابتة وخامات مريحة\nالمساحة: 240×250 | المخدة: 160×45 | الخدادية: 50×70",
+      "price": 800,
+      "category": "home",
+      "categories": [
+        "home",
+        "trends"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797772622777.webp",
+      "images": [
+        "CARAMEL/compressed_1797772622777.webp",
+        "CARAMEL/compressed_1797772623340.webp",
+        "CARAMEL/compressed_1797772622003.webp",
+        "CARAMEL/compressed_1797772622216.webp",
+        "CARAMEL/compressed_1797772620985.webp"
+      ],
+      "merchantLogo": ""
+    },
+    {
+      "id": "caramel-3d-bedding-set-7-800",
+      "title": "طقم سرير 3D راقي (تشكيلة 7)",
+      "desc": "أطقم السرير الراقية (3D) بألوان ورسومات خطيرة تليق بغرفة نومك أو بتجهيزات العرايس\nمميزات التشكيلة:\nرسومات عصرية وثلاثية الأبعاد (طاووس، ورود بارزة، تصميمات عرايس، وأشكال هادئة).\nألوان ثابتة وخامات مريحة\nالمساحة: 240×250 | المخدة: 160×45 | الخدادية: 50×70",
+      "price": 800,
+      "category": "home",
+      "categories": [
+        "home",
+        "trends"
+      ],
+      "merchant": "Caramel",
+      "img": "CARAMEL/compressed_1797772621509.webp",
+      "images": [
+        "CARAMEL/compressed_1797772621509.webp",
+        "CARAMEL/compressed_1797772619741.webp",
+        "CARAMEL/compressed_1797772620260.webp",
+        "CARAMEL/compressed_1797772620752.webp",
+        "CARAMEL/compressed_1797772618901.webp"
       ],
       "merchantLogo": ""
     }
