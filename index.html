@@ -24,7 +24,7 @@
 <!-- Twitter Cards -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="متجر كارامل - Caramel Store | كل قطعة وليها دور">
-<meta name="twitter:description" content="متجر كارامل - تسوق منتجات متنوعة وعروض مميزة بسهولة عبر واتساب">
+<meta property="twitter:description" content="متجر كارامل - تسوق منتجات متنوعة وعروض مميزة بسهولة عبر واتساب">
 <meta name="twitter:image" content="https://raw.githubusercontent.com/Caramelstoresuez/Carmelastore/main/compressed_1795766509611.jpeg">
 
 <link rel="icon" type="image/jpeg" href="./compressed_1795766509611.jpeg?v=v20261212-01">
@@ -98,7 +98,7 @@
     display: block;
 }
 </style>
-<link rel="stylesheet" href="./style.css?v=v20261220-xmas2">
+<link rel="stylesheet" href="./style.css?v=v20261220-xmas3">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -188,6 +188,15 @@
         <span class="xmas-bulb gold"></span>
         <span class="xmas-bulb green"></span>
     </div>
+
+    <!-- زينة الألعاب النارية والكرات الذهبية -->
+    <div class="xmas-header-ornaments" aria-hidden="true">
+        <span class="xmas-ornament-ball gold b1"></span>
+        <span class="xmas-ornament-ball red b2"></span>
+        <span class="xmas-firework f1">✦</span>
+        <span class="xmas-firework f2">✧</span>
+    </div>
+
     <div class="top-brand-row">
         <div class="header-left-slot">
             <button type="button" class="icon-circle-btn" id="headerSearchToggleBtn" onclick="toggleHeaderSearchBar()" aria-label="بحث في المتجر" aria-expanded="false" aria-controls="collapsibleSearchWrap">
@@ -299,6 +308,9 @@
                     <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
                 </span>
                 <span>الاسترجاع</span>
+            </button>
+            <button type="button" class="service-action-btn xmas-toggle-chip" id="xmasThemeToggleBtn" onclick="toggleChristmasTheme()" aria-label="تبديل ثيم الكريسماس">
+                <span>❄️ الكريسماس</span>
             </button>
         </div>
 
@@ -809,37 +821,48 @@ async function loadStoreConfigFromJson(forceRefresh = false) {
 <div class="xmas-snow-container" aria-hidden="true" id="xmasSnowLayer"></div>
 <script>
 (function() {
-    if (!document.body.classList.contains('christmas-theme')) return;
     var layer = document.getElementById('xmasSnowLayer');
-    if (!layer) return;
-    for (var i = 0; i < 18; i++) {
-        var flake = document.createElement('span');
-        flake.className = 'xmas-snowflake';
-        flake.textContent = (i % 3 === 0) ? '❄' : '•';
-        flake.style.left = (Math.random() * 100) + 'vw';
-        flake.style.fontSize = (8 + Math.random() * 10) + 'px';
-        flake.style.animationDuration = (7 + Math.random() * 9) + 's';
-        flake.style.animationDelay = (Math.random() * 6) + 's';
-        flake.style.opacity = (0.35 + Math.random() * 0.5).toFixed(2);
-        layer.appendChild(flake);
+    if (layer && layer.children.length === 0) {
+        for (var i = 0; i < 18; i++) {
+            var flake = document.createElement('span');
+            flake.className = 'xmas-snowflake';
+            flake.textContent = (i % 3 === 0) ? '❄' : '•';
+            flake.style.left = (Math.random() * 100) + 'vw';
+            flake.style.fontSize = (8 + Math.random() * 10) + 'px';
+            flake.style.animationDuration = (7 + Math.random() * 9) + 's';
+            flake.style.animationDelay = (Math.random() * 6) + 's';
+            flake.style.opacity = (0.35 + Math.random() * 0.5).toFixed(2);
+            layer.appendChild(flake);
+        }
     }
-})();
-</script>
-<script>
-(function() {
+
     var KEY = "caramel_christmas_theme_v1";
     var saved = null;
     try { saved = localStorage.getItem(KEY); } catch (e) {}
     if (saved === "off") {
         document.body.classList.remove("christmas-theme");
+    } else if (!document.body.classList.contains("christmas-theme")) {
+        document.body.classList.add("christmas-theme");
     }
+
+    function syncXmasToggleBtn() {
+        var btn = document.getElementById("xmasThemeToggleBtn");
+        if (!btn) return;
+        var isOn = document.body.classList.contains("christmas-theme");
+        btn.setAttribute("aria-pressed", isOn ? "true" : "false");
+        btn.classList.toggle("active", isOn);
+    }
+
     window.toggleChristmasTheme = function() {
         var active = document.body.classList.toggle("christmas-theme");
         try { localStorage.setItem(KEY, active ? "on" : "off"); } catch (e) {}
+        syncXmasToggleBtn();
         if (typeof showCaramelToast === "function") {
             showCaramelToast(active ? "تم تفعيل ثيم الكريسماس 🎄" : "تم إيقاف ثيم الكريسماس");
         }
     };
+
+    syncXmasToggleBtn();
 })();
 </script>
 </body>
