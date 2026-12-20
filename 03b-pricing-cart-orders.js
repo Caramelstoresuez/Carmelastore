@@ -309,6 +309,126 @@ function injectModernCartStyles() {
             background: rgba(16, 185, 129, 0.24);
             box-shadow: 0 4px 12px rgba(16, 185, 129, 0.18);
         }
+
+        /* =========================================================
+           CHRISTMAS THEME OVERRIDES FOR CART & ORDERS
+           ========================================================= */
+        .caramel-xmas-banner {
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 13px;
+            margin-bottom: 12px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, rgba(185, 28, 28, 0.14), rgba(22, 101, 52, 0.14), rgba(245, 158, 11, 0.16));
+            border: 1px solid rgba(245, 158, 11, 0.45);
+            box-shadow: 0 4px 14px rgba(185, 28, 28, 0.08);
+        }
+        .caramel-xmas-banner::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+            animation: caramelXmasShimmer 3.8s infinite;
+            pointer-events: none;
+        }
+        @keyframes caramelXmasShimmer {
+            0% { left: -100%; }
+            55%, 100% { left: 160%; }
+        }
+        .caramel-xmas-banner-title {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: #b91c1c;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .caramel-xmas-banner-sub {
+            font-size: 11px;
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+        .caramel-xmas-progress-track {
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.22);
+            overflow: hidden;
+            margin-top: 7px;
+        }
+        .caramel-xmas-progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #dc2626, #f59e0b, #16a34a);
+            transition: width 0.35s ease;
+        }
+        .caramel-cart-card.xmas-card {
+            position: relative;
+            border: 1px solid rgba(220, 38, 38, 0.28) !important;
+            box-shadow: inset 0 1px 0 rgba(245, 158, 11, 0.25), 0 4px 12px rgba(22, 101, 52, 0.06);
+        }
+        .caramel-cart-card.xmas-card:hover {
+            border-color: rgba(245, 158, 11, 0.65) !important;
+        }
+        .caramel-cart-card.xmas-card::after {
+            content: "❄";
+            position: absolute;
+            top: 6px;
+            left: 8px;
+            font-size: 11px;
+            opacity: 0.45;
+            pointer-events: none;
+        }
+        .caramel-xmas-order-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 800;
+            background: linear-gradient(135deg, rgba(185, 28, 28, 0.16), rgba(22, 101, 52, 0.16));
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            color: #b91c1c;
+        }
+        .caramel-xmas-empty-icon {
+            background: linear-gradient(135deg, rgba(220, 38, 38, 0.14), rgba(22, 163, 74, 0.14)) !important;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #dc2626 !important;
+        }
+        .caramel-xmas-confetti-layer {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 100000;
+            overflow: hidden;
+        }
+        .caramel-xmas-particle {
+            position: absolute;
+            top: -24px;
+            font-size: 18px;
+            animation: caramelXmasFall linear forwards;
+            will-change: transform, opacity;
+        }
+        @keyframes caramelXmasFall {
+            0% { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+            85% { opacity: 0.9; }
+            100% { transform: translateY(105vh) rotate(360deg) scale(0.75); opacity: 0; }
+        }
+        html.dark-mode .caramel-xmas-banner-title,
+        body.dark-mode .caramel-xmas-banner-title,
+        html.dark-mode .caramel-xmas-order-tag,
+        body.dark-mode .caramel-xmas-order-tag {
+            color: #fca5a5;
+        }
+
     `;
     document.head.appendChild(style);
 }
@@ -877,6 +997,49 @@ function saveReceivedOrders() {
     syncOrdersBadgesCount();
 }
 
+
+function launchChristmasOrderCelebration() {
+    if (typeof document === "undefined" || !document.body) return;
+    const layer = document.createElement("div");
+    layer.className = "caramel-xmas-confetti-layer";
+    const symbols = ["❄️", "✨", "🎄", "🎁", "⭐", "🔴", "🟢"];
+    const count = 26;
+    for (let i = 0; i < count; i++) {
+        const el = document.createElement("span");
+        el.className = "caramel-xmas-particle";
+        el.textContent = symbols[i % symbols.length];
+        el.style.left = `${Math.random() * 98}%`;
+        el.style.fontSize = `${14 + Math.random() * 12}px`;
+        el.style.animationDuration = `${1.9 + Math.random() * 1.4}s`;
+        el.style.animationDelay = `${Math.random() * 0.45}s`;
+        layer.appendChild(el);
+    }
+    document.body.appendChild(layer);
+    setTimeout(() => {
+        if (layer.parentNode) layer.parentNode.removeChild(layer);
+    }, 3900);
+}
+
+function buildChristmasShippingBannerHtml(totalAmount) {
+    const safeTotal = Number(totalAmount) || 0;
+    const progress = safeTotal > 0 ? 100 : 18;
+    return `
+        <div class="caramel-xmas-banner" role="status" aria-label="عرض الكريسماس">
+            <div style="flex:1;min-width:0;">
+                <div class="caramel-xmas-banner-title">
+                    <span>🎄</span>
+                    <span>مبروك! توصيل مجاني مع عروض الكريسماس</span>
+                </div>
+                <div class="caramel-xmas-banner-sub">استمتع بشحن مجاني على طلبك بمناسبة الكريسماس ✨</div>
+                <div class="caramel-xmas-progress-track">
+                    <div class="caramel-xmas-progress-fill" style="width:${progress}%;"></div>
+                </div>
+            </div>
+            <div style="font-size:24px;flex-shrink:0;" aria-hidden="true">🎁</div>
+        </div>
+    `;
+}
+
 injectModernCartStyles();
 setSyncedCart(loadCartFromStorage());
 setSyncedActiveOrders(loadActiveOrdersFromStorage());
@@ -1301,6 +1464,7 @@ function renderActiveOrdersSection() {
                             ${statusDotHtml}
                             <strong style="font-size:14.5px;">طلب #${escapeHtmlText(orderIdStr)}</strong>
                             <span style="padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(245,158,11,.18);color:#d97706;">قيد التنفيذ</span>
+                            <span class="caramel-xmas-order-tag">🎄 عرض الكريسماس</span>
                             ${syncBadgeHtml}
                         </div>
                         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;opacity:.8;margin-top:4px;">
@@ -1733,13 +1897,13 @@ function updateCartUI() {
         if (currentCart.length === 0) {
             cartItemsContainer.innerHTML = `
                 <div class="cart-empty caramel-modern-empty">
-                    <div class="caramel-modern-empty-icon">${UI_ICONS.bagEmpty}</div>
-                    <div class="caramel-modern-empty-title">سلتك فارغة حالياً</div>
-                    <div class="caramel-modern-empty-sub">أضف منتجاتك المفضلة لبدء تجهيز طلبك بسهولة.</div>
+                    <div class="caramel-modern-empty-icon caramel-xmas-empty-icon" style="font-size:28px;">🎁</div>
+                    <div class="caramel-modern-empty-title">سلتك مستنية هدية الكريسماس 🎄</div>
+                    <div class="caramel-modern-empty-sub">أضف منتجاتك المفضلة واستمتع بعروض الكريسماس والتوصيل المجاني.</div>
                 </div>
             `;
         } else {
-            cartItemsContainer.innerHTML = currentCart.map((item, index) => {
+            cartItemsContainer.innerHTML = buildChristmasShippingBannerHtml(totalAmount) + currentCart.map((item, index) => {
                 const product = Array.isArray(prods) ? prods.find(p => String(p.id) === String(item.id)) : null;
                 const variantCfg = typeof getProductVariantConfig === "function" ? getProductVariantConfig(product) : null;
                 const safeQty = clampSafeQty(item.qty);
@@ -1772,7 +1936,7 @@ function updateCartUI() {
                 `;
 
                 return `
-                    <div class="cart-item caramel-cart-card">
+                    <div class="cart-item caramel-cart-card xmas-card">
                         <div class="cart-item-top">
                             ${safeImg ? `<img class="caramel-item-img" src="${escapeAttrSafe(safeImg)}" alt="${escapeAttrSafe(item.title)}" onerror="handleProductImageError(this, '${escapeAttrSafe(item.id)}')">` : ""}
                             <div class="cart-item-info">
@@ -2199,6 +2363,8 @@ function checkoutOnWhatsApp(event) {
         saveActiveOrders();
 
         expandedOrderIds.add(String(orderId));
+
+        try { launchChristmasOrderCelebration(); } catch (_) {}
 
         clearCartStateCompletely();
         switchCartOrdersTab("pending");
