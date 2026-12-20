@@ -98,7 +98,7 @@
     display: block;
 }
 </style>
-<link rel="stylesheet" href="./style.css?v=v20261219-xmas">
+<link rel="stylesheet" href="./style.css?v=v20261220-xmas">
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -264,6 +264,20 @@
 
 <!-- Main Container -->
 <main class="container">
+    <!-- بانر عروض الكريسماس التفاعلي -->
+    <section class="xmas-gifts-banner" id="xmasGiftsBanner" aria-label="عروض الكريسماس">
+        <div class="xmas-banner-main">
+            <div class="xmas-banner-icon" aria-hidden="true">🎁</div>
+            <div>
+                <div class="xmas-banner-title">عروض الكريسماس شغالة الآن</div>
+                <div class="xmas-banner-sub">تصفح الترندات والأسعار الاقتصادية أو اطلب هداياك مباشرة</div>
+            </div>
+        </div>
+        <button type="button" class="xmas-banner-btn" onclick="setFeedMode('deals', document.querySelector('#feedFilterPills [data-mode=\"deals\"]')); scrollToProductsTop();">
+            شاهد العروض
+        </button>
+    </section>
+
     <!-- Service & Support Strip -->
     <section class="payment-service-strip" aria-label="معلومات الدفع والتوصيل">
         <div class="service-pills-group">
@@ -808,6 +822,23 @@ async function loadStoreConfigFromJson(forceRefresh = false) {
         flake.style.opacity = (0.35 + Math.random() * 0.5).toFixed(2);
         layer.appendChild(flake);
     }
+})();
+</script>
+<script>
+(function() {
+    var KEY = "caramel_christmas_theme_v1";
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    if (saved === "off") {
+        document.body.classList.remove("christmas-theme");
+    }
+    window.toggleChristmasTheme = function() {
+        var active = document.body.classList.toggle("christmas-theme");
+        try { localStorage.setItem(KEY, active ? "on" : "off"); } catch (e) {}
+        if (typeof showCaramelToast === "function") {
+            showCaramelToast(active ? "تم تفعيل ثيم الكريسماس 🎄" : "تم إيقاف ثيم الكريسماس");
+        }
+    };
 })();
 </script>
 </body>
